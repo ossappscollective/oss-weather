@@ -144,7 +144,8 @@ module.exports = (env, params = {}) => {
     env.appComponents = env.appComponents || [];
     env.appComponents.push('~/android/floatingactivity', '~/android/activity.android', '~/receivers/CommandReceiver');
 
-    const ignoredSvelteWarnings = new Set(['a11y-no-onchange', 'a11y-label-has-associated-control', 'illegal-attribute-character']);
+    // the Svelte 4 codes, and the Svelte 5 ones: `android:marginTop` and `prop:mainContent` are NativeScript attributes
+    const ignoredSvelteWarnings = new Set(['a11y-no-onchange', 'a11y-label-has-associated-control', 'illegal-attribute-character', 'a11y_no_onchange', 'a11y_label_has_associated_control', 'a11y_autofocus', 'attribute_illegal_colon']);
 
     nsWebpack.chainWebpack((config, env) => {
         console.log('externals from env', env.externals);
