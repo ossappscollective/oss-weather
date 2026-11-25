@@ -1,7 +1,12 @@
+import { createRequire } from 'module';
 import { resolve } from 'path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+    define: {
+        // see tools/app/utils/svelte/impl
+        __SVELTE5__: parseInt(createRequire(import.meta.url)('svelte/package.json').version, 10) >= 5
+    },
     resolve: {
         alias: [
             // before '~': `~/utils/ui` only has platform files, tests mock it

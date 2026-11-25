@@ -145,6 +145,7 @@ module.exports = (env, params = {}) => {
     env.appComponents.push('~/android/floatingactivity', '~/android/activity.android', '~/receivers/CommandReceiver');
 
     // the Svelte 4 codes, and the Svelte 5 ones: `android:marginTop` and `prop:mainContent` are NativeScript attributes
+    const svelteMajor = parseInt(require(require.resolve('svelte/package.json', { paths: [__dirname] })).version, 10);
     const ignoredSvelteWarnings = new Set(['a11y-no-onchange', 'a11y-label-has-associated-control', 'illegal-attribute-character', 'a11y_no_onchange', 'a11y_label_has_associated_control', 'a11y_autofocus', 'attribute_illegal_colon']);
 
     nsWebpack.chainWebpack((config, env) => {
@@ -287,6 +288,8 @@ module.exports = (env, params = {}) => {
         __CSS_USE_CSS_TOOLS__: false,
         __IOS__: isIOS,
         __ANDROID__: isAndroid,
+        // the major version of svelte decides which implementation of tools/app/utils/svelte/impl is bundled
+        __SVELTE5__: svelteMajor >= 5,
         __CATALYST__: isCatalyst,
         'global.autoLoadPolyfills': false,
         TNS_ENV: JSON.stringify(mode),
