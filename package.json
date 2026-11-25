@@ -129,6 +129,7 @@
         "mini-css-extract-plugin": "^2.10.2",
         "minimizer-webpack-plugin": "^5.6.1",
         "svelte-loader": "3.2.4",
+        "svelte-preprocess": "6.0.3",
         "swc-loader": "^0.2.7",
         "vite": "^7.3.1",
         "vitest": "^5.0.2"
