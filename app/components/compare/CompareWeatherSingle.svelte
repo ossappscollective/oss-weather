@@ -22,7 +22,7 @@
     import ModernCardTitle from '~/components/common/ModernCardTitle.svelte';
     import { modernDataColor, styledDataIcon } from '~/utils/design/designStyle';
     import { showPopoverMenu } from '~/utils/ui';
-    import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte';
+    import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
     import { VerticalPosition } from '@nativescript-community/ui-popover';
     import ListItemAutoSize from '../common/ListItemAutoSize.svelte';
     import CompareLineChart from './CompareLineChart.svelte';

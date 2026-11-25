@@ -2,7 +2,7 @@ import { restartApp } from '@akylas/nativescript-app-utils';
 import { MDCAlertControlerOptions } from '@nativescript-community/ui-dialogs';
 import { alert, confirm } from './dialogs';
 import { HorizontalPosition, PopoverOptions, VerticalPosition } from '@nativescript-community/ui-popover';
-import { closePopover, showPopover } from '@nativescript-community/ui-popover/svelte';
+import { closePopover, showPopover } from '@nativescript-community/ui-popover/svelte5';
 import { AlertOptions, Application, GridLayout, Screen, View } from '@nativescript/core';
 import { debounce } from '@nativescript/core/utils';
 import { showError } from '@shared/utils/showError';

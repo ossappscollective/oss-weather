@@ -1,5 +1,5 @@
-import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte';
-import { closePopover } from '@nativescript-community/ui-popover/svelte';
+import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
+import { closePopover } from '@nativescript-community/ui-popover/svelte5';
 import { File, knownFolders, path } from '@nativescript/core';
 import { openFile } from '@nativescript/core/utils';
 import { showError } from '@shared/utils/showError';

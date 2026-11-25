@@ -2,7 +2,7 @@
     import { titlecase } from '@nativescript-community/l';
     import { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { VerticalPosition } from '@nativescript-community/ui-popover';
-    import { closePopover } from '@nativescript-community/ui-popover/svelte';
+    import { closePopover } from '@nativescript-community/ui-popover/svelte5';
     import { AWebView } from '@nativescript-community/ui-webview';
     import { ApplicationSettings } from '@nativescript/core';
     import { debounce } from '@nativescript/core/utils';

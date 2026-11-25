@@ -3,7 +3,7 @@
 <script context="module" lang="ts">
     import { CheckBox } from '@nativescript-community/ui-checkbox';
     import { openFilePicker } from '@nativescript-community/ui-document-picker';
-    import { closeBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte';
+    import { closeBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
     import { TextField } from '@nativescript-community/ui-textfield';
     import { EventData, File, ObservableArray, Utils, View } from '@nativescript/core';
     import { debounce } from '@nativescript/core/utils';

@@ -150,6 +150,11 @@ module.exports = (env, params = {}) => {
         console.log('externals from env', env.externals);
         config.externals(env.externals);
 
+        // Svelte 5 + svelte-native 5: the webpack flavor aliases `svelte$` to the Svelte 4 `svelte/internal`
+        config.resolve.alias.delete('svelte$');
+        // Svelte's requestAnimationFrame loop (svelte/motion) needs esm-env's BROWSER flag.
+        config.module.rule('svelte-esm-env').test(/[\\/]node_modules[\\/]esm-env[\\/]/).resolve.set('conditionNames', ['browser', '...']);
+
         config.module
             .rule('svelte')
             .use('svelte-loader')
@@ -177,6 +182,7 @@ module.exports = (env, params = {}) => {
     });
     const config = webpackConfig(env, params);
     config.resolve.conditionNames = config.resolve.conditionNames || ['import', 'require', 'node', 'default'];
+    config.resolve.conditionNames.unshift('svelte-custom-renderer');
     config.resolve.conditionNames.push('svelte');
     const mode = production ? 'production' : 'development';
     const projectRoot = params.projectRoot || __dirname;

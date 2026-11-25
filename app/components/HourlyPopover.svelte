@@ -2,7 +2,7 @@
     import { Color } from '@akylas/nativescript';
     import { textAttributedString } from '~/utils/ui/attributedString';
     import { Align, Canvas, CanvasView, Cap, DashPathEffect, LayoutAlignment, Paint, StaticLayout, Style } from '@nativescript-community/ui-canvas';
-    import { closePopover } from '@nativescript-community/ui-popover/svelte';
+    import { closePopover } from '@nativescript-community/ui-popover/svelte5';
     import { formatTime } from '~/helpers/locale';
     import { iconService } from '~/services/icon';
     import type { CommonWeatherData } from '~/services/providers/weather';

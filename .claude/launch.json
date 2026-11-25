@@ -1,0 +1,25 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "docs",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--prefix",
+        "docs",
+        "vitepress",
+        "dev",
+        "docs",
+        "--port",
+        "5173"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "map",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8085", "--directory", "/private/tmp/map-dist"],
+      "port": 8085
+    }
+  ]
+}
