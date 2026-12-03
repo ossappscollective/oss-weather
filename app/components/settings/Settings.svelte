@@ -1568,7 +1568,7 @@
                             message: item.useHTML ? item.description : item.full_description || item.description,
                             okButtonText: l('save'),
                             cancelButtonText: l('cancel'),
-                            neutralButtonText: item.onClear ? l('clear') : undefined,
+                            neutralButtonText: item.onClear ? l('clear_action') : undefined,
                             textFieldProperties: item.textFieldProperties,
                             autoFocus: true,
                             defaultText: typeof item.rightValue === 'function' ? item.rightValue() : typeof item.default === 'function' ? item.default() : item.default,
