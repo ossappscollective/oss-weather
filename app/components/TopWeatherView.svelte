@@ -851,7 +851,7 @@
             highlightEnabled={false}
             styleAxes={false}
             timeGrid={false}
-            timezoneOffset={weatherLocation.timezone}
+            timezone={weatherLocation.timezone}
             visibility={hasPrecip ? 'visible' : 'hidden'}
             bind:chartView={lineChart} />
     </gridlayout>
