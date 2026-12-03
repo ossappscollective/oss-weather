@@ -69,7 +69,7 @@
     // modern: the page model chips are the legend, and the chart can fill the page
     export let fullscreen = false;
     export let onFullscreen: () => void = null;
-    const timezoneOffset = weatherLocation.timezoneOffset;
+    const timezone = weatherLocation.timezone;
     let chartHeight;
     $: {
         chartHeight = !fullscreen && !screenOrientation && !ApplicationSettings.getBoolean('charts_portrait_fullscreen', CHARTS_PORTRAIT_FULLSCREEN) ? screenWidthDips : undefined;
@@ -139,12 +139,12 @@
 
                     xAxis.valueFormatter = {
                         getAxisLabel: (value, axis) => {
-                            const date = getLocalTime(globalStartTimestamp + value * 3600 * 1000, timezoneOffset);
+                            const date = getLocalTime(globalStartTimestamp + value * 3600 * 1000, timezone);
                             // if (date.get('m') === 0) {
                             if (date.get('h') === 0) {
-                                return formatDate(date.valueOf(), 'ddd\nDD/MM', timezoneOffset);
+                                return formatDate(date.valueOf(), 'ddd\nDD/MM', timezone);
                             } else if (date.get('h') % 4 === 0) {
-                                return formatTime(date.valueOf(), 'HH', timezoneOffset);
+                                return formatTime(date.valueOf(), 'HH', timezone);
                             }
                             // }
                         }
@@ -152,7 +152,7 @@
                 } else {
                     xAxis.forcedInterval = 24;
                     xAxis.valueFormatter = {
-                        getAxisLabel: (value, axis) => formatDate(getLocalTime(globalStartTimestamp + value * 3600 * 1000, timezoneOffset), 'DD/MM', timezoneOffset)
+                        getAxisLabel: (value, axis) => formatDate(getLocalTime(globalStartTimestamp + value * 3600 * 1000, timezone), 'DD/MM', timezone)
                     };
                 }
 
@@ -332,7 +332,7 @@
         );
         const timestamp = globalStartTimestamp + highlights[0].x * 3600 * 1000;
         const title =
-            item.forecast === 'hourly' ? formatDate(timestamp, 'ddd', timezoneOffset) + ' ' + formatTime(timestamp, undefined, timezoneOffset) : formatDate(timestamp, 'ddd DD/MM', timezoneOffset);
+            item.forecast === 'hourly' ? formatDate(timestamp, 'ddd', timezone) + ' ' + formatTime(timestamp, undefined, timezone) : formatDate(timestamp, 'ddd DD/MM', timezone);
         return { title, rows };
     }
     let chartNeedsZoomUpdate = false;
@@ -409,7 +409,7 @@
         }}
         row={1}
         startTimestamp={globalStartTimestamp}
-        {timezoneOffset}
+        {timezone}
         verticalAlignment={chartHeight ? 'center' : 'stretch'}
         bind:chartView />
     <!-- one chip per compared model, a tap shows / hides it in the chart -->

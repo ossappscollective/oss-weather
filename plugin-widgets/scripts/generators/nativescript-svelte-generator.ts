@@ -542,6 +542,12 @@ function buildAttribute(widgetName: string, prop: string, value: any, elementPat
         return `width={${JSON.stringify(value)}} height={${JSON.stringify(value)}}`;
     }
 
+    // text scaled by the widget fontScale setting, like fontScaleFactor in the generated Kotlin
+    if (prop === 'fontSize' && (typeof value === 'number' || Array.isArray(value))) {
+        const expr = Array.isArray(value) ? evaluateMapboxExpression(value, defaultPrefix, usedColors) : String(value);
+        return `${attrName}={(${expr}) * fontScaleFactor}`;
+    }
+
     // Handle Mapbox expressions (arrays)
     if (Array.isArray(value)) {
         let expr = evaluateMapboxExpression(value, defaultPrefix, usedColors);
@@ -1342,6 +1348,7 @@ function generateSvelteComponent(layout: WidgetLayout): string {
     // script += `    export let width: number = ${layout.supportedSizes?.[0]?.width ?? 160};\n`;
     // script += `    export let height: number = ${layout.supportedSizes?.[0]?.height ?? 160};\n`;
     script += `    export let size: { width: number; height: number };\n\n`;
+    script += `    $: fontScaleFactor = (config?.settings?.fontScale ?? 100) / 100;\n`;
 
     // Compile top-level color if present
     let defaultColorRef: string | undefined;

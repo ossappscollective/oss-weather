@@ -114,7 +114,7 @@ export class OWMProvider extends WeatherProvider {
             daily: {
                 data: forecast.daily.slice(0, forecast_days).map((data) => {
                     const d = {} as DailyData;
-                    d.time = getStartOfDay(data.dt * 1000, weatherLocation.timezoneOffset).valueOf();
+                    d.time = getStartOfDay(data.dt * 1000, weatherLocation.timezone).valueOf();
                     d.isDay = true;
                     d.iconId = data.weather[0]?.id;
                     d.description = titlecase(data.weather[0]?.description);

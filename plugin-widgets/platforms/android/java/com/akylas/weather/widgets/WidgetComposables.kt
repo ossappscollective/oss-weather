@@ -196,13 +196,14 @@ object WidgetComposables {
         enabled: Boolean = true,
         modifier: GlanceModifier = GlanceModifier,
         color: ColorProvider? = GlanceTheme.colors.widgetBackground,
+        opacity: Float = 1f,
         staleSince: Long = 0L,
         content: @Composable () -> Unit,
     ) {
         val context = LocalContext.current
         val providedColor = color ?: GlanceTheme.colors.widgetBackground
         val composeColor = providedColor.getColor(context)
-        val alpha = if (composeColor != null) composeColor.alpha else 1f
+        val alpha = (if (composeColor != null) composeColor.alpha else 1f) * opacity
         val openOnClick = getOpenAppOnTap(context)
 
         // If we could extract the color, split alpha and tint color (tint must not carry alpha)

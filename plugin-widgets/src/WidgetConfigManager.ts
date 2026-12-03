@@ -2,11 +2,14 @@ import { ApplicationSettings, Utils } from '@nativescript/core';
 import { DEFAULT_UPDATE_FREQUENCY, WidgetConfig } from './WidgetTypes';
 import { lc } from '@nativescript-community/l';
 import { getDefaultKindConfig } from './WidgetKindConfigs';
+import type { WidgetSettings } from './WidgetSettings';
+import { safeJSONParse } from './safeJSONParse';
 import { WIDGET_KINDS } from './WidgetKindConfigs';
 import type { WidgetBridge } from 'plugin-widgets/WidgetBridge';
 
 const WIDGET_CONFIGS_KEY = 'widget_configs'; // per-instance configs
 const WIDGET_KIND_CONFIGS_KEY = 'widget_kind_configs'; // per-kind default configs
+const WIDGET_GLOBAL_SETTINGS_KEY = 'widget_global_settings'; // settings shared by all widgets
 const UPDATE_FREQUENCY_KEY = 'widget_update_frequency';
 const OPEN_APP_ON_WIDGET_TAP_KEY = 'widget_open_app_on_tap';
 const CACHE_TIMEOUT_KEY = 'widget_cache_timeout';
@@ -39,29 +42,13 @@ export class WidgetConfigManager {
     private static loadConfigs() {
         const data = ApplicationSettings.getString(WIDGET_CONFIGS_KEY);
         DEV_LOG && console.log('loadConfigs', data);
-        if (data) {
-            try {
-                this.configs = JSON.parse(data);
-            } catch (error) {
-                this.configs = {};
-            }
-        } else {
-            this.configs = {};
-        }
+        this.configs = safeJSONParse(data, {});
     }
 
     private static loadKindConfigs() {
         const data = ApplicationSettings.getString(WIDGET_KIND_CONFIGS_KEY);
         // DEV_LOG && console.log('loadKindConfigs', data);
-        if (data) {
-            try {
-                this.kindConfigs = JSON.parse(data);
-            } catch (error) {
-                this.kindConfigs = {};
-            }
-        } else {
-            this.kindConfigs = {};
-        }
+        this.kindConfigs = safeJSONParse(data, {});
     }
 
     /**
@@ -90,6 +77,17 @@ export class WidgetConfigManager {
             this.loadKindConfigs();
         }
         return this.kindConfigs;
+    }
+
+    /**
+     * Get the settings shared by all widgets (lowest priority: kind and instance settings override them)
+     */
+    static getGlobalSettings(): WidgetSettings {
+        return safeJSONParse(ApplicationSettings.getString(WIDGET_GLOBAL_SETTINGS_KEY), {});
+    }
+
+    static saveGlobalSettings(settings: WidgetSettings): void {
+        ApplicationSettings.setString(WIDGET_GLOBAL_SETTINGS_KEY, JSON.stringify(settings));
     }
 
     /**

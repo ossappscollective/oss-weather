@@ -160,8 +160,8 @@
             rows={`auto,auto,${height}`}
             on:tap={() => closePopover()}>
             <WeatherIcon {animated} col={1} iconData={[item.iconId, item.isDay]} {isUserInteractionEnabled} verticalAlignment="top" />
-            <label class="modernTitle modernStrong" colSpan={2} text={formatTime(item.time, 'LT', item.timezoneOffset)} />
-            <label class="modernSubtitle" colSpan={2} marginBottom={8} row={1} text={formatTime(item.time, 'ddd D', item.timezoneOffset) + ' · ' + item.description} textWrap={true} />
+            <label class="modernTitle modernStrong" colSpan={2} text={formatTime(item.time, 'LT', item.timezone)} />
+            <label class="modernSubtitle" colSpan={2} marginBottom={8} row={1} text={formatTime(item.time, 'ddd D', item.timezone) + ' · ' + item.description} textWrap={true} />
             <canvasView bind:this={canvas} colSpan={2} row={2} on:draw={onDraw} />
         </gridlayout>
     {:else}
@@ -176,7 +176,7 @@
             rows={`auto,auto,${height}`}
             on:tap={() => closePopover()}>
             <WeatherIcon {animated} col={1} iconData={[item.iconId, item.isDay]} {isUserInteractionEnabled} verticalAlignment="top" />
-            <label colSpan={2} fontSize={14 * $fontScale} fontWeight="bold" text={formatTime(item.time, 'LT', item.timezoneOffset) + '\n' + formatTime(item.time, 'DD/MM', item.timezoneOffset)} />
+            <label colSpan={2} fontSize={14 * $fontScale} fontWeight="bold" text={formatTime(item.time, 'LT', item.timezone) + '\n' + formatTime(item.time, 'DD/MM', item.timezone)} />
             <label colSpan={2} fontSize={14 * $fontScale} marginBottom={10} row={1} text={item.description} />
             <!-- <label lineHeight={18 * $fontScale} row={1} text={iconsNativeString} textAlignment="center" verticalTextAlignment="center" /> -->
             <!-- <label col={1} lineHeight={18 * $fontScale} row={1} text={textNativeString} /> -->

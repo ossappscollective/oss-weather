@@ -151,14 +151,14 @@
         textPaint.setTextSize(header.daySize);
         textPaint.setFontWeight(header.dayWeight);
         textPaint.setColor(colorOnSurface);
-        const dayText = formatDate(item.time, fullDate ? 'dddd' : 'ddd', item.timezoneOffset);
+        const dayText = formatDate(item.time, fullDate ? 'dddd' : 'ddd', item.timezone);
         const baseline = centerY - 2 * $fontScale;
         canvas.drawText(dayText, left, baseline, textPaint);
         const dateLeft = left + textPaint.measureText(dayText) + 5 * $fontScale;
         textPaint.setFontWeight('normal');
         textPaint.setTextSize(header.dateSize);
         textPaint.setColor(colorOnSurfaceVariant);
-        const dateText = formatDate(item.time, fullDate ? 'D MMMM' : dailyDateFormat, item.timezoneOffset);
+        const dateText = formatDate(item.time, fullDate ? 'D MMMM' : dailyDateFormat, item.timezone);
         canvas.drawText(dateText, dateLeft, baseline, textPaint);
 
         // small icons (and beaufort) after the widest day and date, so they line up on every row, or after the description
@@ -167,12 +167,12 @@
         // a numeric date has the same format every day, only its digits change: a month name does
         const dateWidth = widest(
             fullDate
-                ? Array.from({ length: 12 }, (_, month) => formatDate(Date.UTC(2026, month, 28), 'D MMMM', item.timezoneOffset))
-                : [formatDate(item.time, dailyDateFormat, item.timezoneOffset).replace(/\d/g, '8')]
+                ? Array.from({ length: 12 }, (_, month) => formatDate(Date.UTC(2026, month, 28), 'D MMMM', item.timezone))
+                : [formatDate(item.time, dailyDateFormat, item.timezone).replace(/\d/g, '8')]
         );
         textPaint.setTextSize(header.daySize);
         textPaint.setFontWeight(header.dayWeight);
-        const dayWidth = widest(Array.from({ length: 7 }, (_, index) => formatDate(item.time + index * 24 * 3600 * 1000, fullDate ? 'dddd' : 'ddd', item.timezoneOffset)));
+        const dayWidth = widest(Array.from({ length: 7 }, (_, index) => formatDate(item.time + index * 24 * 3600 * 1000, fullDate ? 'dddd' : 'ddd', item.timezone)));
         const iconsLeft = left + dayWidth + 5 * $fontScale + dateWidth + 10 * $fontScale;
         const windBeaufortData = weatherDataService.getItemData(WeatherProps.windBeaufort, item);
         const smallItems = weatherDataService.getSmallIconsData({ item, type: 'daily' }).concat(windBeaufortData ? [windBeaufortData] : []);
@@ -282,13 +282,13 @@
         // textPaint.setTextSize(header.daySize);
         // textPaint.setFontWeight(header.dayWeight);
         // textPaint.setColor(colorOnSurface);
-        // const dayText = formatDate(item.time, 'ddd', item.timezoneOffset);
+        // const dayText = formatDate(item.time, 'ddd', item.timezone);
         // canvas.drawText(dayText, PADDING_LEFT, dayBaseline, textPaint);
         // const dateLeft = header.dateInline ? PADDING_LEFT + textPaint.measureText(dayText) + 6 * $fontScale : PADDING_LEFT;
         // textPaint.setFontWeight(200);
         // textPaint.setColor(colorOnSurfaceVariant);
         // textPaint.setTextSize(header.dateSize);
-        // canvas.drawText(formatDate(item.time, dailyDateFormat, item.timezoneOffset), dateLeft, header.dateInline ? dayBaseline : 46 * $fontScale, textPaint);
+        // canvas.drawText(formatDate(item.time, dailyDateFormat, item.timezone), dateLeft, header.dateInline ? dayBaseline : 46 * $fontScale, textPaint);
 
         let nString = textAttributedString({
             spans: [
@@ -296,13 +296,13 @@
                     fontSize: header.daySize,
                     fontWeight: header.dayWeight,
                     color: colorOnSurface,
-                    text: formatDate(item.time, 'ddd', item.timezoneOffset)
+                    text: formatDate(item.time, 'ddd', item.timezone)
                 },
                 {
                     fontSize: header.dateSize,
                     fontWeight: 400,
                     color: colorOnSurfaceVariant,
-                    text: ' ' + formatDate(item.time, dailyDateFormat, item.timezoneOffset)
+                    text: ' ' + formatDate(item.time, dailyDateFormat, item.timezone)
                 }
             ]
         });

@@ -508,7 +508,7 @@
         textPaint.setTextAlign(Align.RIGHT);
         textPaint.setTextSize(12 * $fontScale);
         textPaint.setColor(colorOnSurfaceVariant);
-        canvas.drawText(formatDate(item.time, 'dddd', item.timezoneOffset), right, (8 + MODERN_ICON_SIZE + 14) * $fontScale, textPaint);
+        canvas.drawText(formatDate(item.time, 'dddd', item.timezone), right, (8 + MODERN_ICON_SIZE + 14) * $fontScale, textPaint);
 
         // data block
         switch ($weatherDataLayout) {
@@ -577,8 +577,8 @@
             canvas.drawText(text, x, sunBaseline, textPaint);
             x += textPaint.measureText(text) + 14 * $fontScale;
         };
-        sunLineItem('wd-sunrise', wdPaint, '#EF9F27', formatTime(item.sunriseTime, undefined, item.timezoneOffset));
-        sunLineItem('wd-sunset', wdPaint, '#D85A30', formatTime(item.sunsetTime, undefined, item.timezoneOffset));
+        sunLineItem('wd-sunrise', wdPaint, '#EF9F27', formatTime(item.sunriseTime, undefined, item.timezone));
+        sunLineItem('wd-sunset', wdPaint, '#D85A30', formatTime(item.sunsetTime, undefined, item.timezone));
         // if (weatherDataService.isDataEnabled(WeatherProps.moon) && item.moonIcon) {
         //     // modern moon glyph; the lit percentage is shorter than the phase name and the icon already shows the phase
         //     sunLineItem(styledDataIcon('modern', { fontFamily: 'wi', icon: item.moonIcon }).icon, wdPaint, '#7F77DD', `${getMoonIlluminationPercent(new Date(item.time))}%`);
@@ -656,7 +656,7 @@
                         text: modernStyle ? 'wd-sunrise ' : 'wi-sunrise '
                     },
                     {
-                        text: formatTime(item.sunriseTime, undefined, item.timezoneOffset)
+                        text: formatTime(item.sunriseTime, undefined, item.timezone)
                     },
                     {
                         color: '#ff7200',
@@ -665,7 +665,7 @@
                         text: modernStyle ? '  wd-sunset ' : '  wi-sunset '
                     },
                     {
-                        text: formatTime(item.sunsetTime, undefined, item.timezoneOffset)
+                        text: formatTime(item.sunsetTime, undefined, item.timezone)
                     }
                 ]
             }),
@@ -687,7 +687,7 @@
 
         textPaint.setTextAlign(Align.RIGHT);
         textPaint.textSize = 20 * $fontScale;
-        canvas.drawText(formatDate(item.time, 'dddd', item.timezoneOffset), w - 10, 22 * $fontScale, textPaint);
+        canvas.drawText(formatDate(item.time, 'dddd', item.timezone), w - 10, 22 * $fontScale, textPaint);
 
         textPaint.textSize = 14 * $fontScale;
         canvas.drawText(`${lc('last_updated')}: ${formatLastUpdate(item.lastUpdate)}`, w - 10 - radarButtonWidth, h - 8, textPaint);
@@ -851,7 +851,7 @@
             highlightEnabled={false}
             styleAxes={false}
             timeGrid={false}
-            timezoneOffset={weatherLocation.timezoneOffset}
+            timezoneOffset={weatherLocation.timezone}
             visibility={hasPrecip ? 'visible' : 'hidden'}
             bind:chartView={lineChart} />
     </gridlayout>

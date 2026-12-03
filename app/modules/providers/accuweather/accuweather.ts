@@ -196,7 +196,7 @@ export class AccuWeatherProvider extends WeatherProvider {
             daily: {
                 data: dailyResult.content.DailyForecasts.slice(0, forecast_days).map((data) => {
                     const d = {} as DailyData;
-                    d.time = getStartOfDay(data.EpochDate * 1000, weatherLocation.timezoneOffset).valueOf();
+                    d.time = getStartOfDay(data.EpochDate * 1000, weatherLocation.timezone).valueOf();
                     d.isDay = true;
                     d.iconId = mapAccuWeatherIcon(data.Day.Icon, true);
                     d.description = titlecase(data.Day.IconPhrase);

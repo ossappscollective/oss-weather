@@ -160,8 +160,8 @@
     let chartInitialized = false;
     export let location: WeatherLocation;
     export let selectableDate = true;
-    export let timezoneOffset;
-    export let startTime = getLocalTime(undefined, timezoneOffset);
+    export let timezone;
+    export let startTime = getLocalTime(undefined, timezone);
     export let isCurrentDay = false;
     // let limitLine: LimitLine;
     let moonPhase: number; // MoonPhase;
@@ -233,8 +233,8 @@
         if (!chartView) {
             return;
         }
-        const computeStartTime = getStartOfDay(startTime, timezoneOffset);
-        // DEV_LOG && console.log('updateChartData', startTime, timezoneOffset, computeStartTime);
+        const computeStartTime = getStartOfDay(startTime, timezone);
+        // DEV_LOG && console.log('updateChartData', startTime, timezone, computeStartTime);
         const chart = chartView.nativeView;
         const sets = [];
         sunPoses = [];
@@ -274,7 +274,7 @@
                 getAxisLabel(value: any, axis: AxisBase) {
                     const time = computeStartTime.add(value * 10, 'minutes').valueOf();
                     // modern: hours only, like the hourly chart
-                    return formatTime(time, modern ? 'HH' : undefined, timezoneOffset);
+                    return formatTime(time, modern ? 'HH' : undefined, timezone);
                 }
             };
             // if (!limitLine) {
@@ -314,7 +314,7 @@
             chart.data = data;
 
             if (startTime && isCurrentDay) {
-                const nowMinutes = startTime.diff(getStartOfDay(startTime, timezoneOffset), 'minutes');
+                const nowMinutes = startTime.diff(getStartOfDay(startTime, timezone), 'minutes');
                 // DEV_LOG && console.log('highlight current day', isCurrentDay, startTime, dayjs(startTime), nowMinutes);
                 const h = chart.getHighlightByXValue(nowMinutes / 10);
                 chart.highlight(h[0]);
@@ -363,7 +363,7 @@
         try {
             const date = await pickDate(dayjs(selectedTime));
             if (date && selectedTime.valueOf() !== date) {
-                updateStartTime(getLocalTime(date, timezoneOffset));
+                updateStartTime(getLocalTime(date, timezone));
             }
         } catch (error) {
             showError(error);
@@ -513,7 +513,7 @@
         //     0
         // );
         // subCanvasTextPaint.setTextAlign(Align.RIGHT);
-        // canvas.drawText(formatTime(sunriseEnd, undefined, timezoneOffset), w - 2 * padding, 13, subCanvasTextPaint);
+        // canvas.drawText(formatTime(sunriseEnd, undefined, timezone), w - 2 * padding, 13, subCanvasTextPaint);
         // subCanvasTextPaint.setTextAlign(Align.LEFT);
         // canvas.restore();
         // canvas.save();
@@ -533,7 +533,7 @@
         //     30
         // );
         // subCanvasTextPaint.setTextAlign(Align.RIGHT);
-        // canvas.drawText(formatTime(sunsetStart, undefined, timezoneOffset), w - 2 * padding, 13, subCanvasTextPaint);
+        // canvas.drawText(formatTime(sunsetStart, undefined, timezone), w - 2 * padding, 13, subCanvasTextPaint);
         // canvas.restore();
         const now = Date.now();
         (
@@ -553,7 +553,7 @@
                     ],
                     [
                         {
-                            text: formatTime(sunriseEnd, undefined, timezoneOffset),
+                            text: formatTime(sunriseEnd, undefined, timezone),
                             verticalTextAlignment: 'center'
                         }
                     ]
@@ -573,7 +573,7 @@
                     ],
                     [
                         {
-                            text: formatTime(sunsetStart, undefined, timezoneOffset),
+                            text: formatTime(sunsetStart, undefined, timezone),
                             verticalTextAlignment: 'center'
                         }
                     ]
@@ -619,7 +619,7 @@
         fontSize={17}
         marginLeft={50}
         marginRight={50}
-        text={formatTime(startTime, 'LL', timezoneOffset)}
+        text={formatTime(startTime, 'LL', timezone)}
         textAlignment="center"
         verticalTextAlignment="center"
         visibility={selectableDate ? 'visible' : 'hidden'}
@@ -632,13 +632,13 @@
         variant="text"
         visibility={selectableDate ? 'visible' : 'hidden'}
         on:tap={() => updateStartTime(startTime.add(1, 'd'))} />
-    <BaseChart colSpan={3} {highlightCard} highlightPerDrag={true} onDrawn={drawNightOverlay} {onHighlight} row={1} styleAxes={false} timeGrid={false} {timezoneOffset} bind:chartView />
+    <BaseChart colSpan={3} {highlightCard} highlightPerDrag={true} onDrawn={drawNightOverlay} {onHighlight} row={1} styleAxes={false} timeGrid={false} {timezone} bind:chartView />
     {#if sunTimes && modern}
         <!-- sunrise, daylight (and what is left today), sunset and moon on one line, then the moon phase -->
         <gridlayout colSpan={2} columns="auto,*,auto,auto" padding="8 16 4 16" row={2}>
             <label class="modernTitle modernStrong" verticalAlignment="center">
                 <cspan color={MODERN_SUN_COLOR} fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-weather-sunset-up" />
-                <cspan fontWeight={$accentFontWeight} text={' ' + formatTime(sunriseEnd, undefined, timezoneOffset)} />
+                <cspan fontWeight={$accentFontWeight} text={' ' + formatTime(sunriseEnd, undefined, timezone)} />
             </label>
             <stacklayout col={1} verticalAlignment="center">
                 <label class="modernSubtitle" text={formatHoursMinutes(sunsetStart - sunriseEnd)} textAlignment="center" />
@@ -650,7 +650,7 @@
             </stacklayout>
             <label class="modernTitle modernStrong" col={2} verticalAlignment="center">
                 <cspan color="#D85A30" fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-weather-sunset-down" />
-                <cspan fontWeight={$accentFontWeight} text={' ' + formatTime(sunsetStart, undefined, timezoneOffset)} />
+                <cspan fontWeight={$accentFontWeight} text={' ' + formatTime(sunsetStart, undefined, timezone)} />
             </label>
             <label class="modernTitle modernStrong" col={3} marginLeft={14} verticalAlignment="center">
                 <cspan
@@ -672,11 +672,11 @@
         <canvaslabel bind:this={bottomLabel} colSpan={3} padding="0 10 0 10" row={2} on:draw={drawMoonPosition}>
             <cgroup color="#ffa500" fontSize={18 * $fontScale} verticalAlignment="middle">
                 <cspan fontFamily={$fonts.mdi} text="mdi-weather-sunset-up" />
-                <cspan fontWeight={$accentFontWeight} text={' ' + formatTime(sunriseEnd, undefined, timezoneOffset)} />
+                <cspan fontWeight={$accentFontWeight} text={' ' + formatTime(sunriseEnd, undefined, timezone)} />
             </cgroup>
             <cgroup color="#ff7200" fontSize={18 * $fontScale} textAlignment="center" verticalAlignment="middle">
                 <cspan fontFamily={$fonts.mdi} text="mdi-weather-sunset-down" />
-                <cspan fontWeight={$accentFontWeight} text={' ' + formatTime(sunsetStart, undefined, timezoneOffset)} />
+                <cspan fontWeight={$accentFontWeight} text={' ' + formatTime(sunsetStart, undefined, timezone)} />
             </cgroup>
             <cgroup fontSize={18 * $fontScale} textAlignment="right" verticalAlignment="middle">
                 <!-- <cspan text={moonAzimuth.exact + '(' + Math.round(illumination.fraction * 100) + '%) '} /> -->

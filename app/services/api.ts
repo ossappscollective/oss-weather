@@ -284,7 +284,7 @@ export async function request<T = any>(requestParams: HttpRequestOptions, retry 
 export function prepareItems(weatherLocation: WeatherLocation, weatherData: WeatherData, lastUpdate = weatherData.time, now = dayjs.utc()) {
     const newItems = [];
     const startOfHour = now.startOf('h').valueOf();
-    const startOfDay = getStartOfDay(now, weatherLocation.timezoneOffset).valueOf();
+    const startOfDay = getStartOfDay(now, weatherLocation.timezone).valueOf();
     const endOfMinute = now.endOf('m').valueOf();
     const firstHourIndex = weatherData.hourly.findIndex((h) => h.time >= startOfHour);
     const firstMinuteIndex = weatherData.minutely?.data ? weatherData.minutely.data.findIndex((h) => h.time >= endOfMinute) : -1;

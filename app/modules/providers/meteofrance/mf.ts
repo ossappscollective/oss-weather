@@ -63,8 +63,8 @@ export class MFProvider extends WeatherProvider {
 
         const time = dailyForecast.time * 1000 + msTimezoneOffset;
 
-        const startOfDay = getStartOfDay(time + 60000, weatherLocation.timezoneOffset).valueOf();
-        const endOfDay = getEndOfDay(time + 60000, weatherLocation.timezoneOffset)
+        const startOfDay = getStartOfDay(time + 60000, weatherLocation.timezone).valueOf();
+        const endOfDay = getEndOfDay(time + 60000, weatherLocation.timezone)
             .add(1, 'm')
             .valueOf();
         if (hourly) {
