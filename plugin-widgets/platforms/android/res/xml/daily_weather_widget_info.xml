@@ -11,4 +11,5 @@
     android:description="@string/widget.daily.description"
     android:previewImage="@drawable/widget_preview_daily"
     android:resizeMode="horizontal|vertical"
+    android:widgetFeatures="reconfigurable"
     android:widgetCategory="home_screen" />
