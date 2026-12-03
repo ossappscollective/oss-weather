@@ -24,6 +24,7 @@
     and options; it can hook the drawing with onDraw (before the chart) and onDrawn (after, under the card).
 -->
 <script lang="ts">
+    import { TimezoneInput } from '~/utils/time/dayBounds';
     let { colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorSurface } = $colors;
     $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorSurface } = $colors);
     $: modern = $designStyle === 'modern';
@@ -31,7 +32,7 @@
     export let chartView: NativeViewElementNode<CombinedChart>;
     // the x values are hours since startTimestamp (ms), in the timezone of the location
     export let startTimestamp = 0;
-    export let timezoneOffset: number;
+    export let timezone: TimezoneInput;
     // day separations (every 4 hours in classic) and multi-line labels on the x axis
     export let timeGrid = true;
     // colors, text size and offset of the axes. A chart with its own axis drawing can keep them
@@ -94,7 +95,7 @@
     }
     $: if (chartView && timeGrid) {
         chartView.nativeView.xAxis.customRenderer = createTimeAxisRenderer(
-            (axisValue) => getLocalTime(startTimestamp + axisValue * 3600 * 1000, timezoneOffset).get('h'),
+            (axisValue) => getLocalTime(startTimestamp + axisValue * 3600 * 1000, timezone).get('h'),
             () => modern
         );
     }

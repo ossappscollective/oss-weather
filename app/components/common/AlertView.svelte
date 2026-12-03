@@ -38,7 +38,7 @@
                     </stacklayout>
                     <!-- end time, then active (tinted with the alert color) or upcoming -->
                     <stacklayout colSpan={2} marginTop={10} orientation="horizontal" row={1}>
-                        <label class="modernChip" text="{titlecase(l('expires'))}: {formatDate(item.end, 'dddd LT', item.timezoneOffset)}" />
+                        <label class="modernChip" text="{titlecase(l('expires'))}: {formatDate(item.end, 'dddd LT', item.timezone)}" />
                         {#if alertStatus(item, now) === 'active'}
                             <label
                                 class="modernChip modernStrong"
@@ -59,7 +59,7 @@
                         <label col={1} fontSize={14} padding="0 4 4 0" textWrap={true}>
                             <cspan fontSize={17} text={item.event} visibility={item.event ? 'visible' : 'hidden'} />
                             <cspan fontSize={17} text={'\n' + item.sender_name} visibility={item.sender_name ? 'visible' : 'hidden'} />
-                            <cspan color={colorOnSurfaceVariant} text="{'\n' + titlecase(l('expires'))}: {formatDate(item.end, 'dddd LT', item.timezoneOffset)}" />
+                            <cspan color={colorOnSurfaceVariant} text="{'\n' + titlecase(l('expires'))}: {formatDate(item.end, 'dddd LT', item.timezone)}" />
                             <cspan color={colorOutlineVariant} text={'\n' + item.description} visibility={item.description?.length ? 'visible' : 'hidden'} />
                         </label>
                     </gridlayout>

@@ -13,7 +13,7 @@ import { showAlertOptionSelect } from '~/utils/ui';
 import { createGlobalEventListener, globalObservable } from '@shared/utils/svelte/ui';
 import { ALERT_OPTION_MAX_HEIGHT, DEFAULT_LOCALE, SETTINGS_IMPERIAL, SETTINGS_LANGUAGE } from './constants';
 import { imperialUnits } from '~/variables';
-import { endOfDay, startOfDay } from '~/utils/time/dayBounds';
+import { TimezoneInput, endOfDay, inTimezone, startOfDay } from '~/utils/time/dayBounds';
 import { getISO3Language } from '@akylas/nativescript-app-utils';
 import { clearCurrentLocale, getCurrentLocale } from '@shared/helpers/lang';
 const supportedLanguages = SUPPORTED_LOCALES;
@@ -134,24 +134,24 @@ function getActualLanguage(language) {
 
 // const rtf = new Intl.RelativeTimeFormat('es');
 
-export function getLocalTime(timestamp?: number | string | dayjs.Dayjs | Date, timezoneOffset?: number) {
-    return timezoneOffset !== undefined ? dayjs.utc(timestamp).utcOffset(timezoneOffset) : dayjs(timestamp);
+export function getLocalTime(timestamp?: number | string | dayjs.Dayjs | Date, timezone?: TimezoneInput) {
+    return inTimezone(timestamp, timezone);
 }
 
-export function getStartOfDay(timestamp?: number | string | dayjs.Dayjs | Date, timezoneOffset?: number) {
-    return startOfDay(timestamp, timezoneOffset);
+export function getStartOfDay(timestamp?: number | string | dayjs.Dayjs | Date, timezone?: TimezoneInput) {
+    return startOfDay(timestamp, timezone);
 }
-export function getEndOfDay(timestamp?: number | string | dayjs.Dayjs | Date, timezoneOffset?: number) {
-    return endOfDay(timestamp, timezoneOffset);
+export function getEndOfDay(timestamp?: number | string | dayjs.Dayjs | Date, timezone?: TimezoneInput) {
+    return endOfDay(timestamp, timezone);
 }
-export function isSameDay(timestamp1?: number | string | dayjs.Dayjs | Date, timestamp2?: number | string | dayjs.Dayjs | Date, timezoneOffset?: number) {
-    return dayjs.utc(timestamp1).utcOffset(timezoneOffset).isSame(dayjs.utc(timestamp2).utcOffset(timezoneOffset), 'd');
+export function isSameDay(timestamp1?: number | string | dayjs.Dayjs | Date, timestamp2?: number | string | dayjs.Dayjs | Date, timezone?: TimezoneInput) {
+    return inTimezone(timestamp1, timezone).isSame(inTimezone(timestamp2, timezone), 'd');
 }
 
-export function formatDate(date: number | string | dayjs.Dayjs | Date, formatStr: string = 'dddd LT', timezoneOffset?: number) {
+export function formatDate(date: number | string | dayjs.Dayjs | Date, formatStr: string = 'dddd LT', timezone?: TimezoneInput) {
     if (date) {
         if (!date['format']) {
-            date = getLocalTime(date, timezoneOffset);
+            date = getLocalTime(date, timezone);
         }
 
         if (clock_24 && formatStr.indexOf('LT') >= 0) {
@@ -172,9 +172,9 @@ export function formatDate(date: number | string | dayjs.Dayjs | Date, formatStr
  * @param style  'LL' (full month, e.g. "September 4") or 'll' (abbreviated, e.g. "Sep 4").
  *               Defaults to 'll'.
  */
-export function formatDateWithoutYear(date: number | string | dayjs.Dayjs | Date, style: 'll' | 'LL' = 'll', timezoneOffset?: number): string {
+export function formatDateWithoutYear(date: number | string | dayjs.Dayjs | Date, style: 'll' | 'LL' = 'll', timezone?: TimezoneInput): string {
     if (!date) return '';
-    const d: dayjs.Dayjs = date['format'] ? (date as dayjs.Dayjs) : getLocalTime(date, timezoneOffset);
+    const d: dayjs.Dayjs = date['format'] ? (date as dayjs.Dayjs) : getLocalTime(date, timezone);
     const localeName: string = d.locale() || (dayjs as any).locale?.() || 'en';
     // Access dayjs locale formats (LL is the long date format stored by the LocalizedFormat plugin)
     const localeFormats: Record<string, string> | undefined = (dayjs as any).Ls?.[localeName]?.formats;
@@ -194,10 +194,10 @@ export function formatDateWithoutYear(date: number | string | dayjs.Dayjs | Date
     return formatted.replace(new RegExp('[\\s,./-]*' + yearStr + '[\\s,./-]*'), '').trim();
 }
 
-export function formatTime(date: number | dayjs.Dayjs | string | Date, formatStr: string = 'LT', timezoneOffset?: number) {
+export function formatTime(date: number | dayjs.Dayjs | string | Date, formatStr: string = 'LT', timezone?: TimezoneInput) {
     if (date) {
         if (!date['format']) {
-            date = getLocalTime(date, timezoneOffset);
+            date = getLocalTime(date, timezone);
         }
         if (clock_24 && formatStr === 'LT') {
             formatStr = 'HH:mm';

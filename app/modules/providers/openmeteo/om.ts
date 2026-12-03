@@ -1,4 +1,5 @@
 import { ApplicationSettings } from '@nativescript/core';
+import { TimezoneInput } from '~/utils/time/dayBounds';
 import { FEELS_LIKE_TEMPERATURE, NB_DAYS_FORECAST, NB_HOURS_FORECAST, NB_MINUTES_FORECAST } from '~/helpers/constants';
 import { WeatherDataType, aqiDataIconColors, weatherDataIconColors } from '~/helpers/formatter';
 import { getStartOfDay, l, lc } from '~/helpers/locale';
@@ -543,7 +544,7 @@ export class OMProvider extends WeatherProvider implements AirQualityProvider, M
         const hourlyData = hourly.time.map((time, index) => {
             const d = {} as Hourly;
             d.time = time * 1000;
-            const currentDay = getStartOfDay(d.time + 60000, weatherLocation.timezoneOffset).valueOf();
+            const currentDay = getStartOfDay(d.time + 60000, weatherLocation.timezone).valueOf();
             if (!lastDay || currentDay !== lastDay.time) {
                 lastDay = {
                     time: currentDay,
@@ -637,7 +638,7 @@ export class OMProvider extends WeatherProvider implements AirQualityProvider, M
         const days = Math.min(API_MAX_VALUES.marine.forecast_days, ApplicationSettings.getNumber('forecast_nb_days', NB_DAYS_FORECAST));
         try {
             const result = await this.fetch<{ hourly: OpenMeteoMarineHourly }>('marine', { latitude: lat, longitude: lon, forecast_days: days, forecast_hours: days * 24 }, {}, 'marine-api');
-            return openMeteoMarineData(result.content.hourly, weatherLocation.timezoneOffset);
+            return openMeteoMarineData(result.content.hourly, weatherLocation.timezone);
         } catch (error) {
             console.error('openmeteo getMarineWeather error', error);
         }
@@ -695,7 +696,7 @@ function average(values: number[]) {
 
 // Open-Meteo marine hourly (time in seconds) as the marine data of the app: hourly, and per local day the sea
 // temperature, waves and tides (from the sea level). undefined for a point without sea data, like an inland one
-export function openMeteoMarineData(hourly: OpenMeteoMarineHourly, timezoneOffset?: number): Partial<WeatherData> | undefined {
+export function openMeteoMarineData(hourly: OpenMeteoMarineHourly, timezone?: TimezoneInput): Partial<WeatherData> | undefined {
     const keys = ['wave_height', 'swell_wave_height', 'sea_surface_temperature', 'sea_level_height_msl'];
     if (!keys.some((key) => hourly[key]?.some((value: number) => Number.isFinite(value)))) {
         return undefined;
@@ -704,7 +705,7 @@ export function openMeteoMarineData(hourly: OpenMeteoMarineHourly, timezoneOffse
     const days = new Map<number, { waves: number[]; swells: number[]; temperatures: number[]; tides: Tide[] }>();
     const hourlyData = times.map((time, index) => {
         const entry = { time } as Hourly;
-        const day = startOfDay(time, timezoneOffset).valueOf();
+        const day = startOfDay(time, timezone).valueOf();
         if (!days.has(day)) {
             days.set(day, { waves: [], swells: [], temperatures: [], tides: [] });
         }
@@ -726,7 +727,7 @@ export function openMeteoMarineData(hourly: OpenMeteoMarineHourly, timezoneOffse
         }
         return entry;
     });
-    tideExtremes(times, hourly.sea_level_height_msl ?? []).forEach((tide) => days.get(startOfDay(tide.time, timezoneOffset).valueOf())?.tides.push(tide));
+    tideExtremes(times, hourly.sea_level_height_msl ?? []).forEach((tide) => days.get(startOfDay(tide.time, timezone).valueOf())?.tides.push(tide));
     return {
         time: Date.now(),
         daily: {
