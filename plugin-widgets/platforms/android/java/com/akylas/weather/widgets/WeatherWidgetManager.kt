@@ -561,7 +561,7 @@ object WeatherWidgetManager {
     @JvmStatic
     fun getOpenAppOnTap(context: Context): Boolean {
         val prefs = context.getSharedPreferences(WIDGET_PREFS_FILE, Context.MODE_PRIVATE)
-        val value = prefs.getBoolean(UPDATE_APP_ON_WIDGET_TAP_KEY, false)
+        val value = prefs.getBoolean(UPDATE_APP_ON_WIDGET_TAP_KEY, true)
         return value
     }
 
