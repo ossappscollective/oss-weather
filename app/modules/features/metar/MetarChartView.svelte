@@ -29,8 +29,9 @@
 </script>
 
 <script lang="ts">
+    import { TimezoneInput } from '~/utils/time/dayBounds';
     export let series: { weatherProp: WeatherProps; points: MetarPoint[] }[] = [];
-    export let timezoneOffset: number;
+    export let timezone: TimezoneInput;
 
     let { colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorSurface } = $colors;
     $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorSurface } = $colors);
@@ -112,11 +113,11 @@
             rightAxis.axisMinimum = 0;
             xAxis.valueFormatter = {
                 getAxisLabel: (value) => {
-                    const date = getLocalTime(startTimestamp + value * HOUR, timezoneOffset);
+                    const date = getLocalTime(startTimestamp + value * HOUR, timezone);
                     if (date.get('h') === 0) {
-                        return formatDate(date.valueOf(), 'ddd\nDD/MM', timezoneOffset);
+                        return formatDate(date.valueOf(), 'ddd\nDD/MM', timezone);
                     } else if (date.get('h') % 4 === 0) {
-                        return formatTime(date.valueOf(), 'HH', timezoneOffset);
+                        return formatTime(date.valueOf(), 'HH', timezone);
                     }
                 }
             };
@@ -198,7 +199,7 @@
             return { name: getWeatherDataTitle(item.weatherProp), color: item.color, text: formatRaw(item.weatherProp, highlight.entry.raw) };
         });
         const timestamp = startTimestamp + highlights[0].x * HOUR;
-        return { title: formatDate(timestamp, 'ddd', timezoneOffset) + ' ' + formatTime(timestamp, undefined, timezoneOffset), rows };
+        return { title: formatDate(timestamp, 'ddd', timezone) + ' ' + formatTime(timestamp, undefined, timezone), rows };
     }
 
     // modern: the highest, lowest and latest temperatures are labelled, like the hourly chart
@@ -222,7 +223,7 @@
 </script>
 
 <stacklayout {...$$restProps}>
-    <BaseChart height={220} {highlightCard} onDrawn={onChartDrawn} {startTimestamp} {timezoneOffset} bind:chartView />
+    <BaseChart height={220} {highlightCard} onDrawn={onChartDrawn} {startTimestamp} {timezone} bind:chartView />
     <wraplayout padding="4 11 8 11">
         {#each legendItems as legend (legend.weatherProp)}
             {#if modern}

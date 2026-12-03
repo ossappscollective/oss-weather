@@ -9,6 +9,7 @@ import { AqiProviderType, MarineProviderType, ProviderType } from '~/services/pr
 import { SETTINGS_FAVORITES } from './constants';
 import { OpenMeteoModels } from '~/modules/providers/openmeteo/om';
 import { confirm } from '~/utils/ui/dialogs';
+import { getTimezoneOffset } from '~/utils/time/utcOffset';
 import { l, lc } from '@nativescript-community/l';
 
 export const EVENT_FAVORITE = 'favorite';
@@ -16,11 +17,6 @@ export const EVENT_FAVORITE = 'favorite';
 export interface FavoriteLocation extends WeatherLocation {
     isFavorite?: boolean;
     startingSide?: string;
-}
-
-// the offset changes with DST: derive it from the timezone id when used instead of trusting a stored one
-export function getTimezoneOffset(timezone: string) {
-    return __ANDROID__ ? java.util.TimeZone.getTimeZone(timezone).getOffset(Date.now()) / 3600000 : NSTimeZone.alloc().initWithName(timezone).secondsFromGMTForDate(new Date()) / 3600;
 }
 
 let timezoneLookUp: PolygonLookup;

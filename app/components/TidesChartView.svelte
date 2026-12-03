@@ -33,7 +33,7 @@
 
     export let tides: Tide[] = [];
     export let startTime: Dayjs;
-    export let timezoneOffset;
+    export let timezone;
 
     let { colorOnSurface } = $colors;
     $: ({ colorOnSurface } = $colors);
@@ -73,7 +73,7 @@
     });
 
     function getComputeStartTime() {
-        return getStartOfDay(startTime, timezoneOffset);
+        return getStartOfDay(startTime, timezone);
     }
 
     function updateChartData() {
@@ -119,7 +119,7 @@
                         .add(value * MINUTES_PER_X, 'minutes')
                         .valueOf();
                     // modern: hours only, like the hourly chart
-                    return formatTime(time, modern ? 'HH' : undefined, timezoneOffset);
+                    return formatTime(time, modern ? 'HH' : undefined, timezone);
                 }
             };
 
@@ -187,13 +187,13 @@
         if (tide) {
             const isHigh = tide.type === 'high';
             return {
-                title: formatTime(tide.time, undefined, timezoneOffset),
+                title: formatTime(tide.time, undefined, timezone),
                 rows: [
                     { name: lc(isHigh ? 'tide_high' : 'tide_low'), color: isHigh ? HIGH_COLOR : LOW_COLOR, text: tide.height.toFixed(2) + 'm', extra: tide.coef != null ? `(${tide.coef})` : undefined }
                 ]
             };
         }
-        return { title: formatTime(time, undefined, timezoneOffset), rows: [{ name: lc('tides'), color: HIGH_COLOR, text: highlights[0].entry['y'].toFixed(2) + 'm' }] };
+        return { title: formatTime(time, undefined, timezone), rows: [{ name: lc('tides'), color: HIGH_COLOR, text: highlights[0].entry['y'].toFixed(2) + 'm' }] };
     }
 
     // the curve only is highlighted: its points are every 10 minutes
@@ -223,7 +223,7 @@
         const dayStart = getComputeStartTime().valueOf();
         tides.forEach((tide) => {
             const isHigh = tide.type === 'high';
-            const timeText = (isHigh ? '▲ ' : '▼ ') + formatTime(tide.time, undefined, timezoneOffset);
+            const timeText = (isHigh ? '▲ ' : '▼ ') + formatTime(tide.time, undefined, timezone);
             const heightText = tide.height.toFixed(1) + 'm' + (tide.coef != null ? ` (${tide.coef})` : '');
             const pointX = chart.getTransformer(AxisDependency.LEFT).getPixelForValues(tideX(tide, dayStart), 0).x;
             const halfWidth = Math.max(labelPaint.measureText(timeText), labelPaint.measureText(heightText)) / 2;
@@ -253,6 +253,6 @@
     }}
     styleAxes={false}
     timeGrid={false}
-    {timezoneOffset}
+    {timezone}
     bind:chartView
     {...$$restProps} />

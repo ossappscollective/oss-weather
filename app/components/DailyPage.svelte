@@ -90,12 +90,12 @@
     export let item: DailyData & { hourly: Hourly[]; tides?: Tide[] };
     export let location: WeatherLocation;
     export let weatherLocation: WeatherLocation;
-    export let timezoneOffset;
+    export let timezone;
     export let startTime: Dayjs;
 
     let isCurrentDay = false;
 
-    $: isCurrentDay = isSameDay(startTime, Date.now(), timezoneOffset);
+    $: isCurrentDay = isSameDay(startTime, Date.now(), timezone);
     // $: DEV_LOG && console.log('startTime', startTime);
     // $: DEV_LOG && console.log('isCurrentDay', startTime, dayjs(), isCurrentDay);
     let itemsCount = items.length;
@@ -277,11 +277,11 @@
             textAttributedString({
                 spans: [
                     {
-                        text: formatDate(item.time, 'dddd', item.timezoneOffset) + '\n',
+                        text: formatDate(item.time, 'dddd', item.timezone) + '\n',
                         fontSize: 20 * $fontScale
                     },
                     {
-                        text: formatDate(item.time, 'LL', item.timezoneOffset),
+                        text: formatDate(item.time, 'LL', item.timezone),
                         fontSize: 16 * $fontScale
                     }
                 ]
@@ -578,7 +578,7 @@
                         {:else}
                             <label color="#0288d1" fontSize={17} fontWeight="bold" padding={10} text={lc('tides')} />
                         {/if}
-                        <TidesChartView {startTime} tides={dayTides} {timezoneOffset} />
+                        <TidesChartView {startTime} tides={dayTides} {timezone} />
                         {#if weatherLocation?.providerMarine === 'openmeteo'}
                             <label class={modern ? 'modernSubtitle' : ''} color={colorOnSurfaceVariant} fontSize={12} margin="2 10 10 10" text={lc('tides_msl_warning')} textWrap={true} />
                         {/if}
@@ -586,7 +586,7 @@
                 {/if}
                 {#each dailySections as section (section.id)}
                     {#await section.component() then { default: SectionComponent }}
-                        <svelte:component this={SectionComponent} {isCurrentDay} {timezoneOffset} {weatherLocation} />
+                        <svelte:component this={SectionComponent} {isCurrentDay} {timezone} {weatherLocation} />
                     {/await}
                 {/each}
                 <stacklayout class={modern ? 'modernCard' : ''}>
@@ -595,13 +595,13 @@
                     {:else}
                         <label color="#ffa500" fontSize={17} fontWeight="bold" padding={10} text={lc('astronomy')} />
                     {/if}
-                    <AstronomyView {isCurrentDay} {location} selectableDate={false} startTime={isCurrentDay ? dayjs() : startTime} {timezoneOffset} />
+                    <AstronomyView {isCurrentDay} {location} selectableDate={false} startTime={isCurrentDay ? dayjs() : startTime} {timezone} />
                 </stacklayout>
             </stacklayout>
         </scrollview>
         <CActionBar titleProps={{ visibility: 'visible' }} on:swipe={onSwipe}>
             <span slot="subtitle" fontWeight={$accentFontWeight} text={weatherLocation && weatherLocation.name} />
-            <span slot="subtitle2" color={colorOutline} fontSize={12} fontWeight="normal" text={dateScrolledOut && item?.time ? '\n' + formatDate(item.time, 'dddd LL', timezoneOffset) : ''} />
+            <span slot="subtitle2" color={colorOutline} fontSize={12} fontWeight="normal" text={dateScrolledOut && item?.time ? '\n' + formatDate(item.time, 'dddd LL', timezone) : ''} />
             {#if modern}
                 <!-- previous / next day, like swiping the header -->
                 <mdbutton class="actionBarButton" isEnabled={itemIndex > minIndex} text="mdi-chevron-left" variant="text" on:tap={() => onSwipe({ direction: 1 })} />

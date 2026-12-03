@@ -2,7 +2,7 @@
     import { Align, LayoutAlignment, LinearGradient, Paint, Path, StaticLayout, Style, TileMode } from '@nativescript-community/ui-canvas';
     import { showError } from '@shared/utils/showError';
     import WeatherIcon from '~/components/WeatherIcon.svelte';
-    import { formatDate, formatTime, getLocalTime } from '~/helpers/locale';
+    import { formatDate, formatTime, getEndOfDay, getLocalTime } from '~/helpers/locale';
     import { getCanvas } from '~/helpers/sveltehelpers';
     import { isDarkTheme, isEInk } from '~/helpers/theme';
     import type { Hourly } from '~/services/providers/weather';
@@ -132,14 +132,14 @@
                 canvas.drawColor(modern ? new Color(colorOnSurface).setAlpha(MODERN_NIGHT_ALPHA).hex : nightBackColor);
             }
 
-            const endDay = getLocalTime(undefined, item.timezoneOffset).endOf('d').valueOf();
+            const endDay = getEndOfDay(undefined, item.timezone).valueOf();
 
             // --- Hour row ---
             textPaint.setFontWeight(modern ? $accentFontWeight : 'bold');
             textPaint.setColor(colorOnSurface);
             textPaint.setTextSize(12 * $fontScale);
             textPaint.setTextAlign(Align.LEFT);
-            const time = formatTime(item.time, undefined, item.timezoneOffset);
+            const time = formatTime(item.time, undefined, item.timezone);
             //split AM to render smaller if present
             const array = time.split(' ');
             const hour = array[0].split(':')[0];
@@ -172,11 +172,11 @@
                 canvas.drawText(hour, w2, 12 * $fontScale, textPaint);
             }
             // modern: the day name only where a day starts
-            if (item.time > endDay && (!modern || item.index === 0 || getLocalTime(item.time, item.timezoneOffset).hour() === 0)) {
+            if (item.time > endDay && (!modern || item.index === 0 || getLocalTime(item.time, item.timezone).hour() === 0)) {
                 textPaint.setTextAlign(Align.CENTER);
                 textPaint.setTextSize(9 * $fontScale);
                 textPaint.setFontWeight('normal');
-                canvas.drawText(formatDate(item.time, 'ddd', item.timezoneOffset), w2, 24 * $fontScale, textPaint);
+                canvas.drawText(formatDate(item.time, 'ddd', item.timezone), w2, 24 * $fontScale, textPaint);
             }
             textPaint.setFontWeight('normal');
             // --- Data rows ---

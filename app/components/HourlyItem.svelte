@@ -4,7 +4,7 @@
     import { showError } from '@shared/utils/showError';
     import WeatherIcon from '~/components/WeatherIcon.svelte';
     import { DEFAULT_HOURLY_ODD_COLORS, SETTINGS_HOURLY_ODD_COLORS } from '~/helpers/constants';
-    import { formatDate, formatTime, getLocalTime, lc } from '~/helpers/locale';
+    import { formatDate, formatTime, getEndOfDay, getLocalTime, lc } from '~/helpers/locale';
     import { getEInkShader } from '~/helpers/einkShader';
     import { getCanvas } from '~/helpers/sveltehelpers';
     import { isEInk, theme } from '~/helpers/theme';
@@ -87,7 +87,7 @@
     }
     function drawOnCanvas(event) {
         try {
-            const endDay = getLocalTime(undefined, item.timezoneOffset).endOf('d').valueOf();
+            const endDay = getEndOfDay(undefined, item.timezone).valueOf();
             const canvas = getCanvas(event.canvas); // simple trick to get typings
             const w = canvas.getWidth();
             const w2 = w / 2;
@@ -299,7 +299,7 @@
             textPaint.setTextSize(13 * $fontScale);
             if (modern) {
                 // the AM/PM marker is drawn smaller; the day is shown by the strip's day chip and a midnight line
-                const { period, time } = isNow ? { time: lc('now'), period: '' } : splitTimePeriod(formatTime(item.time, undefined, item.timezoneOffset));
+                const { period, time } = isNow ? { time: lc('now'), period: '' } : splitTimePeriod(formatTime(item.time, undefined, item.timezone));
                 textPaint.setTextAlign(Align.LEFT);
                 const timeWidth = textPaint.measureText(time);
                 const periodText = period ? ' ' + period : '';
@@ -311,16 +311,16 @@
                 textPaint.setTextSize(9 * $fontScale);
                 canvas.drawText(periodText, timeLeft + timeWidth, 16 * $fontScale, textPaint);
                 textPaint.setTextAlign(Align.CENTER);
-                if (getLocalTime(item.time, item.timezoneOffset).hour() === 0) {
+                if (getLocalTime(item.time, item.timezone).hour() === 0) {
                     paint.setColor(colorOnSurfaceVariant);
                     paint.setAlpha(80);
                     canvas.drawLine(0, 0, 0, h, paint);
                 }
             } else {
-                canvas.drawText(formatTime(item.time, undefined, item.timezoneOffset), w2, 16 * $fontScale, textPaint);
+                canvas.drawText(formatTime(item.time, undefined, item.timezone), w2, 16 * $fontScale, textPaint);
                 if (item.time > endDay) {
                     textPaint.setTextSize(12 * $fontScale);
-                    canvas.drawText(formatDate(item.time, 'ddd', item.timezoneOffset), w2, 28 * $fontScale, textPaint);
+                    canvas.drawText(formatDate(item.time, 'ddd', item.timezone), w2, 28 * $fontScale, textPaint);
                 }
             }
             textPaint.setFontWeight('normal');

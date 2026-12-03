@@ -138,7 +138,7 @@
             return true;
         }
         const now = Date.now();
-        return hasEnoughForecast(data, now, getStartOfDay(now, location.timezoneOffset).valueOf(), ApplicationSettings.getNumber('forecast_nb_days', NB_DAYS_FORECAST));
+        return hasEnoughForecast(data, now, getStartOfDay(now, location.timezone).valueOf(), ApplicationSettings.getNumber('forecast_nb_days', NB_DAYS_FORECAST));
     }
     let enoughData = hasEnoughData();
     $: enoughData = hasEnoughData(weatherData, weatherLocation);
@@ -745,10 +745,10 @@
 
     function getDailyPageProps(item: DailyData) {
         //we need to offset back the startOf/endOf to correctly get local utc values
-        const startOfDay = getStartOfDay(item.time + 60000, item.timezoneOffset)
+        const startOfDay = getStartOfDay(item.time + 60000, item.timezone)
             .add(1, 'h')
             .valueOf();
-        const endOfDay = getEndOfDay(item.time + 60000, item.timezoneOffset)
+        const endOfDay = getEndOfDay(item.time + 60000, item.timezone)
             .add(1, 'm')
             .valueOf();
         const hourly = items[0].hourly as Hourly[];
@@ -776,7 +776,7 @@
             location: weatherLocation,
             startTime: dayjs(item.time),
             weatherLocation,
-            timezoneOffset: item.timezoneOffset
+            timezone: item.timezone
         };
     }
 
@@ -1239,7 +1239,7 @@
                     {#if modern}
                         <label class="modernEmptyIcon" horizontalAlignment="center" text="mdi-clock-outline" verticalTextAlignment="center" />
                         <label class="modernEmptyTitle" text={lc('weather_outdated')} />
-                        <label class="modernEmptyText" text={$sl('weather_outdated_desc', formatDate(weatherData.time, 'ddd LT', weatherLocation.timezoneOffset))} textWrap={true} />
+                        <label class="modernEmptyText" text={$sl('weather_outdated_desc', formatDate(weatherData.time, 'ddd LT', weatherLocation.timezone))} textWrap={true} />
                         <mdbutton class="modernButton" isEnabled={!loading} margin="4 0" on:tap={manualRefreshWeather}>
                             <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-refresh" />
                             <cspan fontWeight={$accentFontWeight} text={'  ' + $slc('refresh')} />
@@ -1248,7 +1248,7 @@
                         <label
                             fontSize={16 * $fontScale}
                             marginBottom={20}
-                            text={$sl('weather_outdated_desc', formatDate(weatherData.time, 'ddd LT', weatherLocation.timezoneOffset))}
+                            text={$sl('weather_outdated_desc', formatDate(weatherData.time, 'ddd LT', weatherLocation.timezone))}
                             textAlignment="center"
                             textWrap={true} />
                         <mdbutton isEnabled={!loading} margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" on:tap={manualRefreshWeather}>
@@ -1371,7 +1371,7 @@
                                 <stacklayout col={1} marginLeft={12} verticalAlignment="center">
                                     <gridlayout columns="*,auto">
                                         <label class="modernTitle modernStrong" lineBreak="end" maxLines={2} text={getLocationName(item)} textWrap={true} />
-                                        <label class="modernSubtitle modernStrong" col={1} marginLeft={8} text={formatTime(Date.now(), 'LT', item.timezoneOffset)} textAlignment="right" />
+                                        <label class="modernSubtitle modernStrong" col={1} marginLeft={8} text={formatTime(Date.now(), 'LT', item.timezone)} textAlignment="right" />
                                     </gridlayout>
                                     <gridlayout columns="*,auto">
                                         <label class="modernSubtitle modernEllipsis" text={getFavoriteRegion(item)} />
@@ -1413,7 +1413,7 @@
                                     disableCss={true}
                                     fontSize={14 * $fontScale}
                                     paddingTop={3 * $fontScale}
-                                    text={formatTime(Date.now(), 'LT', item.timezoneOffset)}
+                                    text={formatTime(Date.now(), 'LT', item.timezone)}
                                     textWrap={true}
                                     verticalAlignment="top"
                                     visibility={item.timezone ? 'visible' : 'hidden'} />
