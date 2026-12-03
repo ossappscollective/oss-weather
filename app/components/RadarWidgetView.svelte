@@ -311,7 +311,7 @@
     <canvasview bind:this={canvasView} isUserInteractionEnabled={false} on:draw={drawGrid} />
     {#if chip}
         <label
-            backgroundColor="#cc1a1c28"
+            backgroundColor="#1a1c28cc"
             borderRadius={12}
             color="#e0e0e0"
             fontSize={13}
@@ -323,7 +323,7 @@
     {/if}
     {#if showMap}
         <label
-            backgroundColor="#b3ffffff"
+            backgroundColor="#ffffffb3"
             borderRadius={4}
             color="#333333"
             fontSize={10}

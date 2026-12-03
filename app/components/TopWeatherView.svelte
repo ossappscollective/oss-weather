@@ -65,7 +65,7 @@
     import WindyView from './WindyView.svelte';
     import { screenWidthDips } from '~/variables';
     import { onDestroy, onMount } from 'svelte';
-    import { createEventDispatcher } from '@shared/utils/svelte/ui';
+    import { createEventDispatcher, globalObservable } from '@shared/utils/svelte/ui';
     import { NetworkConnectionStateEvent, type NetworkConnectionStateEventData, networkService } from '~/services/api';
     import { isLibreWXRSource } from '~/services/providers/librewxr';
     import RadarWidgetView from './RadarWidgetView.svelte';
@@ -353,6 +353,7 @@
     }
     let radarSettings = readRadarSettings();
     onSettingsChanged(RADAR_WIDGET_CHANGED, () => (radarSettings = readRadarSettings()));
+    onSettingsChanged(SETTINGS_RADAR_WIDGET_EXPANDED, () => (radarSettings = readRadarSettings()));
     let networkConnected = networkService.connected;
     function onConnectionChanged(event: NetworkConnectionStateEventData) {
         networkConnected = event.data.connected;
@@ -360,8 +361,9 @@
     onMount(() => networkService.on(NetworkConnectionStateEvent, onConnectionChanged));
     onDestroy(() => networkService.off(NetworkConnectionStateEvent, onConnectionChanged));
     function toggleRadar() {
-        radarSettings = { ...radarSettings, expanded: !radarSettings.expanded };
-        ApplicationSettings.setBoolean(SETTINGS_RADAR_WIDGET_EXPANDED, radarSettings.expanded);
+        ApplicationSettings.setBoolean(SETTINGS_RADAR_WIDGET_EXPANDED, !radarSettings.expanded);
+        // the collection view on iOS measures the cell with its own view instance: tell all of them
+        globalObservable.notify({ eventName: SETTINGS_RADAR_WIDGET_EXPANDED });
     }
     $: radarAvailable =
         networkConnected && radarSettings.layout !== 'off' && isLibreWXRSource() && (radarSettings.show === 'always' || hasUpcomingPrecipitation(item.minutely ?? [], item.hourly ?? [], fakeNow || Date.now()));
@@ -371,12 +373,6 @@
     $: radarHeight = radarVisible ? ($windowSize.width - 2 * radarMargin) * (RADAR_SIZE_RATIOS[radarSettings.size] ?? RADAR_SIZE_RATIOS.medium) + RADAR_GAP : 0;
     $: radarButtonWidth = radarToggleShown ? 34 * $fontScale : 0;
     $: radarButtonWidth !== undefined && canvasView?.nativeView?.invalidate();
-    // the list item height changes with the radar
-    let shownRadarHeight = radarHeight;
-    $: if (radarHeight !== shownRadarHeight) {
-        shownRadarHeight = radarHeight;
-        dispatch('resize');
-    }
     // .modernCard vertical margins (app/_modern.scss)
     const MODERN_HOURLY_CARD_MARGINS = 10;
     // modern shows feels like in the hero and the moon in the sun line, not in the data block
