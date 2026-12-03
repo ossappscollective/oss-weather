@@ -90,7 +90,8 @@ fun ForecastWeatherWidgetContent(config: WidgetConfig, data: WeatherWidgetData) 
     val context = LocalContext.current
     val fontScale = context.resources.configuration.fontScale
     val ignoreFontScale = config.settings?.get("ignoreFontScale")?.jsonPrimitive?.booleanOrNull ?: false
-    val fontScaleFactor = if (ignoreFontScale) 1.0f/fontScale else 1.0f;
+    val userFontScale = (config.settings?.get("fontScale")?.jsonPrimitive?.floatOrNull ?: 100f) / 100f
+    val fontScaleFactor = (if (ignoreFontScale) 1.0f/fontScale else 1.0f) * userFontScale;
     val size = LocalSize.current
     val widgetColor = run { val colorValue = when { config.settings?.get("color")?.jsonPrimitive?.contentOrNull == null -> GlanceTheme.colors.onSurface; else -> config.settings?.get("color")?.jsonPrimitive?.contentOrNull }; if (colorValue is String) ColorProvider(Color(colorValue.toColorIntRgba())) else GlanceTheme.colors.onSurface }
 
