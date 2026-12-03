@@ -67,8 +67,8 @@ export function hourlyCardContent(
         };
     });
     return {
-        title: formatTime(item.time, 'LT', item.timezoneOffset),
-        subtitle: formatTime(item.time, 'ddd D', item.timezoneOffset) + ' · ' + item.description,
+        title: formatTime(item.time, 'LT', item.timezone),
+        subtitle: formatTime(item.time, 'ddd D', item.timezone) + ' · ' + item.description,
         image,
         rows,
         rowHeight: 24

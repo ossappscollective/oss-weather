@@ -17,7 +17,7 @@
     import { showError } from '@shared/utils/showError';
     import { getEInkShader } from '~/helpers/einkShader';
     import { formatValueToUnit, windIcon } from '~/helpers/formatter';
-    import { formatTime, getLocalTime, lc } from '~/helpers/locale';
+    import { formatTime, getLocalTime, getStartOfDay, lc } from '~/helpers/locale';
     import { isEInk, onThemeChanged } from '~/helpers/theme';
     import type { CommonWeatherData, DailyData, Hourly } from '~/services/providers/weather';
     import { modernDataColor, modernLineStyle, modernPrecipColor, precipKind, precipitationFill, styledDataIcon, textFontFamily, windSpeedColor } from '~/utils/design/designStyle';
@@ -102,7 +102,7 @@
     let nightRanges: { from: number; to: number }[] = [];
     let startTimestamp = 0;
     let timeRange = 0;
-    let timezoneOffset;
+    let timezone;
     let chartNeedsZoomUpdate = false;
     let iconCache: { [k: string]: ImageSource } = {};
     export let chartInitialized = false;
@@ -217,7 +217,7 @@
             }
         },
         drawIcon(canvas: Canvas, chart: CombinedChart, dataSet, dataSetIndex, entry, entryIndex, icon: any, x: number, y: number) {
-            const date = getLocalTime(startTimestamp + entry['deltaHours'] * 3600 * 1000, timezoneOffset);
+            const date = getLocalTime(startTimestamp + entry['deltaHours'] * 3600 * 1000, timezone);
             const scaleX = chart.viewPortHandler.scaleX;
             const hour = date.valueOf() / (3600 * 1000);
             const modulo = Math.max(Math.round(timeRange / (scaleX * 10)), 1);
@@ -398,7 +398,7 @@
                 if (sourceData.length === 0) {
                     return;
                 }
-                timezoneOffset = sourceData[0].timezoneOffset;
+                timezone = sourceData[0].timezone;
                 startTimestamp = sourceData[0].time;
                 timeRange = (sourceData[sourceData.length - 1].time - sourceData[0].time) / (3600 * 1000);
 
@@ -426,7 +426,7 @@
                         // DEV_LOG && console.log('getAxisLabel', scaleX, hour, modulo);
                         // we add 1 minute to ensure we always show next day with 12:00PM
                         const timestamp = startTimestamp + hour * 3600 * 1000 + 6000;
-                        const date = getLocalTime(timestamp, timezoneOffset);
+                        const date = getLocalTime(timestamp, timezone);
                         const dateHours = date.get('h');
                         let modulo = Math.max(Math.round(timeRange / (scaleX * 10)), 1);
                         if (modulo >= 24) {
@@ -448,7 +448,7 @@
                             if (dateHours === 0 && modern) {
                                 return '';
                             }
-                            return formatTime(timestamp, dateHours === 0 ? `ddd\n${dailyDateFormat}` : 'HH', timezoneOffset);
+                            return formatTime(timestamp, dateHours === 0 ? `ddd\n${dailyDateFormat}` : 'HH', timezone);
                         }
                         // }
                     }
@@ -856,10 +856,12 @@
         const end = startTimestamp + timeRange * 3600 * 1000;
         canvas.save();
         canvas.clipRect(rect.left, rect.top, rect.right, rect.bottom);
-        // getLocalTime: hourly data can come without a timezone offset (local time)
-        for (let day = getLocalTime(startTimestamp, timezoneOffset).startOf('d').add(1, 'd'); day.valueOf() <= end; day = day.add(1, 'd')) {
-            const x = chart.getPixelForValues((day.valueOf() - startTimestamp) / (3600 * 1000), 0, AxisDependency.LEFT).x;
-            const dayText = formatTime(day.valueOf(), `ddd ${dailyDateFormat}`, timezoneOffset);
+        // days are 23 or 25 hours long at a DST switch: 36h after a day start is always inside the next day
+        const nextDay = (day: number) => getStartOfDay(day + 36 * 3600 * 1000, timezone).valueOf();
+        // hourly data can come without a timezone (local time)
+        for (let day = nextDay(getStartOfDay(startTimestamp, timezone).valueOf()); day <= end; day = nextDay(day)) {
+            const x = chart.getPixelForValues((day - startTimestamp) / (3600 * 1000), 0, AxisDependency.LEFT).x;
+            const dayText = formatTime(day, `ddd ${dailyDateFormat}`, timezone);
             nightPaint.setColor(colorSurface);
             nightPaint.setAlpha(220);
             canvas.drawRoundRect(x + 2, labelTop, x + 10 * $fontScale + dayLabelPaint.measureText(dayText), labelTop + labelHeight, labelHeight / 2, labelHeight / 2, nightPaint);
@@ -1115,6 +1117,6 @@
             failOffsetYEnd: 40
         }}
         {startTimestamp}
-        {timezoneOffset}
+        {timezone}
         bind:chartView />
 </gridlayout>

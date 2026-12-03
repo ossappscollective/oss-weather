@@ -16,7 +16,7 @@ import { splitValueUnit } from '~/utils/weather/valueUnit';
 import { staleForecast } from './WidgetStale';
 import { renderWidgetIcon } from './WidgetIcons';
 import { ForecastData, WeatherWidgetData, WidgetChip, WidgetConfig } from './WidgetTypes';
-import { queryTimezone } from '~/helpers/favorites';
+import { getTimezoneOffset } from '~/utils/time/utcOffset';
 
 interface WidgetWeatherSource {
     provider?: ProviderType;
@@ -74,8 +74,10 @@ export class WidgetDataManager {
         // Handle "current" location - use app's current selected location
         if (isDefaultLocation(config.locationName)) {
             location = JSON.parse(ApplicationSettings.getString(SETTINGS_WEATHER_LOCATION, DEFAULT_LOCATION || 'null'));
-            // const timezoneData = await queryTimezone(location);
-            // Object.assign(location, timezoneData)
+        }
+        // widgets refresh while the app is closed: the stored offset is stale after a DST switch
+        if (location?.timezone) {
+            location.timezoneOffset = getTimezoneOffset(location.timezone);
         }
         return location;
     }
@@ -123,7 +125,7 @@ export class WidgetDataManager {
             return null;
         }
         const now = Date.now();
-        const startOfDay = getStartOfDay(now, location.timezoneOffset ?? -new Date().getTimezoneOffset()).valueOf();
+        const startOfDay = getStartOfDay(now, location.timezone ?? location.timezoneOffset ?? -new Date().getTimezoneOffset()).valueOf();
         const weatherData = staleForecast(cached, now, startOfDay, ApplicationSettings.getNumber('forecast_nb_days', NB_DAYS_FORECAST));
         if (!weatherData) {
             return null;
@@ -139,7 +141,7 @@ export class WidgetDataManager {
             return;
         }
         // the saved current location can miss its timezone: fall back to the device one
-        const startOfDay = getStartOfDay(Date.now(), location.timezoneOffset ?? -new Date().getTimezoneOffset()).valueOf();
+        const startOfDay = getStartOfDay(Date.now(), location.timezone ?? location.timezoneOffset ?? -new Date().getTimezoneOffset()).valueOf();
         const upcoming = upcomingDays(weatherData.daily?.data ?? [], startOfDay);
         // Format current weather
         const formattedData: WeatherWidgetData = {
