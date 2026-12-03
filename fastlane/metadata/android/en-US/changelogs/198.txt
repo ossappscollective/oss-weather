@@ -1,0 +1,11 @@
+Features:
+- add a radar widget to the main screen
+- add opacity and font size settings, reconfigurable widgets
+
+Bug fixes:
+- open the BRA pdf on iOS and hide it outside massifs
+- persist and limit the radar time interval
+- draw the radar under the map labels
+- refresh timezone offset after a DST switch
+- make the frame chip and map credit readable
+- Translations update
