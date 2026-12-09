@@ -91,7 +91,8 @@ fun SimpleWeatherWithClockWidgetContent(config: WidgetConfig, data: WeatherWidge
     val context = LocalContext.current
     val fontScale = context.resources.configuration.fontScale
     val ignoreFontScale = config.settings?.get("ignoreFontScale")?.jsonPrimitive?.booleanOrNull ?: false
-    val fontScaleFactor = if (ignoreFontScale) 1.0f/fontScale else 1.0f;
+    val userFontScale = (config.settings?.get("fontScale")?.jsonPrimitive?.floatOrNull ?: 100f) / 100f
+    val fontScaleFactor = (if (ignoreFontScale) 1.0f/fontScale else 1.0f) * userFontScale;
     val size = LocalSize.current
     val widgetColor = run { val colorValue = when { config.settings?.get("color")?.jsonPrimitive?.contentOrNull != null -> config.settings?.get("color")?.jsonPrimitive?.contentOrNull; else -> GlanceTheme.colors.onSurface }; if (colorValue is String) ColorProvider(Color(colorValue.toColorIntRgba())) else GlanceTheme.colors.onSurface }
 

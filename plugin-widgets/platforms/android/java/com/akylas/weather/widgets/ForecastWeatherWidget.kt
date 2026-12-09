@@ -67,6 +67,7 @@ class ForecastWeatherWidget : WeatherWidget() {
                 WidgetComposables.WidgetBackground(
                     enabled = !(widgetConfig.settings?.get("transparent")?.jsonPrimitive?.booleanOrNull ?: false),
                     color = if (backgroundColor != null) ColorProvider(Color(backgroundColor.toColorIntRgba())) else null,
+                    opacity = (widgetConfig.settings?.get("backgroundOpacity")?.jsonPrimitive?.floatOrNull ?: 100f) / 100f,
                     staleSince = widgetData?.takeIf { it.stale }?.lastUpdate ?: 0L
                 ) {
                     if (widgetData == null || widgetData!!.loadingState == WidgetLoadingState.NONE) {

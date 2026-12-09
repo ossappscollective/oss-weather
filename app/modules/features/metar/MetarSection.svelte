@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { TimezoneInput } from '~/utils/time/dayBounds';
     import ModernCardTitle from '~/components/common/ModernCardTitle.svelte';
     import type { WeatherLocation } from '~/services/api';
     import { WeatherProps } from '~/services/weatherData';
@@ -8,7 +9,7 @@
     import { MetarReport, MetarSeriesProp, metarSeries } from './report';
 
     export let weatherLocation: WeatherLocation;
-    export let timezoneOffset: number;
+    export let timezone: TimezoneInput;
     export let isCurrentDay: boolean;
 
     const METAR_CHARTS: { series: MetarSeriesProp; weatherProp: WeatherProps }[] = [
@@ -49,6 +50,6 @@
         {:else}
             <label class="sectionHeader" paddingTop={10} text={metarTitle} />
         {/if}
-        <MetarChartView series={metarCharts} {timezoneOffset} />
+        <MetarChartView series={metarCharts} {timezone} />
     </stacklayout>
 {/if}

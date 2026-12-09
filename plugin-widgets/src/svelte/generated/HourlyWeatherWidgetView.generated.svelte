@@ -15,6 +15,7 @@
     export let data: WeatherWidgetData;
     export let size: { width: number; height: number };
 
+    $: fontScaleFactor = (config?.settings?.fontScale ?? 100) / 100;
     $: ({ colorOnSurface, colorSurfaceVariant } = $colors);
     $: widgetColor = config.settings.color === null ? colorOnSurface : config.settings.color;
 </script>
@@ -23,30 +24,30 @@
     {#if size.height >= 160}
         <stacklayout paddingLeft={6} paddingRight={6} paddingTop={10} paddingBottom={10} orientation="vertical">
             <gridlayout paddingLeft={8} paddingRight={8} columns="*,auto,4,auto" rows="auto">
-                <label text={data.locationName} fontSize={13} maxLines={1} fontWeight="500" color={widgetColor} col={0} verticalAlignment="center"></label>
-                <label text={data.temperature} fontSize={13} maxLines={1} color={widgetColor} col={1} verticalAlignment="center"></label>
+                <label text={data.locationName} fontSize={(13) * fontScaleFactor} maxLines={1} fontWeight="500" color={widgetColor} col={0} verticalAlignment="center"></label>
+                <label text={data.temperature} fontSize={(13) * fontScaleFactor} maxLines={1} color={widgetColor} col={1} verticalAlignment="center"></label>
                 <absolutelayout width={4} col={2} verticalAlignment="center"></absolutelayout>
-                <label text={data.description} fontSize={12} maxLines={1} opacity={0.6} color={widgetColor} col={3} verticalAlignment="center"></label>
+                <label text={data.description} fontSize={(12) * fontScaleFactor} maxLines={1} opacity={0.6} color={widgetColor} col={3} verticalAlignment="center"></label>
             </gridlayout>
                 <gridlayout columns={(data.hourlyData?.slice(0, size.width >= 400 ? 7 : size.width >= 330 ? 6 : size.width >= 260 ? 5 : 4) ?? []).map(() => '*').join(',')} rows="auto">
                     {#each (data.hourlyData?.slice(0, size.width >= 400 ? 7 : size.width >= 330 ? 6 : size.width >= 260 ? 5 : 4) ?? []) as item, index}
                     <stacklayout orientation="vertical" col={index}>
-                        <label text={item.hour} fontSize={12} maxLines={1} fontWeight="500" color={widgetColor} horizontalAlignment="center"></label>
+                        <label text={item.hour} fontSize={(12) * fontScaleFactor} maxLines={1} fontWeight="500" color={widgetColor} horizontalAlignment="center"></label>
                         <absolutelayout height={2} horizontalAlignment="center"></absolutelayout>
                         <image src={(typeof item.iconPath === 'string' && item.iconPath.startsWith('/') ? item.iconPath : iconService.getIconPath(item.iconPath, true, false, config.iconSet))} width={22} height={22} horizontalAlignment="center"></image>
                         <absolutelayout height={2} horizontalAlignment="center"></absolutelayout>
                         <stacklayout orientation="horizontal" horizontalAlignment="center">
                             <image src={item.wind?.iconPath} width={11} height={11} visibility={(item.wind?.iconPath != null) ? 'visible' : 'collapsed'} verticalAlignment="center"></image>
                             <absolutelayout width={2} verticalAlignment="center"></absolutelayout>
-                            <label text={item.wind?.value} fontSize={11} maxLines={1} color={widgetColor} verticalAlignment="center"></label>
+                            <label text={item.wind?.value} fontSize={(11) * fontScaleFactor} maxLines={1} color={widgetColor} verticalAlignment="center"></label>
                         </stacklayout>
                     </stacklayout>
                     {/each}
                 </gridlayout>
             {#if size.height >= 300}
-                <WidgetHourlyChart fontSize={13} height={100} hours={data.hourlyData} limit={size.width >= 400 ? 7 : size.width >= 330 ? 6 : size.width >= 260 ? 5 : 4} color={widgetColor}></WidgetHourlyChart>
+                <WidgetHourlyChart fontSize={(13) * fontScaleFactor} height={100} hours={data.hourlyData} limit={size.width >= 400 ? 7 : size.width >= 330 ? 6 : size.width >= 260 ? 5 : 4} color={widgetColor}></WidgetHourlyChart>
             {:else}
-                <WidgetHourlyChart fontSize={13} height={Math.max((size.height - 110), 60)} hours={data.hourlyData} limit={size.width >= 400 ? 7 : size.width >= 330 ? 6 : size.width >= 260 ? 5 : 4} color={widgetColor}></WidgetHourlyChart>
+                <WidgetHourlyChart fontSize={(13) * fontScaleFactor} height={Math.max((size.height - 110), 60)} hours={data.hourlyData} limit={size.width >= 400 ? 7 : size.width >= 330 ? 6 : size.width >= 260 ? 5 : 4} color={widgetColor}></WidgetHourlyChart>
             {/if}
             <absolutelayout height={8}></absolutelayout>
             <stacklayout orientation="vertical">
@@ -55,13 +56,13 @@
                     <gridlayout paddingTop={3} paddingBottom={3} columns="auto,6,auto,4,*,auto" rows="auto">
                         <image src={(typeof item.iconPath === 'string' && item.iconPath.startsWith('/') ? item.iconPath : iconService.getIconPath(item.iconPath, true, false, config.iconSet))} width={22} height={22} col={0} verticalAlignment="center"></image>
                         <absolutelayout width={6} col={1} verticalAlignment="center"></absolutelayout>
-                        <label text={item.day} fontSize={13} maxLines={1} fontWeight="500" color={widgetColor} col={2} verticalAlignment="center"></label>
+                        <label text={item.day} fontSize={(13) * fontScaleFactor} maxLines={1} fontWeight="500" color={widgetColor} col={2} verticalAlignment="center"></label>
                         <absolutelayout width={4} col={3} verticalAlignment="center"></absolutelayout>
-                        <label text={item.date} fontSize={11} maxLines={1} opacity={0.6} color={widgetColor} col={4} verticalAlignment="center"></label>
+                        <label text={item.date} fontSize={(11) * fontScaleFactor} maxLines={1} opacity={0.6} color={widgetColor} col={4} verticalAlignment="center"></label>
                         <stacklayout orientation="horizontal" col={5} verticalAlignment="center">
-                            <label text={item.temperatureLow} fontSize={13} maxLines={1} opacity={0.6} color={widgetColor} verticalAlignment="center"></label>
+                            <label text={item.temperatureLow} fontSize={(13) * fontScaleFactor} maxLines={1} opacity={0.6} color={widgetColor} verticalAlignment="center"></label>
                             <absolutelayout width={4} verticalAlignment="center"></absolutelayout>
-                            <label text={item.temperatureHigh} fontSize={13} maxLines={1} fontWeight="500" color={widgetColor} verticalAlignment="center"></label>
+                            <label text={item.temperatureHigh} fontSize={(13) * fontScaleFactor} maxLines={1} fontWeight="500" color={widgetColor} verticalAlignment="center"></label>
                         </stacklayout>
                     </gridlayout>
                 {:else}
@@ -70,19 +71,19 @@
                         <absolutelayout width={8} col={1} verticalAlignment="center"></absolutelayout>
                         <stacklayout orientation="vertical" col={2} verticalAlignment="center">
                             <stacklayout orientation="horizontal">
-                                <label text={item.day} fontSize={14} maxLines={1} fontWeight="500" color={widgetColor} verticalAlignment="center"></label>
+                                <label text={item.day} fontSize={(14) * fontScaleFactor} maxLines={1} fontWeight="500" color={widgetColor} verticalAlignment="center"></label>
                                 <absolutelayout width={4} verticalAlignment="center"></absolutelayout>
-                                <label text={item.date} fontSize={12} maxLines={1} opacity={0.6} color={widgetColor} verticalAlignment="center"></label>
+                                <label text={item.date} fontSize={(12) * fontScaleFactor} maxLines={1} opacity={0.6} color={widgetColor} verticalAlignment="center"></label>
                                 <absolutelayout width={6} verticalAlignment="center"></absolutelayout>
                                 {#if config.settings.showChips !== false}
-                                    <WidgetChips fontSize={11} chips={item.chips} iconSize={12} chipSpacing={3} maxWidth={(size.width - 222)} limit={3} color={widgetColor} verticalAlignment="center"></WidgetChips>
+                                    <WidgetChips fontSize={(11) * fontScaleFactor} chips={item.chips} iconSize={12} chipSpacing={3} maxWidth={(size.width - 222)} limit={3} color={widgetColor} verticalAlignment="center"></WidgetChips>
                                 {:else}
                                     <stacklayout orientation="vertical" verticalAlignment="center"></stacklayout>
                                 {/if}
                             </stacklayout>
-                            <label text={item.description} fontSize={12} maxLines={1} opacity={0.6} color={widgetColor}></label>
+                            <label text={item.description} fontSize={(12) * fontScaleFactor} maxLines={1} opacity={0.6} color={widgetColor}></label>
                         </stacklayout>
-                        <label text={item.temperatureLow} fontSize={13} maxLines={1} opacity={0.6} color={widgetColor} col={3} verticalAlignment="center"></label>
+                        <label text={item.temperatureLow} fontSize={(13) * fontScaleFactor} maxLines={1} opacity={0.6} color={widgetColor} col={3} verticalAlignment="center"></label>
                         <absolutelayout width={5} col={4} verticalAlignment="center"></absolutelayout>
                         <gridlayout width={30} height={3} rows="auto" col={5} verticalAlignment="center">
                             <stacklayout width={30} height={3} backgroundColor={colorSurfaceVariant} borderRadius={2} orientation="horizontal"></stacklayout>
@@ -92,7 +93,7 @@
                             </stacklayout>
                         </gridlayout>
                         <absolutelayout width={5} col={6} verticalAlignment="center"></absolutelayout>
-                        <label text={item.temperatureHigh} fontSize={14} maxLines={1} fontWeight="500" width={30} textAlignment="right" color={widgetColor} col={7} verticalAlignment="center"></label>
+                        <label text={item.temperatureHigh} fontSize={(14) * fontScaleFactor} maxLines={1} fontWeight="500" width={30} textAlignment="right" color={widgetColor} col={7} verticalAlignment="center"></label>
                     </gridlayout>
                 {/if}
                 {/each}
@@ -101,19 +102,19 @@
     {:else}
         <stacklayout paddingLeft={6} paddingRight={6} paddingTop={8} paddingBottom={8} orientation="vertical">
             <gridlayout paddingLeft={8} paddingRight={8} columns="*,auto,4,auto" rows="auto">
-                <label text={data.locationName} fontSize={13} maxLines={1} fontWeight="500" color={widgetColor} col={0} verticalAlignment="center"></label>
-                <label text={data.temperature} fontSize={13} maxLines={1} color={widgetColor} col={1} verticalAlignment="center"></label>
+                <label text={data.locationName} fontSize={(13) * fontScaleFactor} maxLines={1} fontWeight="500" color={widgetColor} col={0} verticalAlignment="center"></label>
+                <label text={data.temperature} fontSize={(13) * fontScaleFactor} maxLines={1} color={widgetColor} col={1} verticalAlignment="center"></label>
                 <absolutelayout width={4} col={2} verticalAlignment="center"></absolutelayout>
-                <label text={data.description} fontSize={12} maxLines={1} opacity={0.6} color={widgetColor} col={3} verticalAlignment="center"></label>
+                <label text={data.description} fontSize={(12) * fontScaleFactor} maxLines={1} opacity={0.6} color={widgetColor} col={3} verticalAlignment="center"></label>
             </gridlayout>
                 <gridlayout columns={(data.hourlyData?.slice(0, size.width >= 400 ? 7 : size.width >= 330 ? 6 : size.width >= 260 ? 5 : 4) ?? []).map(() => '*').join(',')} rows="auto">
                     {#each (data.hourlyData?.slice(0, size.width >= 400 ? 7 : size.width >= 330 ? 6 : size.width >= 260 ? 5 : 4) ?? []) as item, index}
                     <stacklayout orientation="vertical" col={index}>
-                        <label text={item.hour} fontSize={12} maxLines={1} fontWeight="500" color={widgetColor} horizontalAlignment="center"></label>
+                        <label text={item.hour} fontSize={(12) * fontScaleFactor} maxLines={1} fontWeight="500" color={widgetColor} horizontalAlignment="center"></label>
                         <absolutelayout height={2} horizontalAlignment="center"></absolutelayout>
                         <image src={(typeof item.iconPath === 'string' && item.iconPath.startsWith('/') ? item.iconPath : iconService.getIconPath(item.iconPath, true, false, config.iconSet))} width={22} height={22} horizontalAlignment="center"></image>
                         <absolutelayout height={2} horizontalAlignment="center"></absolutelayout>
-                        <label text={item.temperature} fontSize={13} maxLines={1} fontWeight="500" color={widgetColor} horizontalAlignment="center"></label>
+                        <label text={item.temperature} fontSize={(13) * fontScaleFactor} maxLines={1} fontWeight="500" color={widgetColor} horizontalAlignment="center"></label>
                     </stacklayout>
                     {/each}
                 </gridlayout>

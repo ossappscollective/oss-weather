@@ -12,7 +12,7 @@
     import { WeatherLocation, geocodeAddress } from '~/services/api';
     import { OpenMeteoModels } from '~/modules/providers/openmeteo/om';
     import { getProviderType, getWeatherProviderKeys } from '~/services/providers/weatherproviderfactory';
-    import { hideLoading, selectValue, showPopoverMenu } from '~/utils/ui';
+    import { hideLoading, selectValue, showPopoverMenu, showSliderPopover } from '~/utils/ui';
     import { actionBarHeight, colors, designStyle, fontScale, fonts, onFontScaleChanged, windowInset } from '~/variables';
     import { groupPosition } from '~/utils/settings/settingsGroups';
     import { styleModernSwitch } from '~/utils/ui/modernSwitch';
@@ -412,6 +412,44 @@
         updateItem(item);
     }
 
+    function sliderItem(id: string, title: string, min: number, max: number) {
+        return {
+            type: 'slider',
+            id,
+            title,
+            min,
+            max,
+            step: 5,
+            rightValue: () => `${config.settings?.[id] ?? 100}%`
+        };
+    }
+
+    async function changeSlider(item, event) {
+        await showSliderPopover({
+            anchor: event.object,
+            title: item.title,
+            min: item.min,
+            max: item.max,
+            step: item.step,
+            value: config.settings?.[item.id] ?? 100,
+            valueFormatter: (value) => `${Math.round(value)}%`,
+            onChange(value) {
+                config.settings[item.id] = Math.round(value / item.step) * item.step;
+                config = config;
+                saveConfig();
+                updateItem(item);
+            }
+        });
+    }
+
+    function previewBackground(settings: Record<string, any>) {
+        if (settings?.transparent) {
+            return '#ffffff00';
+        }
+        const color = settings?.backgroundColor ? new Color(settings.backgroundColor) : widgetBackground();
+        return color.setAlpha(Math.round((color.a * (settings?.backgroundOpacity ?? 100)) / 100)).hex;
+    }
+
     async function refresh() {
         const newItems = (
             [
@@ -470,6 +508,7 @@
                 title: lc('background_color'),
                 color: config.settings?.['backgroundColor'] ?? widgetBackground().hex
             },
+            sliderItem('backgroundOpacity', lc('widget_background_opacity'), 0, 100),
             {
                 type: 'color',
                 id: 'color',
@@ -511,7 +550,8 @@
                 id: 'ignoreFontScale',
                 title: lc('widget_ignore_font_scale'),
                 value: config.settings?.['ignoreFontScale'] ?? false
-            }
+            },
+            sliderItem('fontScale', lc('widget_font_size'), 50, 200)
         );
         if (previewConfig?.settings) {
             Object.keys(previewConfig.settings).forEach((key) => {
@@ -604,6 +644,8 @@
         try {
             if (item.onTap) {
                 await item.onTap(item, event);
+            } else if (item.type === 'slider') {
+                await changeSlider(item, event);
             } else {
                 if (item.type === 'checkbox' || item.type === 'switch') {
                     // we dont want duplicate events so let s timeout and see if we clicking diretly on the checkbox
@@ -643,6 +685,13 @@
         try {
             DEV_LOG && console.log('onLongPress', item.id);
             switch (item.id) {
+                case 'backgroundOpacity':
+                case 'fontScale':
+                    delete config.settings[item.id];
+                    config = config;
+                    saveConfig();
+                    updateItem(item);
+                    break;
                 case 'location':
                     const result = await confirm({
                         title: lc('reset_location'),
@@ -684,13 +733,7 @@
                 margin={modern ? '8 14 4 14' : 0}
                 padding={modern ? 20 : 0}
                 row={1}>
-                <svelte:component
-                    this={widgetComponent}
-                    backgroundColor={config?.settings?.transparent ? '#ffffff00' : (config?.settings?.backgroundColor ?? widgetBackground())}
-                    {config}
-                    data={actualPreviewData}
-                    horizontalAlignment="center"
-                    size={widgetSize} />
+                <svelte:component this={widgetComponent} backgroundColor={previewBackground(config?.settings)} {config} data={actualPreviewData} horizontalAlignment="center" size={widgetSize} />
             </gridlayout>
         {/if}
         <collectionview bind:this={collectionView} itemTemplateSelector={selectTemplate} {items} row={2} android:paddingBottom={$windowInset.bottom}>
@@ -782,6 +825,7 @@
                     fontSize={20}
                     groupPosition={rowGroupPosition(item)}
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item) }}
+                    onLongPress={(event) => onLongPress(item, event)}
                     showBottomLine={false}
                     on:tap={(event) => onTap(item, event)}>
                 </ListItemAutoSize>

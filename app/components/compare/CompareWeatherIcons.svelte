@@ -116,10 +116,10 @@
     }
     function onDraw({ canvas }: { canvas: Canvas }) {
         let dy = 0;
-        const now = getLocalTime(undefined, weatherLocation.timezoneOffset);
+        const now = getLocalTime(undefined, weatherLocation.timezone);
         const startOfHour = now.startOf('h');
         const startOfHourTimeStamp = startOfHour.valueOf();
-        const startOfDayTimeStamp = getStartOfDay(now, weatherLocation.timezoneOffset).valueOf();
+        const startOfDayTimeStamp = getStartOfDay(now, weatherLocation.timezone).valueOf();
         // const startOfDayTimeStamp = startOfDay.valueOf();
         paint.setTextAlign(Align.LEFT);
         item.weatherData.forEach((data) => {
@@ -178,21 +178,21 @@
             const h = canvas.getHeight();
             const dy = h - 5;
             let dx = nameColumn;
-            const now = getLocalTime(undefined, weatherLocation.timezoneOffset);
+            const now = getLocalTime(undefined, weatherLocation.timezone);
             const startOfHour = now.startOf('h');
-            const startOfDay = getStartOfDay(now, weatherLocation.timezoneOffset);
+            const startOfDay = getStartOfDay(now, weatherLocation.timezone);
             paint.setTextAlign(Align.CENTER);
             paint.setColor($designStyle === 'modern' ? colorOnSurfaceVariant : colorOnSurface);
             if (item.forecast === 'hourly') {
                 for (let index = 0; index < columns; index++) {
                     const date = startOfHour.add(index + 1, 'h');
-                    canvas.drawText(formatTime(date.valueOf(), date.get('h') === 0 ? 'ddd' : 'HH', weatherLocation.timezoneOffset), dx + COLUMN_WIDTH / 2, dy, paint);
+                    canvas.drawText(formatTime(date.valueOf(), date.get('h') === 0 ? 'ddd' : 'HH', weatherLocation.timezone), dx + COLUMN_WIDTH / 2, dy, paint);
                     dx += COLUMN_WIDTH;
                 }
             } else {
                 for (let index = 0; index < columns; index++) {
                     const date = startOfDay.add(index + 1, 'd');
-                    canvas.drawText(formatDate(date.valueOf(), 'DD/MM', weatherLocation.timezoneOffset), dx + COLUMN_WIDTH / 2, dy, paint);
+                    canvas.drawText(formatDate(date.valueOf(), 'DD/MM', weatherLocation.timezone), dx + COLUMN_WIDTH / 2, dy, paint);
                     dx += COLUMN_WIDTH;
                 }
             }

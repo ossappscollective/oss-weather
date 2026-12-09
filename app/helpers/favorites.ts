@@ -9,6 +9,7 @@ import { AqiProviderType, MarineProviderType, ProviderType } from '~/services/pr
 import { SETTINGS_FAVORITES } from './constants';
 import { OpenMeteoModels } from '~/modules/providers/openmeteo/om';
 import { confirm } from '~/utils/ui/dialogs';
+import { getTimezoneOffset } from '~/utils/time/utcOffset';
 import { l, lc } from '@nativescript-community/l';
 
 export const EVENT_FAVORITE = 'favorite';
@@ -29,18 +30,7 @@ export async function queryTimezone(location: FavoriteLocation, force = false) {
         timezone = result?.properties.tzid;
     }
     if (timezone) {
-        if (__ANDROID__) {
-            const nTimezone = java.util.TimeZone.getTimeZone(timezone);
-            return {
-                timezone,
-                timezoneOffset: nTimezone.getOffset(Date.now()) / 3600000
-            };
-        } else {
-            return {
-                timezone,
-                timezoneOffset: NSTimeZone.alloc().initWithName(timezone).secondsFromGMTForDate(new Date()) / 3600
-            };
-        }
+        return { timezone, timezoneOffset: getTimezoneOffset(timezone) };
     } else {
         return getTimezone(location);
     }

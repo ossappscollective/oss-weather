@@ -229,14 +229,29 @@
     if (!options && subSettingsOptions) {
         options = getSubSettings(subSettingsOptions);
     }
+    // a widget config screen runs in another activity: rebuilding the list while this one is stopped crashes on resume
+    let refreshWidgetsOnLoad = false;
+    function refreshWidgets() {
+        if (page?.nativeView?.isLoaded) {
+            refresh();
+        } else {
+            refreshWidgetsOnLoad = true;
+        }
+    }
+    function onPageLoaded() {
+        if (refreshWidgetsOnLoad) {
+            refreshWidgetsOnLoad = false;
+            refresh();
+        }
+    }
     if (subSettingsOptions === 'widgets') {
         onMount(() => {
-            Application.on('widgetAdded', refresh);
-            Application.on('widgetRemoved', refresh);
+            Application.on('widgetAdded', refreshWidgets);
+            Application.on('widgetRemoved', refreshWidgets);
         });
         onDestroy(() => {
-            Application.off('widgetAdded', refresh);
-            Application.off('widgetRemoved', refresh);
+            Application.off('widgetAdded', refreshWidgets);
+            Application.off('widgetRemoved', refreshWidgets);
         });
     }
 
@@ -1818,7 +1833,7 @@
     }
 </script>
 
-<page bind:this={page} id={title || $slc('settings.title')} actionBarHidden={true}>
+<page bind:this={page} id={title || $slc('settings.title')} actionBarHidden={true} on:loaded={onPageLoaded}>
     <gridlayout class="pageContent" rows="auto,*">
         <collectionview
             bind:this={collectionView}

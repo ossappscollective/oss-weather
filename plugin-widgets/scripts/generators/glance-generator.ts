@@ -991,7 +991,8 @@ function generateKotlinFile(layout: WidgetLayout): string {
     lines.push('    val context = LocalContext.current');
     lines.push('    val fontScale = context.resources.configuration.fontScale');
     lines.push('    val ignoreFontScale = config.settings?.get("ignoreFontScale")?.jsonPrimitive?.booleanOrNull ?: false');
-    lines.push('    val fontScaleFactor = if (ignoreFontScale) 1.0f/fontScale else 1.0f;');
+    lines.push('    val userFontScale = (config.settings?.get("fontScale")?.jsonPrimitive?.floatOrNull ?: 100f) / 100f');
+    lines.push('    val fontScaleFactor = (if (ignoreFontScale) 1.0f/fontScale else 1.0f) * userFontScale;');
     lines.push('    val size = LocalSize.current');
 
     // Compile top-level color if present

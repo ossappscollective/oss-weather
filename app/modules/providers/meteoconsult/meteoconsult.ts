@@ -1,4 +1,5 @@
 import { ApplicationSettings } from '@nativescript/core';
+import { TimezoneInput } from '~/utils/time/dayBounds';
 import dayjs from 'dayjs';
 import { WeatherLocation, request } from '~/services/api';
 import { Daily, Tide, WeatherData } from '~/services/providers/weather';
@@ -147,7 +148,7 @@ export class MeteoConsultProvider extends MarineWeatherProvider {
         // Parse tides (marees)
         if (response.marees?.length) {
             for (const t of response.marees) {
-                tidesByTime[localDayStart(t.datetime, weatherLocation.timezoneOffset)] = t.etales.map(
+                tidesByTime[localDayStart(t.datetime, weatherLocation.timezone)] = t.etales.map(
                     (m) =>
                         ({
                             time: dayjs.utc(m.datetime).valueOf(),
@@ -232,7 +233,7 @@ export class MeteoConsultProvider extends MarineWeatherProvider {
 
         const simpleByDate: Record<string, MeteoConsultSimplePrevis> = {};
         for (const s of simple) {
-            simpleByDate[localDayStart(s.datetime, weatherLocation.timezoneOffset)] = s;
+            simpleByDate[localDayStart(s.datetime, weatherLocation.timezone)] = s;
         }
         // DEV_LOG && console.log('simpleByDate', JSON.stringify(simpleByDate));
         const hourlyData = Object.entries(hourlyByTime).map(([time, h]) => {
@@ -328,7 +329,7 @@ export function isMarineSearchCacheValid(entry: { cachedAt: number; data: unknow
 
 // The service dates a day at midnight in UTC for a point without station, in the station offset otherwise:
 // only the calendar date counts, the app days start at the local midnight of the location
-export function localDayStart(datetime: string, timezoneOffset?: number): number {
+export function localDayStart(datetime: string, timezone?: TimezoneInput): number {
     const noonUtc = Date.parse(`${datetime.slice(0, 10)}T12:00:00Z`);
-    return startOfDay(noonUtc, timezoneOffset).valueOf();
+    return startOfDay(noonUtc, timezone).valueOf();
 }

@@ -65,7 +65,7 @@
     import WindyView from './WindyView.svelte';
     import { screenWidthDips } from '~/variables';
     import { onDestroy, onMount } from 'svelte';
-    import { createEventDispatcher } from '@shared/utils/svelte/ui';
+    import { createEventDispatcher, globalObservable } from '@shared/utils/svelte/ui';
     import { NetworkConnectionStateEvent, type NetworkConnectionStateEventData, networkService } from '~/services/api';
     import { isLibreWXRSource } from '~/services/providers/librewxr';
     import RadarWidgetView from './RadarWidgetView.svelte';
@@ -353,6 +353,7 @@
     }
     let radarSettings = readRadarSettings();
     onSettingsChanged(RADAR_WIDGET_CHANGED, () => (radarSettings = readRadarSettings()));
+    onSettingsChanged(SETTINGS_RADAR_WIDGET_EXPANDED, () => (radarSettings = readRadarSettings()));
     let networkConnected = networkService.connected;
     function onConnectionChanged(event: NetworkConnectionStateEventData) {
         networkConnected = event.data.connected;
@@ -360,8 +361,9 @@
     onMount(() => networkService.on(NetworkConnectionStateEvent, onConnectionChanged));
     onDestroy(() => networkService.off(NetworkConnectionStateEvent, onConnectionChanged));
     function toggleRadar() {
-        radarSettings = { ...radarSettings, expanded: !radarSettings.expanded };
-        ApplicationSettings.setBoolean(SETTINGS_RADAR_WIDGET_EXPANDED, radarSettings.expanded);
+        ApplicationSettings.setBoolean(SETTINGS_RADAR_WIDGET_EXPANDED, !radarSettings.expanded);
+        // the collection view on iOS measures the cell with its own view instance: tell all of them
+        globalObservable.notify({ eventName: SETTINGS_RADAR_WIDGET_EXPANDED });
     }
     $: radarAvailable =
         networkConnected && radarSettings.layout !== 'off' && isLibreWXRSource() && (radarSettings.show === 'always' || hasUpcomingPrecipitation(item.minutely ?? [], item.hourly ?? [], fakeNow || Date.now()));
@@ -371,12 +373,6 @@
     $: radarHeight = radarVisible ? ($windowSize.width - 2 * radarMargin) * (RADAR_SIZE_RATIOS[radarSettings.size] ?? RADAR_SIZE_RATIOS.medium) + RADAR_GAP : 0;
     $: radarButtonWidth = radarToggleShown ? 34 * $fontScale : 0;
     $: radarButtonWidth !== undefined && canvasView?.nativeView?.invalidate();
-    // the list item height changes with the radar
-    let shownRadarHeight = radarHeight;
-    $: if (radarHeight !== shownRadarHeight) {
-        shownRadarHeight = radarHeight;
-        dispatch('resize');
-    }
     // .modernCard vertical margins (app/_modern.scss)
     const MODERN_HOURLY_CARD_MARGINS = 10;
     // modern shows feels like in the hero and the moon in the sun line, not in the data block
@@ -508,7 +504,7 @@
         textPaint.setTextAlign(Align.RIGHT);
         textPaint.setTextSize(12 * $fontScale);
         textPaint.setColor(colorOnSurfaceVariant);
-        canvas.drawText(formatDate(item.time, 'dddd', item.timezoneOffset), right, (8 + MODERN_ICON_SIZE + 14) * $fontScale, textPaint);
+        canvas.drawText(formatDate(item.time, 'dddd', item.timezone), right, (8 + MODERN_ICON_SIZE + 14) * $fontScale, textPaint);
 
         // data block
         switch ($weatherDataLayout) {
@@ -577,8 +573,8 @@
             canvas.drawText(text, x, sunBaseline, textPaint);
             x += textPaint.measureText(text) + 14 * $fontScale;
         };
-        sunLineItem('wd-sunrise', wdPaint, '#EF9F27', formatTime(item.sunriseTime, undefined, item.timezoneOffset));
-        sunLineItem('wd-sunset', wdPaint, '#D85A30', formatTime(item.sunsetTime, undefined, item.timezoneOffset));
+        sunLineItem('wd-sunrise', wdPaint, '#EF9F27', formatTime(item.sunriseTime, undefined, item.timezone));
+        sunLineItem('wd-sunset', wdPaint, '#D85A30', formatTime(item.sunsetTime, undefined, item.timezone));
         // if (weatherDataService.isDataEnabled(WeatherProps.moon) && item.moonIcon) {
         //     // modern moon glyph; the lit percentage is shorter than the phase name and the icon already shows the phase
         //     sunLineItem(styledDataIcon('modern', { fontFamily: 'wi', icon: item.moonIcon }).icon, wdPaint, '#7F77DD', `${getMoonIlluminationPercent(new Date(item.time))}%`);
@@ -656,7 +652,7 @@
                         text: modernStyle ? 'wd-sunrise ' : 'wi-sunrise '
                     },
                     {
-                        text: formatTime(item.sunriseTime, undefined, item.timezoneOffset)
+                        text: formatTime(item.sunriseTime, undefined, item.timezone)
                     },
                     {
                         color: '#ff7200',
@@ -665,7 +661,7 @@
                         text: modernStyle ? '  wd-sunset ' : '  wi-sunset '
                     },
                     {
-                        text: formatTime(item.sunsetTime, undefined, item.timezoneOffset)
+                        text: formatTime(item.sunsetTime, undefined, item.timezone)
                     }
                 ]
             }),
@@ -687,7 +683,7 @@
 
         textPaint.setTextAlign(Align.RIGHT);
         textPaint.textSize = 20 * $fontScale;
-        canvas.drawText(formatDate(item.time, 'dddd', item.timezoneOffset), w - 10, 22 * $fontScale, textPaint);
+        canvas.drawText(formatDate(item.time, 'dddd', item.timezone), w - 10, 22 * $fontScale, textPaint);
 
         textPaint.textSize = 14 * $fontScale;
         canvas.drawText(`${lc('last_updated')}: ${formatLastUpdate(item.lastUpdate)}`, w - 10 - radarButtonWidth, h - 8, textPaint);
@@ -851,7 +847,7 @@
             highlightEnabled={false}
             styleAxes={false}
             timeGrid={false}
-            timezoneOffset={weatherLocation.timezoneOffset}
+            timezone={weatherLocation.timezone}
             visibility={hasPrecip ? 'visible' : 'hidden'}
             bind:chartView={lineChart} />
     </gridlayout>
