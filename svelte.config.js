@@ -1,4 +1,5 @@
 const sveltePreprocess = require('svelte-preprocess');
+const { svelteNativePreprocess } = require('@nativescript-community/svelte-native/preprocess');
 const { existsSync } = require('fs');
 const { resolve } = require('path');
 
@@ -19,7 +20,10 @@ const webpack_env = process.env['NATIVESCRIPT_WEBPACK_ENV']
 
 module.exports = {
     compilerOptions: {
-        namespace: 'foreign'
+        css: 'external',
+        experimental: {
+            customRenderer: '@nativescript-community/svelte-native/dom/renderer'
+        }
     },
     preprocess: [
         sveltePreprocess({
@@ -34,7 +38,7 @@ module.exports = {
                     target: 'es2020'
                 }
             }
-        })
-        // svelteNativePreprocessor()
+        }),
+        svelteNativePreprocess()
     ]
 };
