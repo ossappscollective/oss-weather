@@ -244,22 +244,22 @@ prefs.on('change', (event: EventData & { key: string }) => {
         case SETTINGS_RADAR_WIDGET_OPACITY:
             globalObservable.notify({ eventName: RADAR_WIDGET_CHANGED });
             break;
-        case SETTINGS_FONTSCALE:
-            storedFontScale = ApplicationSettings.getNumber(SETTINGS_FONTSCALE, 1);
-            if (storedFontScale === 1) {
-                fontScale.set(get(systemFontScale));
-            } else {
-                fontScale.set(storedFontScale);
-            }
-            topViewHeight.set(220 * Math.max(1, get(fontScale) / 1.2));
-            globalObservable.notify({ eventName: SETTINGS_FONTSCALE, data: get(fontScale) });
-            break;
         default:
             break;
     }
 });
 
 // iOS 'change' events carry no key, only key observers fire there
+prefs.on(`key:${SETTINGS_FONTSCALE}`, () => {
+    storedFontScale = ApplicationSettings.getNumber(SETTINGS_FONTSCALE, 1);
+    if (storedFontScale === 1) {
+        fontScale.set(get(systemFontScale));
+    } else {
+        fontScale.set(storedFontScale);
+    }
+    topViewHeight.set(220 * Math.max(1, get(fontScale) / 1.2));
+    globalObservable.notify({ eventName: SETTINGS_FONTSCALE, data: get(fontScale) });
+});
 prefs.on(`key:${SETTINGS_HOURLY_VIEW_MODE}`, () => {
     hourlyViewMode.set(ApplicationSettings.getString(SETTINGS_HOURLY_VIEW_MODE, HOURLY_VIEW_MODE));
     DEV_LOG && console.log(`key:${SETTINGS_HOURLY_VIEW_MODE}`, get(hourlyViewMode));
