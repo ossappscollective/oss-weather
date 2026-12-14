@@ -133,7 +133,8 @@
         } else if (widgetId) {
             // Save per-instance config
             await WidgetConfigManager.saveConfig(widgetId, config, widgetClass);
-            showSnack({ message: lc('widget_config_saved') });
+            // the widget config activity (modalMode) has no Frame: the snackbar must attach to this page
+            showSnack({ message: lc('widget_config_saved'), view: modalMode ? page?.nativeView : undefined });
 
             // Trigger widget update
             if (updateData) {
