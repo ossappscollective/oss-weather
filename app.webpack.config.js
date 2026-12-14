@@ -513,7 +513,7 @@ module.exports = (env, params = {}) => {
         { context: 'tools', from: 'assets/**/*', noErrorOnMissing: true, globOptions },
         {
             context,
-            from: 'i18n/**/*',
+            from: 'i18n/**/*.json',
             globOptions,
             transform: !!production
                 ? {
