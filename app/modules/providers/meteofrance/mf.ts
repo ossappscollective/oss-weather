@@ -9,7 +9,7 @@ import { Alert, Currently, DailyData, Hourly, MinutelyData, WeatherData } from '
 import { ApplicationSettings, knownFolders, path } from '@nativescript/core';
 import { NB_DAYS_FORECAST, NB_HOURS_FORECAST, NB_MINUTES_FORECAST } from '~/helpers/constants';
 import { prefs } from '~/services/preferences';
-import { getFile } from '@nativescript-community/https';
+import { request as httpsRequest } from '@nativescript-community/https';
 import { logRequestAsCurl } from '@shared/utils/curlify';
 
 interface MFParams extends Partial<Coord> {
@@ -29,7 +29,7 @@ export class MFProvider extends WeatherProvider {
         return 'https://meteofrance.com';
     }
 
-    static getBRA(massifId) {
+    static async getBRA(massifId) {
         const url = `https://public-api.meteofrance.fr/public/DPBRA/v1/massif/BRA?id-massif=${massifId}&format=pdf`;
         const params = {
             url,
@@ -43,8 +43,13 @@ export class MFProvider extends WeatherProvider {
             logRequestAsCurl(url, params as any);
             DEV_LOG && console.log('getBRA', massifId, url);
         }
+        const response = await httpsRequest(params as any);
+        // Android does not reject on 4xx/5xx: the error body would be saved as the pdf
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+            throw new Error(`BRA request failed with status ${response.statusCode}`);
+        }
         // the default name has no extension and iOS cannot preview a file without one
-        return getFile(params as any, path.join(knownFolders.temp().path, `bra-${massifId}.pdf`));
+        return response.content.toFile(path.join(knownFolders.temp().path, `bra-${massifId}.pdf`));
     }
 
     private getDaily(weatherLocation: WeatherLocation, hourly: Hourly[], hourlyForecast: ForecastForecast[], dailyForecast: Dailyforecast) {

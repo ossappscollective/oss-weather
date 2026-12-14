@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // the provider imports the NativeScript runtime and the app services: only its pure functions are tested here
 // webpack DefinePlugin global read when the module loads
@@ -16,8 +16,8 @@ const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('~/services/api', () => ({ request }));
 vi.mock('~/services/preferences', () => ({ prefs: { on: () => {} } }));
 vi.mock('~/services/providers/weatherprovider', () => ({ WeatherProvider: class {} }));
-const { getFile } = vi.hoisted(() => ({ getFile: vi.fn() }));
-vi.mock('@nativescript-community/https', () => ({ getFile }));
+const { httpsRequest } = vi.hoisted(() => ({ httpsRequest: vi.fn() }));
+vi.mock('@nativescript-community/https', () => ({ request: httpsRequest }));
 vi.mock('@shared/utils/curlify', () => ({}));
 vi.mock('dayjs', () => ({ default: {} }));
 
@@ -252,14 +252,26 @@ describe('API key', () => {
 });
 
 describe('getBRA', () => {
-    it('uses the public API key, not the forecast key from the settings', () => {
-        MFProvider.setApiKey('forecast-key');
-        MFProvider.getBRA(1);
-        expect(getFile.mock.calls[0][0].headers.apikey).toBe('public-api-key');
+    const toFile = vi.fn();
+    beforeEach(() => {
+        toFile.mockReset().mockResolvedValue({ path: '/tmp/bra.pdf' });
+        httpsRequest.mockReset().mockResolvedValue({ statusCode: 200, content: { toFile } });
     });
 
-    it('saves the pdf with a .pdf extension so iOS can preview it', () => {
-        MFProvider.getBRA(7);
-        expect(getFile.mock.calls.at(-1)[1]).toBe('/tmp/bra-7.pdf');
+    it('uses the public API key, not the forecast key from the settings', async () => {
+        MFProvider.setApiKey('forecast-key');
+        await MFProvider.getBRA(1);
+        expect(httpsRequest.mock.calls[0][0].headers.apikey).toBe('public-api-key');
+    });
+
+    it('saves the pdf with a .pdf extension so iOS can preview it', async () => {
+        await MFProvider.getBRA(7);
+        expect(toFile).toHaveBeenCalledWith('/tmp/bra-7.pdf');
+    });
+
+    it('does not save an error body as the pdf', async () => {
+        httpsRequest.mockResolvedValue({ statusCode: 401, content: { toFile } });
+        await expect(MFProvider.getBRA(7)).rejects.toThrow('401');
+        expect(toFile).not.toHaveBeenCalled();
     });
 });
