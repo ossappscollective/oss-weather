@@ -156,9 +156,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@akylas/nativescript@npm:9.1.5":
-  version: 9.1.5
-  resolution: "@akylas/nativescript@npm:9.1.5"
+"@akylas/nativescript@npm:9.1.4":
+  version: 9.1.4
+  resolution: "@akylas/nativescript@npm:9.1.4"
   dependencies:
     "@csstools/css-calc": "npm:~2.1.4"
     "@csstools/css-color-parser": "npm:^3.0.10"
@@ -173,7 +173,7 @@ __metadata:
     source-map: "npm:0.7.6"
     source-map-js: "npm:^1.2.1"
     tslib: "npm:^2.0.0"
-  checksum: 10/fdd9e3ffe990024a8d4bf8b303ab54de635f7bae1c444df63fcc8183be881107d4bab3a27bd05772ad8f39181fadab63917f908fbb9c9cbc5e266d8da5a6687e
+  checksum: 10/fa76835903a3253e62c9e46845d064707bc26b93afaf0c7c4f1c9981179deb790d56b30a66da2db5a1c2e2cc988359913668a7888f18976a4d64bfb4e8060e1e
   languageName: node
   linkType: hard
 
@@ -13619,7 +13619,7 @@ __metadata:
   resolution: "root-workspace-0b6124@workspace:."
   dependencies:
     "@akylas/address-formatter": "npm:5.3.1"
-    "@akylas/nativescript": "npm:9.1.5"
+    "@akylas/nativescript": "npm:9.1.4"
     "@akylas/nativescript-app-tools": "portal:tools"
     "@akylas/nativescript-app-utils": "npm:2.2.15"
     "@akylas/nativescript-inapp-purchase": "npm:0.0.5"
