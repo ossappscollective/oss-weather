@@ -1,6 +1,5 @@
 <script context="module" lang="ts">
     import { share } from '@akylas/nativescript-app-utils/share';
-    import { Template } from '@nativescript-community/svelte-native/components';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { CheckBox } from '@nativescript-community/ui-checkbox';
     import { CollectionView } from '@nativescript-community/ui-collectionview';
@@ -195,6 +194,7 @@
 </script>
 
 <script lang="ts">
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     // technique for only specific properties to get updated on store change
     let { colorOnBackground, colorOnSurfaceVariant, colorPrimary } = $colors;
     $: ({ colorOnBackground, colorOnSurfaceVariant, colorPrimary } = $colors);
@@ -1835,18 +1835,18 @@
 
 <page bind:this={page} id={title || $slc('settings.title')} actionBarHidden={true} on:loaded={onPageLoaded}>
     <gridlayout class="pageContent" rows="auto,*">
-        <collectionview
-            bind:this={collectionView}
+        <CollectionViewList
+            bind:element={collectionView}
             accessibilityValue="settingsCV"
             itemTemplateSelector={selectTemplate}
             {items}
             {reorderEnabled}
             row={1}
             android:paddingBottom={windowInsetBottom}
-            on:itemReordered={onItemReordered}
-            on:itemReorderCheck={onItemReorderCheck}
-            on:itemReorderStarting={onItemReorderStarting}>
-            <Template key="header" let:item>
+            onitemReordered={onItemReordered}
+            onitemReorderCheck={onItemReorderCheck}
+            onitemReorderStarting={onItemReorderStarting}>
+            {#snippet template_header({ item })}
                 {#if modern}
                     <stacklayout>
                         <gridlayout class="modernCard" columns="auto,*" marginTop={10} padding="12 14" rippleColor={MODERN_DONATE_COLOR} on:tap={(event) => onTap({ id: 'sponsor' }, event)}>
@@ -1901,22 +1901,22 @@
                         </stacklayout>
                     </gridlayout>
                 {/if}
-            </Template>
-            <Template key="sectionheader" let:item>
+            {/snippet}
+            {#snippet template_sectionheader({ item })}
                 <label class="sectionHeader" {...item.additionalProps || {}} text={item.title} />
-            </Template>
-            <Template key="switch" let:item>
+            {/snippet}
+            {#snippet template_switch({ item })}
                 <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} on:tap={(event) => onTap(item, event)}>
                     <switch id="checkbox" checked={item.value} col={1} marginLeft={10} verticalAlignment="center" on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckBox(item, e)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="switchIcon" let:item>
+            {/snippet}
+            {#snippet template_switchIcon({ item })}
                 <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} on:tap={(event) => onTap(item, event)}>
                     <SettingsRowIcon col={0} color={MODERN_ICON_COLORS[item.icon]} icon={item.icon} {modern} />
                     <switch id="checkbox" checked={item.value} col={2} marginLeft={10} verticalAlignment="center" on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckBox(item, e)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="color" let:item>
+            {/snippet}
+            {#snippet template_color({ item })}
                 <ListItemAutoSize
                     columns="auto,*,auto"
                     groupPosition={rowGroupPosition(item)}
@@ -1937,24 +1937,24 @@
                         verticalAlignment="center"
                         width={26} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="checkbox" let:item>
+            {/snippet}
+            {#snippet template_checkbox({ item })}
                 <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} on:tap={(event) => onTap(item, event)}>
                     <checkbox id="checkbox" checked={item.value} col={1} on:checkedChange={(e) => onCheckBox(item, e)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="checkboxIcon" let:item>
+            {/snippet}
+            {#snippet template_checkboxIcon({ item })}
                 <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} on:tap={(event) => onTap(item, event)}>
                     <SettingsRowIcon col={0} color={MODERN_ICON_COLORS[item.icon]} icon={item.icon} {modern} />
                     <checkbox id="checkbox" checked={item.value} col={2} on:checkedChange={(e) => onCheckBox(item, e)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="rightIcon" let:item>
+            {/snippet}
+            {#snippet template_rightIcon({ item })}
                 <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
                     <IconButton col={1} text={item.rightBtnIcon} on:tap={(event) => onRightIconTap(item, event)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="reorder" let:item>
+            {/snippet}
+            {#snippet template_reorder({ item })}
                 <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
                     {#if item.dataIcon}
                         <label
@@ -1980,8 +1980,8 @@
                         verticalAlignment="center"
                         on:touch={(event) => startReordering(item, event)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="leftIcon" let:item>
+            {/snippet}
+            {#snippet template_leftIcon({ item })}
                 <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
                     {#if modern}
                         <label
@@ -1996,13 +1996,13 @@
                         <label class="themedIcon" col={0} fontFamily={$fonts.mdi} fontSize={24} padding="0 10 0 0" text={item.icon} verticalAlignment="center" />
                     {/if}
                 </ListItemAutoSize>
-            </Template>
-            <Template key="image" let:item>
+            {/snippet}
+            {#snippet template_image({ item })}
                 <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
                     <image col={1} height={45} src={item.image()} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="segmented" let:item>
+            {/snippet}
+            {#snippet template_segmented({ item })}
                 <gridlayout class={groupRowClass(rowGroupPosition(item))} padding="10 14">
                     <gridlayout class="modernSegmented" columns={item.segments.map(() => '*').join(',')}>
                         {#each item.segments as segment, index}
@@ -2017,19 +2017,19 @@
                         {/each}
                     </gridlayout>
                 </gridlayout>
-            </Template>
-            <Template key="info" let:item>
+            {/snippet}
+            {#snippet template_info({ item })}
                 <label color={colorOnSurfaceVariant} fontSize={14} margin="16" text={item.title} textWrap={true} />
-            </Template>
-            <Template key="defaultIcon" let:item>
+            {/snippet}
+            {#snippet template_defaultIcon({ item })}
                 <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
                     <SettingsRowIcon col={0} color={MODERN_ICON_COLORS[item.icon]} icon={item.icon} {modern} />
                 </ListItemAutoSize>
-            </Template>
-            <Template let:item>
+            {/snippet}
+            {#snippet children({ item })}
                 <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} on:tap={(event) => onTap(item, event)}></ListItemAutoSize>
-            </Template>
-        </collectionview>
+            {/snippet}
+        </CollectionViewList>
         <CActionBar canGoBack title={title || $slc('settings.title')}>
             {#each actionBarButtons as button (button.id)}
                 <mdbutton class="actionBarButton" text={button.icon} variant="text" on:tap={(event) => onTap({ id: button.id }, event)} />

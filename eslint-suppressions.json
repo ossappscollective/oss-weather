@@ -11,13 +11,13 @@
     "id-length": {
       "count": 1
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 3
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 1
     }
   },
@@ -28,16 +28,16 @@
     "id-length": {
       "count": 3
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 2
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 2
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 1
     },
-    "legacy-svelte/no-slot": {
+    "svelte-native/no-slot": {
       "count": 1
     }
   },
@@ -45,22 +45,22 @@
     "id-length": {
       "count": 22
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 12
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 8
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 11
     },
-    "legacy-svelte/no-slot": {
+    "svelte-native/no-slot": {
       "count": 2
     },
-    "legacy-svelte/no-svelte-component": {
+    "svelte-native/no-svelte-component": {
       "count": 1
     },
     "svelte/require-each-key": {
@@ -71,19 +71,19 @@
     "id-length": {
       "count": 11
     },
-    "legacy-svelte/no-create-event-dispatcher": {
+    "svelte-native/no-create-event-dispatcher": {
       "count": 1
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 2
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 3
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 20
     }
   },
@@ -91,22 +91,22 @@
     "id-length": {
       "count": 2
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 4
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 4
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 3
     },
-    "legacy-svelte/no-slot": {
+    "svelte-native/no-slot": {
       "count": 2
     },
     "svelte/require-each-key": {
@@ -120,16 +120,16 @@
     "id-length": {
       "count": 17
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 13
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 3
     }
   },
@@ -137,16 +137,16 @@
     "id-length": {
       "count": 6
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 2
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 2
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 3
     }
   },
@@ -154,47 +154,44 @@
     "id-length": {
       "count": 4
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 5
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 3
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 6
     }
   },
   "app/components/HourlyView.svelte": {
-    "legacy-svelte/no-event-directive": {
-      "count": 2
-    },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 4
     }
   },
   "app/components/RadarWidgetView.svelte": {
-    "legacy-svelte/no-create-event-dispatcher": {
+    "svelte-native/no-create-event-dispatcher": {
       "count": 1
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 5
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 4
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 15
     }
   },
@@ -202,13 +199,13 @@
     "id-length": {
       "count": 3
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 11
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 8
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 1
     }
   },
@@ -216,13 +213,13 @@
     "id-length": {
       "count": 2
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 4
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 1
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     }
   },
@@ -238,16 +235,16 @@
     "id-length": {
       "count": 4
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 3
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 3
     }
   },
@@ -255,19 +252,19 @@
     "id-length": {
       "count": 21
     },
-    "legacy-svelte/no-create-event-dispatcher": {
+    "svelte-native/no-create-event-dispatcher": {
       "count": 1
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 4
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 5
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 37
     }
   },
@@ -275,36 +272,36 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "legacy-svelte/no-create-event-dispatcher": {
+    "svelte-native/no-create-event-dispatcher": {
       "count": 1
     },
-    "legacy-svelte/no-event-directive": {
-      "count": 8
+    "svelte-native/no-event-directive": {
+      "count": 6
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 4
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 2
     }
   },
   "app/components/WeatherIcon.svelte": {
-    "legacy-svelte/no-create-event-dispatcher": {
+    "svelte-native/no-create-event-dispatcher": {
       "count": 1
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 4
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 2
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 2
     }
   },
@@ -312,13 +309,13 @@
     "id-length": {
       "count": 7
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 8
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 1
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     }
   },
@@ -329,16 +326,16 @@
     "id-length": {
       "count": 13
     },
-    "legacy-svelte/no-event-directive": {
-      "count": 26
+    "svelte-native/no-event-directive": {
+      "count": 24
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 3
     },
-    "legacy-svelte/no-slot": {
+    "svelte-native/no-slot": {
       "count": 1
     }
   },
@@ -346,16 +343,16 @@
     "id-length": {
       "count": 7
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 2
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 3
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 4
     }
   },
@@ -366,19 +363,19 @@
     "id-length": {
       "count": 16
     },
-    "legacy-svelte/no-event-directive": {
-      "count": 2
-    },
-    "legacy-svelte/no-export-let": {
-      "count": 2
-    },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-event-directive": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-export-let": {
+      "count": 2
+    },
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-props-globals": {
+      "count": 1
+    },
+    "svelte-native/no-reactive-statement": {
       "count": 4
     }
   },
@@ -389,61 +386,53 @@
     "id-length": {
       "count": 10
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 5
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 5
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 7
     }
   },
-  "app/components/common/AlertView.svelte": {
-    "legacy-svelte/no-export-let": {
-      "count": 1
-    },
-    "legacy-svelte/no-reactive-statement": {
-      "count": 3
-    }
-  },
   "app/components/common/BaseChart.svelte": {
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 8
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 19
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 7
     }
   },
   "app/components/common/CActionBar.svelte": {
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 3
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 7
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 2
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 3
     },
-    "legacy-svelte/no-slot": {
+    "svelte-native/no-slot": {
       "count": 6
     }
   },
@@ -451,39 +440,39 @@
     "id-length": {
       "count": 1
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 2
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 19
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 5
     }
   },
   "app/components/common/ListItem.svelte": {
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 2
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 14
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 4
     },
-    "legacy-svelte/no-slot": {
+    "svelte-native/no-slot": {
       "count": 1
     }
   },
@@ -491,36 +480,36 @@
     "id-length": {
       "count": 2
     },
-    "legacy-svelte/no-create-event-dispatcher": {
+    "svelte-native/no-create-event-dispatcher": {
       "count": 1
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 4
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 11
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 2
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 7
     },
-    "legacy-svelte/no-slot": {
+    "svelte-native/no-slot": {
       "count": 1
     }
   },
   "app/components/common/ModernCardTitle.svelte": {
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 4
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-slot": {
+    "svelte-native/no-slot": {
       "count": 1
     }
   },
@@ -531,56 +520,53 @@
     "id-length": {
       "count": 14
     },
-    "legacy-svelte/no-event-directive": {
-      "count": 25
+    "svelte-native/no-event-directive": {
+      "count": 24
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 33
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 5
     },
-    "legacy-svelte/no-slot": {
-      "count": 1
-    },
-    "legacy-svelte/no-svelte-component": {
+    "svelte-native/no-svelte-component": {
       "count": 7
     }
   },
   "app/components/common/PopoverBackgroundView.svelte": {
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 1
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 2
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 1
     },
-    "legacy-svelte/no-slot": {
+    "svelte-native/no-slot": {
       "count": 2
     }
   },
   "app/components/common/SliderPopover.svelte": {
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 9
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 1
     }
   },
@@ -591,19 +577,19 @@
     "id-length": {
       "count": 3
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 2
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 5
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 6
     }
   },
@@ -614,13 +600,13 @@
     "id-length": {
       "count": 13
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 11
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 1
     }
   },
@@ -631,19 +617,19 @@
     "id-length": {
       "count": 7
     },
-    "legacy-svelte/no-event-directive": {
-      "count": 3
-    },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-event-directive": {
       "count": 2
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-export-let": {
+      "count": 2
+    },
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 5
     }
   },
@@ -654,16 +640,16 @@
     "id-length": {
       "count": 11
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 15
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 4
     },
-    "legacy-svelte/no-slot": {
+    "svelte-native/no-slot": {
       "count": 2
     },
     "svelte/require-each-key": {
@@ -677,19 +663,19 @@
     "id-length": {
       "count": 6
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 11
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 5
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 6
     },
-    "legacy-svelte/no-svelte-component": {
+    "svelte-native/no-svelte-component": {
       "count": 1
     }
   },
@@ -697,10 +683,10 @@
     "id-length": {
       "count": 2
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 6
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 2
     }
   },
@@ -711,16 +697,16 @@
     "id-length": {
       "count": 35
     },
-    "legacy-svelte/no-event-directive": {
-      "count": 33
+    "svelte-native/no-event-directive": {
+      "count": 30
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 6
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 5
     },
     "svelte/require-each-key": {
@@ -728,30 +714,30 @@
     }
   },
   "app/components/settings/SettingsRowIcon.svelte": {
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 3
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 1
     }
   },
   "app/components/settings/SettingsSlider.svelte": {
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 3
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 11
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 2
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 2
     }
   },
@@ -759,18 +745,18 @@
     "id-length": {
       "count": 2
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 1
     }
   },
   "app/components/settings/WidgetsGallery.svelte": {
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 1
     },
-    "legacy-svelte/no-svelte-component": {
+    "svelte-native/no-svelte-component": {
       "count": 1
     },
     "svelte/require-each-key": {
@@ -814,27 +800,27 @@
     }
   },
   "app/modules/features/metar/MetarChartView.svelte": {
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 2
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 2
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-props-globals": {
+    "svelte-native/no-props-globals": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 4
     }
   },
   "app/modules/features/metar/MetarSection.svelte": {
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 3
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 4
     }
   },
@@ -845,19 +831,19 @@
     "id-length": {
       "count": 1
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 8
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 1
     },
-    "legacy-svelte/no-module-context": {
+    "svelte-native/no-module-context": {
       "count": 1
     },
-    "legacy-svelte/no-reactive-statement": {
+    "svelte-native/no-reactive-statement": {
       "count": 2
     },
-    "legacy-svelte/no-slot": {
+    "svelte-native/no-slot": {
       "count": 2
     },
     "svelte/require-each-key": {
@@ -1011,15 +997,15 @@
     "id-length": {
       "count": 4
     },
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 6
     }
   },
   "map/src/RainViewerLegend.svelte": {
-    "legacy-svelte/no-event-directive": {
+    "svelte-native/no-event-directive": {
       "count": 1
     },
-    "legacy-svelte/no-export-let": {
+    "svelte-native/no-export-let": {
       "count": 3
     }
   },

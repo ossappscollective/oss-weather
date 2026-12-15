@@ -8,7 +8,6 @@
     import { EventData, File, ObservableArray, Utils, View } from '@nativescript/core';
     import { debounce } from '@nativescript/core/utils';
     import { onDestroy } from 'svelte';
-    import { Template } from '@nativescript-community/svelte-native/components';
     import IconButton from '~/components/common/IconButton.svelte';
     import ListItem from '~/components/common/ListItem.svelte';
     import ListItemAutoSize from '~/components/common/ListItemAutoSize.svelte';
@@ -51,6 +50,7 @@
 </script>
 
 <script lang="ts">
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     export let title: string = null;
     export let showFilter = false;
     export let showBorders = false;
@@ -293,7 +293,7 @@
                     }} />
             </gridlayout>
         {/if}
-        <collectionView
+        <CollectionViewList
             {autoSize}
             {estimatedItemSize}
             {isScrollEnabled}
@@ -301,9 +301,9 @@
             items={filteredOptions}
             row={2}
             {rowHeight}
-            on:dataPopulated={onDataPopulated}
+            ondataPopulated={onDataPopulated}
             ios:contentInsetAdjustmentBehavior={2}>
-            <Template key="checkbox" let:item>
+            {#snippet template_checkbox({ item })}
                 <svelte:component
                     this={component}
                     {borderRadius}
@@ -328,8 +328,8 @@
                         verticalAlignment="center"
                         on:checkedChange={(e) => onCheckedChanged(item, e)} />
                 </svelte:component>
-            </Template>
-            <Template key="switch" let:item>
+            {/snippet}
+            {#snippet template_switch({ item })}
                 <svelte:component
                     this={component}
                     {borderRadius}
@@ -348,8 +348,8 @@
                     on:tap={(event) => onTap(item, event)}>
                     <switch id="checkbox" checked={item.value} col={1} marginLeft={10} on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckedChanged(item, e)} />
                 </svelte:component>
-            </Template>
-            <Template key="righticon" let:item>
+            {/snippet}
+            {#snippet template_righticon({ item })}
                 <svelte:component
                     this={component}
                     {borderRadius}
@@ -367,8 +367,8 @@
                     on:tap={(event) => onTap(item, event)}>
                     <mdbutton class="icon-btn" col={1} text={item.rightIcon} variant="text" on:tap={(event) => onRightTap(item, event)} />
                 </svelte:component>
-            </Template>
-            <Template key="lefticon" let:item>
+            {/snippet}
+            {#snippet template_lefticon({ item })}
                 <svelte:component
                     this={component}
                     {borderRadius}
@@ -394,8 +394,8 @@
                         verticalAlignment="center"
                         width={iconFontSize * 2} />
                 </svelte:component>
-            </Template>
-            <Template key="image" let:item>
+            {/snippet}
+            {#snippet template_image({ item })}
                 <svelte:component
                     this={component}
                     {borderRadius}
@@ -415,8 +415,8 @@
                     on:tap={(event) => onTap(item, event)}>
                     <image borderRadius={4} col={0} marginBottom={5} marginRight={10} marginTop={5} src={item.image} />
                 </svelte:component>
-            </Template>
-            <Template key="checkbox_image" let:item>
+            {/snippet}
+            {#snippet template_checkbox_image({ item })}
                 <svelte:component
                     this={component}
                     {borderRadius}
@@ -443,8 +443,8 @@
                         on:checkedChange={(e) => onCheckedChanged(item, e)} />
                     <image borderRadius={4} col={2} marginBottom={5} marginRight={10 + (item.imageMargin ?? 0)} marginTop={5} src={item.image} stretch="aspectFit" width={item.imageWidth ?? 50} />
                 </svelte:component>
-            </Template>
-            <Template key="modernMenu" let:item>
+            {/snippet}
+            {#snippet template_modernMenu({ item })}
                 <gridlayout
                     class={modernMenuRowClass(item)}
                     columns="auto,*,auto"
@@ -471,8 +471,8 @@
                         verticalAlignment="center"
                         visibility={item.rightValue ? 'visible' : 'collapse'} />
                 </gridlayout>
-            </Template>
-            <Template key="modernChoice" let:item>
+            {/snippet}
+            {#snippet template_modernChoice({ item })}
                 <!-- popover menus have a fixed row height: no dialog padding -->
                 <gridlayout class={modernMenuRowClass(item) + (isMenu ? '' : ' modernChoiceRow')} columns="auto,*,auto" rippleColor={colorPrimary} on:tap={(event) => onCheckBox?.(item, true, event)}>
                     <label
@@ -492,8 +492,8 @@
                         verticalAlignment="center"
                         visibility={item.rightValue ? 'visible' : 'collapse'} />
                 </gridlayout>
-            </Template>
-            <Template key="modernCheck" let:item>
+            {/snippet}
+            {#snippet template_modernCheck({ item })}
                 <gridlayout class={modernMenuRowClass(item) + ' modernCheckRow'} columns="auto,*,auto" rippleColor={colorPrimary} on:tap={(event) => onTap(item, event)}>
                     <label class="modernMenuIcon" color={item.iconColor || item.color || colorOnSurface} text={item.icon} verticalAlignment="center" visibility={item.icon ? 'visible' : 'collapse'} />
                     <stacklayout col={1} verticalAlignment="center">
@@ -502,18 +502,18 @@
                     </stacklayout>
                     <checkbox id="checkbox" checked={item.value} col={2} marginLeft={8} verticalAlignment="center" on:checkedChange={(e) => onCheckedChanged(item, e)} />
                 </gridlayout>
-            </Template>
-            <Template key="modernSwitch" let:item>
+            {/snippet}
+            {#snippet template_modernSwitch({ item })}
                 <gridlayout class={modernMenuRowClass(item) + ' modernSwitchRow'} columns="auto,*,auto" rippleColor={colorPrimary} on:tap={(event) => onTap(item, event)}>
                     <label class="modernMenuIcon" color={colorOnSurface} text={item.icon} verticalAlignment="center" visibility={item.icon ? 'visible' : 'collapse'} />
                     <label class="modernMenuTitle" col={1} color={colorOnSurface} text={item.title || item.name} textWrap={true} verticalAlignment="center" />
                     <switch id="checkbox" checked={item.value} col={2} marginLeft={8} on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckedChanged(item, e)} />
                 </gridlayout>
-            </Template>
-            <Template key="slider" let:item>
+            {/snippet}
+            {#snippet template_slider({ item })}
                 <SettingsSlider {...item} onChange={(value, event) => onChange?.(item, value, event)} />
-            </Template>
-            <Template let:item>
+            {/snippet}
+            {#snippet children({ item })}
                 <svelte:component
                     this={component}
                     {borderRadius}
@@ -530,8 +530,7 @@
                     on:rightTap={(event) => onRightTap(item, event)}
                     on:tap={(event) => onTap(item, event)}>
                 </svelte:component>
-            </Template>
-            <slot name="templates" />
-        </collectionView>
+            {/snippet}
+        </CollectionViewList>
     </gridlayout>
 </gesturerootview>

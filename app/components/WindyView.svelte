@@ -1,5 +1,4 @@
 <script context="module" lang="ts">
-    import { Template } from '@nativescript-community/svelte-native/components';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { Align, Canvas, Paint } from '@nativescript-community/ui-canvas';
     import { CollectionView } from '@nativescript-community/ui-collectionview';
@@ -29,6 +28,7 @@
 </script>
 
 <script lang="ts">
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     const headerTextPaint = new Paint();
     headerTextPaint.setTextAlign(Align.LEFT);
 
@@ -191,8 +191,8 @@
 <gridlayout borderBottomColor={colorOutline} borderBottomWidth={$isEInkStore ? 1 : 0} columns={`${HEADER_WIDTH},*`} {...$$restProps}>
     <canvasview col={0} on:draw={drawHeader} />
 
-    <collectionview
-        bind:this={collectionView}
+    <CollectionViewList
+        bind:element={collectionView}
         col={1}
         colWidth={46 * $fontScale}
         isBounceEnabled={false}
@@ -202,14 +202,14 @@
         nestedScrollingEnabled={false}
         orientation="horizontal"
         rowHeight="100%"
-        on:dataPopulated={onDataPopulated}>
-        <Template key="animated" let:item>
+        ondataPopulated={onDataPopulated}>
+        {#snippet template_animated({ item })}
             <WindyItem animated={true} dataToShow={actionDataToShow} {item} />
-        </Template>
-        <Template let:item>
+        {/snippet}
+        {#snippet children({ item })}
             <WindyItem dataToShow={actionDataToShow} {item} />
-        </Template>
-    </collectionview>
+        {/snippet}
+    </CollectionViewList>
     <!-- <absolutelayout
             background={`linear-gradient(to right, ${edgeColor}, ${new Color(edgeColor).setAlpha(0)})`}
             height="100%"

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import toColor from '@mapbox/to-color';
     import { CheckBox } from '@nativescript-community/ui-checkbox';
     import { CollectionViewWithSwipeMenu } from '@nativescript-community/ui-collectionview-swipemenu';
@@ -7,7 +8,6 @@
     import { ApplicationSettings, NavigatedData, ObservableArray, Page, View } from '@nativescript/core';
     import { showError } from '@shared/utils/showError';
     import { onMount } from 'svelte';
-    import { Template } from '@nativescript-community/svelte-native/components';
     import type { NativeElementNode, NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import CActionBar from '~/components/common/CActionBar.svelte';
     import { ALERT_OPTION_MAX_HEIGHT, CHARTS_LANDSCAPE } from '~/helpers/constants';
@@ -241,8 +241,8 @@
     // }
 
     let drawer: DrawerElement;
-    let modelsCollectionView: NativeElementNode<CollectionViewWithSwipeMenu>;
-    let dataCollectionView: NativeElementNode<CollectionViewWithSwipeMenu>;
+    let modelsCollectionView: NativeViewElementNode<CollectionViewWithSwipeMenu>;
+    let dataCollectionView: NativeViewElementNode<CollectionViewWithSwipeMenu>;
     function toggleLeftDrawer() {
         drawer?.toggle('left');
     }
@@ -504,11 +504,11 @@
         </gridlayout>
         <gridlayout prop:leftDrawer class="drawer" rows="auto,*,auto" width="300">
             <label class="actionBarTitle" margin="20 20 20 20" text={$slc('models')} />
-            <collectionview bind:this={modelsCollectionView} id="models" itemTemplateSelector={selectModelsTemplate} items={modelsList} row={1}>
-                <Template key="sectionheader" let:item>
+            <CollectionViewList bind:element={modelsCollectionView} id="models" itemTemplateSelector={selectModelsTemplate} items={modelsList} row={1}>
+                {#snippet template_sectionheader({ item })}
                     <label class="sectionHeader" text={item.name} />
-                </Template>
-                <Template let:item>
+                {/snippet}
+                {#snippet children({ item })}
                     <ListItemAutoSize
                         borderLeftColor={item.color}
                         borderLeftWidth={6}
@@ -530,8 +530,8 @@
                             verticalAlignment="center"
                             on:checkedChange={(e) => onModelCheckBox(item, e)} />
                     </ListItemAutoSize>
-                </Template>
-            </collectionview>
+                {/snippet}
+            </CollectionViewList>
             <mdbutton row={2} text={lc('refresh')} on:tap={refreshData} />
         </gridlayout>
         <gridlayout prop:rightDrawer class="drawer" rows="auto,*,auto" width="300">
@@ -540,11 +540,8 @@
                 <label class="actionBarSubtitle" col={1} margin={10} text={$slc('hourly')} verticalAlignment="center" />
                 <label class="actionBarSubtitle" col={2} margin={10} text={$slc('daily')} verticalAlignment="center" />
             </gridlayout>
-            <collectionview bind:this={dataCollectionView} id="data" items={possibleDatas} row={1}>
-                <Template key="sectionheader" let:item>
-                    <label class="sectionHeader" text={item.name} />
-                </Template>
-                <Template let:item>
+            <CollectionViewList bind:element={dataCollectionView} id="data" items={possibleDatas} row={1}>
+                {#snippet children({ item })}
                     <ListItemAutoSize
                         columns="*,auto,auto"
                         fontWeight="normal"
@@ -558,8 +555,8 @@
                         <checkbox checked={item.hourlySelected} col={1} ios:marginRight={10} verticalAlignment="center" on:checkedChange={(e) => onDataCheckBox('hourly', item, e)} />
                         <checkbox checked={item.dailySelected} col={2} ios:marginRight={10} verticalAlignment="center" on:checkedChange={(e) => onDataCheckBox('daily', item, e)} />
                     </ListItemAutoSize>
-                </Template>
-            </collectionview>
+                {/snippet}
+            </CollectionViewList>
         </gridlayout>
     </drawer>
 </page>

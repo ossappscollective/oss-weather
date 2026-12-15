@@ -19,8 +19,8 @@
 </script>
 
 <script lang="ts">
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { showError } from '@shared/utils/showError';
-    import { Template } from '@nativescript-community/svelte-native/components';
     import { loadImage } from '~/utils/utils.common';
     import { FavoriteLocation } from '~/helpers/favorites';
     import { PROVIDER_PADDING } from '~/helpers/constants';
@@ -214,15 +214,15 @@
     <scrollview bind:this={headerScrollView} height={30} isUserInteractionEnabled={false} orientation="horizontal" row={1} scrollBarIndicatorVisible={false}>
         <canvasview height="100%" horizontalAlignment="left" {width} on:draw={onDrawHeader} />
     </scrollview>
-    <collectionview items={[item]} row={2} rowHeight={height}>
-        <Template let:item>
+    <CollectionViewList items={[item]} row={2} rowHeight={height}>
+        {#snippet children({ item })}
             <gridlayout>
-                <collectionview colWidth={width} items={[item]} orientation="horizontal" on:scroll={onScroll}>
-                    <Template let:item>
+                <CollectionViewList colWidth={width} items={[item]} orientation="horizontal" onscroll={onScroll}>
+                    {#snippet children({ item })}
                         <canvasview bind:this={canvasView} {height} {width} on:draw={onDraw} />
-                    </Template>
-                </collectionview>
+                    {/snippet}
+                </CollectionViewList>
             </gridlayout>
-        </Template>
-    </collectionview>
+        {/snippet}
+    </CollectionViewList>
 </gridlayout>

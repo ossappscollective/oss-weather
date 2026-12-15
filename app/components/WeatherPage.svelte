@@ -1,7 +1,6 @@
 <script context="module" lang="ts">
     import { GPS } from '@nativescript-community/gps';
     import { isPermResultAuthorized, request } from '@nativescript-community/perms';
-    import { Template } from '@nativescript-community/svelte-native/components';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { CollectionViewWithSwipeMenu } from '@nativescript-community/ui-collectionview-swipemenu';
     import DrawerElement from '@nativescript-community/ui-drawer/svelte';
@@ -103,6 +102,7 @@
 </script>
 
 <script lang="ts">
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     let { colorBackground, colorError, colorOnBackground, colorOnError, colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary, colorSurface } = $colors;
     $: ({ colorBackground, colorError, colorOnBackground, colorOnError, colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary, colorSurface } = $colors);
     $: modern = $designStyle === 'modern';
@@ -724,7 +724,8 @@
                 // skipCollapsedState: isLandscape(),
                 trackingScrollView: 'scrollView',
                 props: {
-                    alerts: weatherData.alerts
+                    alerts: weatherData.alerts,
+                    timezone: weatherLocation.timezone
                 }
             });
         } catch (err) {
@@ -1347,17 +1348,17 @@
             {/if}
             <!-- the cells keep a frozen slot scope: rebuild them to follow the design style -->
             {#key modern}
-                <collectionview
-                    bind:this={favoriteCollectionView}
+                <CollectionViewList
+                    bind:element={favoriteCollectionView}
                     id="favorite"
                     items={favorites}
                     reorderEnabled={true}
                     reorderLongPressEnabled={true}
                     android:paddingBottom={$windowInset.bottom}
                     row={1}
-                    on:itemReorderStarting={onItemReorderStarting}
-                    on:itemReordered={onItemReordered}>
-                    <Template let:item>
+                    onitemReorderStarting={onItemReorderStarting}
+                    onitemReordered={onItemReordered}>
+                    {#snippet children({ item })}
                         {#if modern}
                             <!-- one card, selected row highlighted, local time and time difference on the right -->
                             <gridlayout class={favoriteRowClass(item, weatherLocation)} columns="auto,*,auto,auto" padding="10 2 10 12" rippleColor={colorOnSurface} on:tap={() => saveLocation(item)}>
@@ -1420,8 +1421,8 @@
                                 <IconButton col={1} gray={true} horizontalAlignment="right" size={40} text="mdi-dots-vertical" verticalAlignment="bottom" on:tap={(event) => showFavMenu(item, event)} />
                             </gridlayout>
                         {/if}
-                    </Template>
-                </collectionview>
+                    {/snippet}
+                </CollectionViewList>
             {/key}
             {#if modern}
                 <mdbutton class="modernButtonOutline" margin="8 18 12 18" android:marginBottom={12 + $windowInset.bottom} row={2} variant="outline" on:tap={() => searchCity()}>

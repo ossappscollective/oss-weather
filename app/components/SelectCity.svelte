@@ -1,8 +1,8 @@
 <script lang="ts">
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { ObservableArray, TextField } from '@nativescript/core';
     import { showError } from '@shared/utils/showError';
     import { closeModal } from '@nativescript-community/svelte-native';
-    import { Template } from '@nativescript-community/svelte-native/components';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import CActionBar from '~/components/common/CActionBar.svelte';
     import type { FavoriteLocation } from '~/helpers/favorites';
@@ -195,8 +195,8 @@
                 </stacklayout>
             {/if}
         {/if}
-        <collectionview items={searchResults} paddingBottom={$windowInset.bottom} row={2}>
-            <Template let:item>
+        <CollectionViewList items={searchResults} paddingBottom={$windowInset.bottom} row={2}>
+            {#snippet children({ item })}
                 {#if modern}
                     <gridlayout class={groupRowClass(resultGroupPosition(item))} columns="auto,*,auto" padding="10 4 10 14" rippleColor={$colors.colorOnSurface} on:tap={() => close(item)}>
                         <label class="modernMenuIcon modernSecondary" text={icon} verticalAlignment="center" />
@@ -238,8 +238,8 @@
                         <cspan text={'\n' + item.sys.country} visibility={item.sys.state ? 'visible' : 'hidden'} />
                     </label>
                 </gridlayout> -->
-            </Template>
-        </collectionview>
+            {/snippet}
+        </CollectionViewList>
     </gridlayout>
 </page>
 <!-- </frame> -->

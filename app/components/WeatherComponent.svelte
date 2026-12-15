@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Template } from '@nativescript-community/svelte-native/components';
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { CollectionView } from '@nativescript-community/ui-collectionview';
     import { Application } from '@nativescript/core';
@@ -92,8 +92,8 @@
     }
 </script>
 
-<collectionview
-    bind:this={collectionView}
+<CollectionViewList
+    bind:element={collectionView}
     id="main"
     {...$$restProps}
     itemIdGenerator={(_item, index) => index}
@@ -102,18 +102,18 @@
     ios:animateItemUpdate={false}
     ios:autoReloadItemOnLayout={true}
     paddingBottom={(__ANDROID__ ? $windowInset.bottom : 0) + 16}
-    on:layoutCompleted={onCollectionViewLayoutCompleted}
-    on:scroll={notifyChartScrolled}>
-    <Template key="topView" let:item>
+    onlayoutCompleted={onCollectionViewLayoutCompleted}
+    onscroll={notifyChartScrolled}>
+    {#snippet template_topView({ item })}
         <TopWeatherView {fakeNow} height={topHeight} {item} {weatherLocation} on:radar={() => dispatch('radar')} on:tap={() => onTap(item)} />
-    </Template>
-    <Template key="topView_animated" let:item>
+    {/snippet}
+    {#snippet template_topView_animated({ item })}
         <TopWeatherView animated={true} {fakeNow} height={topHeight} {item} {weatherLocation} on:radar={() => dispatch('radar')} on:tap={() => onTap(item)} />
-    </Template>
-    <Template key="animated" let:item>
+    {/snippet}
+    {#snippet template_animated({ item })}
         <DailyView animated={true} {item} on:tap={() => onTap(item)} />
-    </Template>
-    <Template let:item>
+    {/snippet}
+    {#snippet children({ item })}
         <DailyView {item} on:tap={() => onTap(item)} />
-    </Template>
-</collectionview>
+    {/snippet}
+</CollectionViewList>

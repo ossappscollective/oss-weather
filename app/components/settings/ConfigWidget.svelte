@@ -24,7 +24,6 @@
     import { VerticalPosition } from '@nativescript-community/ui-popover';
     import { closePopover } from '@nativescript-community/ui-popover/svelte5';
     import IconButton from '@shared/components/IconButton.svelte';
-    import { Template } from 'svelte-native/components';
     import { NativeViewElementNode } from 'svelte-native/dom';
     import { queryTimezone } from '~/helpers/favorites';
     import { onThemeChanged } from '~/helpers/theme';
@@ -39,6 +38,7 @@
 </script>
 
 <script lang="ts">
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     let { colorOnBackground, colorOnSurface, colorOnSurfaceVariant, colorOutline, colorPrimary, colorSurfaceContainer } = $colors;
     $: ({ colorOnBackground, colorOnSurface, colorOnSurfaceVariant, colorOutline, colorPrimary, colorSurfaceContainer } = $colors);
 
@@ -737,15 +737,15 @@
                 <svelte:component this={widgetComponent} backgroundColor={previewBackground(config?.settings)} {config} data={actualPreviewData} horizontalAlignment="center" size={widgetSize} />
             </gridlayout>
         {/if}
-        <collectionview bind:this={collectionView} itemTemplateSelector={selectTemplate} {items} row={2} android:paddingBottom={$windowInset.bottom}>
-            <Template key="sectionheader" let:item>
+        <CollectionViewList bind:element={collectionView} itemTemplateSelector={selectTemplate} {items} row={2} android:paddingBottom={$windowInset.bottom}>
+            {#snippet template_sectionheader({ item })}
                 {#if modern}
                     <label color={colorOnSurfaceVariant} fontSize={13 * $fontScale} padding="18 28 6 28" {...item.additionalProps || {}} text={item.title} />
                 {:else}
                     <label class="sectionHeader" {...item.additionalProps || {}} text={item.title} />
                 {/if}
-            </Template>
-            <Template key="switch" let:item>
+            {/snippet}
+            {#snippet template_switch({ item })}
                 <ListItemAutoSize
                     fontSize={20}
                     groupPosition={rowGroupPosition(item)}
@@ -754,8 +754,8 @@
                     on:tap={(event) => onTap(item, event)}>
                     <switch id="checkbox" checked={item.value} col={1} marginLeft={10} verticalAlignment="center" on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckBox(item, e)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="checkbox" let:item>
+            {/snippet}
+            {#snippet template_checkbox({ item })}
                 <ListItemAutoSize
                     fontSize={20}
                     groupPosition={rowGroupPosition(item)}
@@ -764,8 +764,8 @@
                     on:tap={(event) => onTap(item, event)}>
                     <checkbox id="checkbox" checked={item.value} col={1} on:checkedChange={(e) => onCheckBox(item, e)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="rightIcon" let:item>
+            {/snippet}
+            {#snippet template_rightIcon({ item })}
                 <ListItemAutoSize
                     fontSize={20}
                     groupPosition={rowGroupPosition(item)}
@@ -775,8 +775,8 @@
                     on:tap={(event) => onTap(item, event)}>
                     <IconButton col={1} text={item.rightBtnIcon} on:tap={(event) => onRightIconTap(item, event)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="leftIcon" let:item>
+            {/snippet}
+            {#snippet template_leftIcon({ item })}
                 <ListItemAutoSize
                     columns="auto,*,auto"
                     fontSize={20}
@@ -787,8 +787,8 @@
                     on:tap={(event) => onTap(item, event)}>
                     <label col={0} color={colorOnBackground} fontFamily={$fonts.mdi} fontSize={24} padding="0 10 0 0" text={item.icon} verticalAlignment="center" />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="color" let:item>
+            {/snippet}
+            {#snippet template_color({ item })}
                 <ListItemAutoSize
                     fontSize={20}
                     groupPosition={rowGroupPosition(item)}
@@ -807,8 +807,8 @@
                         verticalAlignment="center"
                         width={modern ? 24 : 40} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="image" let:item>
+            {/snippet}
+            {#snippet template_image({ item })}
                 <ListItemAutoSize
                     fontSize={20}
                     groupPosition={rowGroupPosition(item)}
@@ -817,11 +817,11 @@
                     on:tap={(event) => onTap(item, event)}>
                     <image col={1} height={45} src={item.image()} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="info" let:item>
+            {/snippet}
+            {#snippet template_info({ item })}
                 <label color={colorOnSurfaceVariant} fontSize={14} margin="16" text={item.title} textWrap={true} />
-            </Template>
-            <Template let:item>
+            {/snippet}
+            {#snippet children({ item })}
                 <ListItemAutoSize
                     fontSize={20}
                     groupPosition={rowGroupPosition(item)}
@@ -830,8 +830,8 @@
                     showBottomLine={false}
                     on:tap={(event) => onTap(item, event)}>
                 </ListItemAutoSize>
-            </Template>
-        </collectionview>
+            {/snippet}
+        </CollectionViewList>
         <CActionBar modalWindow={modalMode} {onMenuIcon} title={getWidgetTitle()} />
     </gridlayout>
 </page>

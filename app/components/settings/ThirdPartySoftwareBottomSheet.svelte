@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Template } from '@nativescript-community/svelte-native/components';
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { openLink } from '~/utils/ui';
     import ListItemAutoSize from '~/components/common/ListItemAutoSize.svelte';
     // technique for only specific properties to get updated on store change
@@ -41,9 +41,9 @@
 </script>
 
 <gesturerootview rows="auto">
-    <collectionView id="trackingScrollView" height="300" ios:contentInsetAdjustmentBehavior={2} itemIdGenerator={(item, i) => i} {items}>
-        <Template let:item>
+    <CollectionViewList id="trackingScrollView" height="300" ios:contentInsetAdjustmentBehavior={2} itemIdGenerator={(item, i) => i} {items}>
+        {#snippet children({ item })}
             <ListItemAutoSize item={{ title: item.moduleName, subtitle: item.moduleUrl }} on:tap={() => onTap(item)} />
-        </Template>
-    </collectionView>
+        {/snippet}
+    </CollectionViewList>
 </gesturerootview>

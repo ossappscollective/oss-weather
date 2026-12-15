@@ -1,6 +1,6 @@
 <script lang="ts">
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import toColor from '@mapbox/to-color';
-    import { Template } from '@nativescript-community/svelte-native/components';
     import { NativeElementNode, NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { CheckBox } from '@nativescript-community/ui-checkbox';
     import { CollectionViewWithSwipeMenu } from '@nativescript-community/ui-collectionview-swipemenu';
@@ -189,9 +189,9 @@
     }
 
     let drawer: DrawerElement;
-    let modelsCollectionView: NativeElementNode<CollectionViewWithSwipeMenu>;
-    let dataCollectionView: NativeElementNode<CollectionViewWithSwipeMenu>;
-    let collectionView: NativeElementNode<CollectionViewWithSwipeMenu>;
+    let modelsCollectionView: NativeViewElementNode<CollectionViewWithSwipeMenu>;
+    let dataCollectionView: NativeViewElementNode<CollectionViewWithSwipeMenu>;
+    let collectionView: NativeViewElementNode<CollectionViewWithSwipeMenu>;
     function toggleLeftDrawer() {
         drawer?.toggle('left');
     }
@@ -307,17 +307,17 @@
                 <label horizontalAlignment="center" row={1} text={l('no_network').toUpperCase()} verticalAlignment="middle" />
             {:else}
                 <pullrefresh bind:this={pullRefresh} row={1} on:refresh={onPullToRefresh}>
-                    <collectionview bind:this={collectionView} id="data" itemTemplateSelector={selectDataTemplate} items={data}>
-                        <Template key="linechart" let:item>
+                    <CollectionViewList bind:element={collectionView} id="data" itemTemplateSelector={selectDataTemplate} items={data}>
+                        {#snippet template_linechart({ item })}
                             <CompareLineChart height={200} {item} {weatherLocation} />
-                        </Template>
-                        <Template key="scatterchart" let:item>
+                        {/snippet}
+                        {#snippet template_scatterchart({ item })}
                             <CompareLineChart height={200} {item} {weatherLocation} />
-                        </Template>
-                        <Template key="weathericons" let:item>
+                        {/snippet}
+                        {#snippet template_weathericons({ item })}
                             <CompareWeatherIcons {item} {weatherLocation} />
-                        </Template>
-                    </collectionview>
+                        {/snippet}
+                    </CollectionViewList>
                 </pullrefresh>
             {/if}
             <CActionBar showMenuIcon title={weatherLocation && weatherLocation.name}>
@@ -328,11 +328,11 @@
         </gridlayout>
         <gridlayout prop:leftDrawer class="drawer" rows="auto,*,auto" width="300">
             <label class="actionBarTitle" margin="20 20 20 20" text={$slc('models')} />
-            <collectionview bind:this={modelsCollectionView} id="models" itemTemplateSelector={selectModelsTemplate} items={modelsList} row={1}>
-                <Template key="sectionheader" let:item>
+            <CollectionViewList bind:element={modelsCollectionView} id="models" itemTemplateSelector={selectModelsTemplate} items={modelsList} row={1}>
+                {#snippet template_sectionheader({ item })}
                     <label class="sectionHeader" text={item.name} />
-                </Template>
-                <Template let:item>
+                {/snippet}
+                {#snippet children({ item })}
                     <ListItemAutoSize
                         borderLeftColor={item.color}
                         borderLeftWidth={6}
@@ -353,17 +353,14 @@
                             verticalAlignment="center"
                             on:checkedChange={(e) => onModelCheckBox(item, e)} />
                     </ListItemAutoSize>
-                </Template>
-            </collectionview>
+                {/snippet}
+            </CollectionViewList>
             <mdbutton row={2} text={lc('refresh')} on:tap={refreshData} />
         </gridlayout>
         <gridlayout prop:rightDrawer class="drawer" rows="auto,*,auto" width="300">
             <label class="actionBarTitle" margin="20 20 20 20" text={$slc('data')} />
-            <collectionview bind:this={dataCollectionView} id="data" items={possibleDatas} row={1}>
-                <Template key="sectionheader" let:item>
-                    <label class="sectionHeader" text={item.name} />
-                </Template>
-                <Template let:item>
+            <CollectionViewList bind:element={dataCollectionView} id="data" items={possibleDatas} row={1}>
+                {#snippet children({ item })}
                     <ListItemAutoSize
                         columns="*,auto,auto"
                         {item}
@@ -377,8 +374,8 @@
                         <checkbox checked={isHourlyDataSelected(item)} col={1} ios:marginRight={10} verticalAlignment="center" on:checkedChange={(e) => onDataCheckBox('hourly', item, e)} />
                         <checkbox checked={isDailyDataSelected(item)} col={2} ios:marginRight={10} verticalAlignment="center" on:checkedChange={(e) => onDataCheckBox('daily', item, e)} />
                     </ListItemAutoSize>
-                </Template>
-            </collectionview>
+                {/snippet}
+            </CollectionViewList>
             <mdbutton row={2} text={lc('refresh')} on:tap={refreshData} />
         </gridlayout>
     </drawer>

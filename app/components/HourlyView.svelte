@@ -1,7 +1,7 @@
 <script lang="ts">
     import { CollectionView } from '@nativescript-community/ui-collectionview';
     import { Color } from '@nativescript/core';
-    import { Template } from '@nativescript-community/svelte-native/components';
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import HourlyItem from '~/components/HourlyItem.svelte';
     import { formatDate } from '~/helpers/locale';
@@ -44,7 +44,7 @@
     onUnitsChanged(refreshVisibleItems);
     onThemeChanged(refreshVisibleItems);
 
-    function selectTemplate(item, index, items) {
+    function selectTemplate(item, index, items): 'animated' | 'default' {
         if (iconService.animated) {
             return 'animated';
         }
@@ -53,8 +53,8 @@
 </script>
 
 <gridlayout borderBottomColor={colorOutline} borderBottomWidth={$isEInkStore ? 1 : 0} {...$$restProps}>
-    <collectionview
-        bind:this={collectionView}
+    <CollectionViewList
+        bind:element={collectionView}
         id="hourly"
         colWidth={68 * $fontScale}
         height="100%"
@@ -65,15 +65,15 @@
         nestedScrollingEnabled={false}
         orientation="horizontal"
         rowHeight="100%"
-        on:dataPopulated={onDataPopulated}
-        on:scroll={onScrollEvent}>
-        <Template key="animated" let:item>
+        ondataPopulated={onDataPopulated}
+        onscroll={onScrollEvent}>
+        {#snippet template_animated({ item })}
             <HourlyItem animated={true} {item} />
-        </Template>
-        <Template let:item>
+        {/snippet}
+        {#snippet children({ item })}
             <HourlyItem {item} />
-        </Template>
-    </collectionview>
+        {/snippet}
+    </CollectionViewList>
     <absolutelayout
         background={`linear-gradient(to right, ${edgeColor}, ${new Color(edgeColor).setAlpha(0)})`}
         height="100%"
