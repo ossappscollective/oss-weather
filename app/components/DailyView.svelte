@@ -57,7 +57,7 @@
 
 <script lang="ts">
     // `fullDate`: daily page header, full day name and date
-    let { item, animated = false, fullDate = false, ontap }: { item: DailyData; animated?: boolean; fullDate?: boolean; ontap?: (event) => void } = $props();
+    const { item, animated = false, fullDate = false, ontap }: { item: DailyData; animated?: boolean; fullDate?: boolean; ontap?: (event) => void } = $props();
     const { colorOnSurface, colorOnSurfaceVariant, colorOutline, colorOutlineVariant } = $derived($colors);
     const chipsTheme = $derived({ onSurface: colorOnSurface, onSurfaceVariant: colorOnSurfaceVariant });
     let canvasView;

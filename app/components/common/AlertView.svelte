@@ -12,7 +12,7 @@
     }
 
     // alerts carry no timezone: the end time is shown in the location's local time
-    let { alerts, timezone }: { alerts: Alert[]; timezone?: string } = $props();
+    const { alerts, timezone }: { alerts: Alert[]; timezone?: string } = $props();
     // the sheet opens at its `peekHeight`; a full height content lets it expand up to the top while scrolling
     const sheetHeight = $derived(Screen.mainScreen.heightDIPs - $windowInset.top);
     const { colorOnSurfaceVariant, colorOutlineVariant, colorSurface } = $derived($colors);

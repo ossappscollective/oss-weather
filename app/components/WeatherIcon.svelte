@@ -2,7 +2,7 @@
     import { iconService } from '~/services/icon';
     import { PROVIDER_PADDING } from '~/helpers/constants';
 
-    let {
+    const {
         isUserInteractionEnabled = true,
         iconData,
         size = 40,

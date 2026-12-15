@@ -39,7 +39,7 @@
         onradar?: () => void;
         [key: string]: any;
     }
-    let { items, weatherLocation, fakeNow = null, fullRefresh = false, ontap, onradar, ...rest }: Props = $props();
+    const { items, weatherLocation, fakeNow = null, fullRefresh = false, ontap, onradar, ...rest }: Props = $props();
 
     const { bottom: windowInsetBottom, top: windowInsetTop } = $derived($windowInset);
     let collectionView: NativeViewElementNode<CollectionView> = $state();
@@ -56,7 +56,8 @@
         return $hourlyViewMode === 'windy' ? Math.max(height, $topViewHeight + computeWindyViewMinHeight($hourlyViewData, $fontScale)) : height;
     });
     $effect(() => {
-        topHeight;
+        // read to re-run when it changes
+        void topHeight;
         collectionView?.nativeView?.refresh();
     });
 

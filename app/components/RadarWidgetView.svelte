@@ -106,7 +106,7 @@
     let onScreen = false;
     let container: NativeViewElementNode<GridLayout>;
     // by url: keyed blocks keep their elements when the frames change, an index would go stale
-    let imageViews: Record<string, NativeViewElementNode<Image>> = {};
+    const imageViews: Record<string, NativeViewElementNode<Image>> = {};
 
     let frames: RadarFrame[] = [];
     let host = '';
@@ -147,7 +147,9 @@
     $: gridColor = new Color(gridTint).setAlpha(showMap ? 50 : 26);
     $: crosshairColor = new Color(gridTint).setAlpha(showMap ? 110 : 80);
     $: haloColor = new Color(gridTint).setAlpha(60);
-    $: gridColor, crosshairColor, haloColor, gridInvalidate();
+    $: if (gridColor && crosshairColor && haloColor) {
+        gridInvalidate();
+    }
 
     function getChip(shownFrames: RadarFrame[], index: number, referenceIndex: number) {
         if (!shownFrames[index]) {
