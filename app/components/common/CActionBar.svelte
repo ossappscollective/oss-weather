@@ -1,24 +1,50 @@
 <script lang="ts">
-    import { CoreTypes } from '@nativescript/core';
     import { Frame } from '@nativescript/core/ui/frame';
     import { closeModal, goBack } from '@shared/utils/svelte/ui';
+    import type { Snippet } from 'svelte';
     import { onMount } from 'svelte';
     import { actionBarHeight, fontScale, windowInset } from '~/variables';
 
-    export let title: string = null;
-    export let height = null;
-    export let showMenuIcon: boolean = false;
-    export let canGoBack: boolean = false;
-    export let modalWindow: boolean = false;
-    export let disableBackButton: boolean = false;
-    export let onMenuIcon: Function = null;
-    let menuIcon: string;
-    let menuIconVisible: boolean;
-    let menuIconVisibility: CoreTypes.VisibilityType;
+    interface Props {
+        title?: string;
+        height?: number;
+        showMenuIcon?: boolean;
+        canGoBack?: boolean;
+        modalWindow?: boolean;
+        disableBackButton?: boolean;
+        onMenuIcon?: () => void;
+        titleProps?: object;
+        children?: Snippet;
+        subtitle?: Snippet;
+        subtitle2?: Snippet;
+        center?: Snippet;
+        left?: Snippet;
+        bottom?: Snippet;
+        [key: string]: any;
+    }
+    const {
+        bottom,
+        canGoBack: canGoBackProp = false,
+        center,
+        children,
+        disableBackButton = false,
+        height = null,
+        left,
+        modalWindow = false,
+        onMenuIcon = null,
+        showMenuIcon = false,
+        subtitle,
+        subtitle2,
+        title = null,
+        titleProps,
+        ...rest
+    }: Props = $props();
+    let hasHistory = $state(false);
+    const canGoBack = $derived(hasHistory || canGoBackProp);
 
     onMount(() => {
         const frame = Frame.topmost();
-        canGoBack = frame?.canGoBack() || !!frame?.currentEntry;
+        hasHistory = frame?.canGoBack() || !!frame?.currentEntry;
     });
     function onMenuIconBtn() {
         if (onMenuIcon) {
@@ -36,18 +62,11 @@
             goBack();
         }
     }
-    $: {
-        if (modalWindow) {
-            menuIcon = 'mdi-close';
-        } else {
-            menuIcon = canGoBack ? (__IOS__ ? 'mdi-chevron-left' : 'mdi-arrow-left') : 'mdi-menu';
-        }
-    }
-    $: menuIconVisible = ((canGoBack || modalWindow) && !disableBackButton) || showMenuIcon;
-    $: menuIconVisibility = menuIconVisible ? 'visible' : 'collapse';
+    const menuIcon = $derived(modalWindow ? 'mdi-close' : canGoBack ? (__IOS__ ? 'mdi-chevron-left' : 'mdi-arrow-left') : 'mdi-menu');
+    const menuIconVisibility = $derived(((canGoBack || modalWindow) && !disableBackButton) || showMenuIcon ? 'visible' : 'collapse');
 </script>
 
-<gridlayout class="actionBar" android:marginTop={$windowInset.top} columns="auto,*,auto" rows={`${height || $actionBarHeight},auto`} ontap={() => {}} {...$$restProps}>
+<gridlayout class="actionBar" android:marginTop={$windowInset.top} columns="auto,*,auto" rows={`${height || $actionBarHeight},auto`} ontap={() => {}} {...rest}>
     <label
         id="actionBarTitle"
         class="actionBarTitle"
@@ -60,17 +79,17 @@
         textAlignment="left"
         verticalTextAlignment="center"
         visibility={!!title ? 'visible' : 'hidden'}
-        {...$$restProps?.titleProps}>
-        <slot name="subtitle" />
-        <slot name="subtitle2" />
+        {...titleProps}>
+        {@render subtitle?.()}
+        {@render subtitle2?.()}
     </label>
-    <slot name="center" />
+    {@render center?.()}
     <stacklayout orientation="horizontal">
         <mdbutton class="actionBarButton" text={menuIcon} variant="text" visibility={menuIconVisibility} ontap={onMenuIconBtn} />
-        <slot name="left" />
+        {@render left?.()}
     </stacklayout>
     <stacklayout col={2} orientation="horizontal">
-        <slot />
+        {@render children?.()}
     </stacklayout>
-    <slot name="bottom" row={1} />
+    {@render bottom?.()}
 </gridlayout>

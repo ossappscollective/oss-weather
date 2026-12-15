@@ -191,13 +191,11 @@
             </gridlayout>
         {/if}
         <CActionBar showMenuIcon titleProps={{ visibility: 'visible' }}>
-            <span slot="subtitle" fontWeight={$accentFontWeight} text={weatherLocation && weatherLocation.name} />
-            <span
-                slot="subtitle2"
-                color={colorOutline}
+            {#snippet subtitle()}<span fontWeight={$accentFontWeight} text={weatherLocation && weatherLocation.name} />{/snippet}
+            {#snippet subtitle2()}<span color={colorOutline}
                 fontSize={12}
                 fontWeight="normal"
-                text={'\n' + lc(forecast) + (modern && weatherData?.hourly?.length ? ' · ' + lc('days_count', Math.round(weatherData.hourly.length / 24)) : '')} />
+                text={'\n' + lc(forecast) + (modern && weatherData?.hourly?.length ? ' · ' + lc('days_count', Math.round(weatherData.hourly.length / 24)) : '')} />{/snippet}
             <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
             {#if modern}
                 <mdbutton class="actionBarButton" text="mdi-restore" variant="text" ontap={() => chartView?.resetVisibleHours()} />

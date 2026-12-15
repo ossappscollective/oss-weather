@@ -1311,9 +1311,7 @@
                 </stackLayout>
             {/if}
             <CActionBar onMenuIcon={toggleDrawer} showMenuIcon title={getLocationName(weatherLocation)} onswipe={onSwipe}>
-                <mdbutton
-                    slot="left"
-                    class="actionBarButton"
+                {#snippet left()}<mdbutton class="actionBarButton"
                     col={1}
                     color={favoriteIconColor(weatherLocation)}
                     rippleColor="#EFB644"
@@ -1321,7 +1319,7 @@
                     variant="text"
                     verticalAlignment="middle"
                     visibility={weatherLocation ? 'visible' : 'collapse'}
-                    ontap={() => toggleFavorite(weatherLocation, true)} />
+                    ontap={() => toggleFavorite(weatherLocation, true)} />{/snippet}
                 <mdbutton
                     class="actionBarButton"
                     color="#EFB644"

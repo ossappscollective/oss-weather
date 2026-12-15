@@ -1,7 +1,8 @@
-<script context="module" lang="ts">
+<script module lang="ts">
     import { Canvas, CanvasView, Paint } from '@nativescript-community/ui-canvas';
     import { conditionalEvent } from '@shared/utils/svelte/ui';
     import { Color } from '@nativescript/core';
+    import type { Snippet } from 'svelte';
     import { colors, designStyle, fontScale } from '~/variables';
     import type { IListItem } from './OptionSelect.svelte';
     import type { GroupPosition } from '~/utils/settings/settingsGroups';
@@ -11,29 +12,49 @@
 </script>
 
 <script lang="ts">
+    interface Props {
+        showBottomLine?: boolean;
+        item: IListItem;
+        fontSize?: number;
+        fontWeight?: any;
+        subtitleFontSize?: number;
+        columns?: string;
+        mainCol?: number;
+        onLinkTap?: (event) => void;
+        onLongPress?: (event) => void;
+        onDraw?: (item: IListItem, event: { canvas: Canvas; object: CanvasView }) => void;
+        // modern settings: the row is part of a rounded card (css classes), with smaller texts
+        groupPosition?: GroupPosition;
+        children?: Snippet;
+        [key: string]: any;
+    }
+    const {
+        children,
+        columns = '*,auto',
+        fontSize = 21,
+        fontWeight = 'normal',
+        groupPosition = null,
+        item,
+        mainCol = 0,
+        onDraw = null,
+        onLinkTap = null,
+        onLongPress = null,
+        showBottomLine = false,
+        subtitleFontSize = 15,
+        ...rest
+    }: Props = $props();
+
     // technique for only specific properties to get updated on store change
-    let { colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary } = $colors;
-    $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary } = $colors);
+    const { colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary } = $derived($colors);
 
     // modern: lighter full width separators
-    $: modern = $designStyle === 'modern';
-    $: linePaint.color = modern ? new Color(colorOnSurface).setAlpha(30).hex : colorOutlineVariant;
-    export let showBottomLine: boolean = false;
-    // export let iconFontSize: number = 24;
-    export let item: IListItem;
-    export let fontSize: number = 21;
-    export let fontWeight: any = 'normal';
-    export let subtitleFontSize: number = 15;
-    export let columns: string = '*,auto';
-    export let mainCol = 0;
-    export let onLinkTap: (event) => void = null;
-    export let onLongPress: (event) => void = null;
-    export let onDraw: (item: IListItem, event: { canvas: Canvas; object: CanvasView }) => void = null;
-    // modern settings: the row is part of a rounded card (css classes), with smaller texts
-    export let groupPosition: GroupPosition = null;
-    $: rightValue = typeof item.rightValue === 'function' ? item.rightValue() : item.rightValue;
-    $: titleFontSize = groupPosition ? 16 : fontSize;
-    $: secondaryFontSize = groupPosition ? 13 : subtitleFontSize;
+    const modern = $derived($designStyle === 'modern');
+    $effect.pre(() => {
+        linePaint.color = modern ? new Color(colorOnSurface).setAlpha(30).hex : colorOutlineVariant;
+    });
+    const rightValue = $derived(typeof item.rightValue === 'function' ? item.rightValue() : item.rightValue);
+    const titleFontSize = $derived(groupPosition ? 16 : fontSize);
+    const secondaryFontSize = $derived(groupPosition ? 13 : subtitleFontSize);
 
     function draw(event: { canvas: Canvas; object: CanvasView }) {
         const canvas = event.canvas;
@@ -44,43 +65,12 @@
         if (!groupPosition && (item.showBottomLine || showBottomLine)) {
             event.canvas.drawLine(modern ? 0 : 20, h - 1, w, h - 1, linePaint);
         }
-        // if (leftIcon) {
-        //     const fontSize = iconFontSize * $fontScale;
-        //     iconPaint.textSize = fontSize;
-        //     iconPaint.color = titleColor || color || colorOnSurface;
-        //     iconPaint.fontFamily = leftIconFonFamily;
-        //     const staticLayout = new StaticLayout(leftIcon, iconPaint, leftColumn, LayoutAlignment.ALIGN_CENTER, 1, 0, true);
-        //     canvas.translate(6, h / 2 - staticLayout.getHeight() / 2);
-        //     // canvas.drawRect(0,0,leftColumn,  staticLayout.getHeight(), iconPaint);
-        //     staticLayout.draw(canvas);
-        // }
         (item.onDraw || onDraw)?.(item, event);
     }
 
     // grouped rows (modern cards) are denser
-    $: addedPadding = groupPosition ? (item.subtitle?.length > 0 ? 10 : 14) : (item.subtitle?.length > 0 ? 6 : 10) + (__ANDROID__ ? 8 : 12);
+    const addedPadding = $derived(groupPosition ? (item.subtitle?.length > 0 ? 10 : 14) : (item.subtitle?.length > 0 ? 6 : 10) + (__ANDROID__ ? 8 : 12));
 </script>
-
-<!-- <gridlayout>
-    <gridlayout {columns} rippleColor={colorOnSurface} on:tap={(event) => dispatch('tap', event)} {...$$restProps} padding="10 16 10 16">
-        <canvaslabel col={mainCol} color={titleColor} on:draw={onDraw}>
-            <cgroup paddingBottom={subtitle ? 10 : 0} verticalAlignment="middle">
-                <cspan
-                    fontFamily={leftIconFonFamily}
-                    fontSize={iconFontSize * $fontScale}
-                    paddingLeft="10"
-                    text={leftIcon}
-                    visibility={leftIcon ? 'visible' : 'hidden'}
-                    width={iconFontSize * 2} />
-            </cgroup>
-            <cgroup paddingLeft={(leftIcon ? iconFontSize * 2 : 0) + extraPaddingLeft} textAlignment="left" verticalAlignment="middle">
-                <cspan fontSize={fontSize * $fontScale} {fontWeight} text={title} />
-                <cspan color={subtitleColor} fontSize={subtitleFontSize * $fontScale} text={subtitle ? '\n' + subtitle : ''} visibility={subtitle ? 'visible' : 'hidden'} />
-            </cgroup>
-        </canvaslabel>
-        <slot />
-    </gridlayout>
-</gridlayout> -->
 
 <canvasview
     class={groupRowClass(groupPosition)}
@@ -89,7 +79,7 @@
     rippleColor={item.color || colorPrimary}
     ondraw={draw}
     use:conditionalEvent={{ condition: !!(item.onLongPress || onLongPress), event: 'longPress', callback: item.onLongPress || onLongPress }}
-    {...$$restProps}>
+    {...rest}>
     <!-- <label
         fontFamily={leftIconFonFamily}
         fontSize={iconFontSize}
@@ -109,7 +99,7 @@
         text={item.text}
         textWrap={true}
         verticalTextAlignment="center"
-        {...item.titleProps || $$restProps?.titleProps}
+        {...item.titleProps || rest.titleProps}
         use:conditionalEvent={{ condition: !!(item.onLinkTap || onLinkTap), event: 'linkTap', callback: item.onLinkTap || onLinkTap }}>
         <cspan fontSize={titleFontSize * $fontScale} lineHeight={titleFontSize * $fontScale * 1.3} text={item.title || item.name} />
         <cspan color={item.subtitleColor || colorOnSurfaceVariant} fontSize={(item.subtitleFontSize || secondaryFontSize) * $fontScale} text={item.subtitle ? '\n' + item.subtitle : null} />
@@ -136,5 +126,5 @@
             verticalAlignment="middle"
             visibility={rightValue ? 'visible' : 'collapse'} />
     {/if}
-    <slot />
+    {@render children?.()}
 </canvasview>

@@ -600,8 +600,8 @@
             </stacklayout>
         </scrollview>
         <CActionBar titleProps={{ visibility: 'visible' }} onswipe={onSwipe}>
-            <span slot="subtitle" fontWeight={$accentFontWeight} text={weatherLocation && weatherLocation.name} />
-            <span slot="subtitle2" color={colorOutline} fontSize={12} fontWeight="normal" text={dateScrolledOut && item?.time ? '\n' + formatDate(item.time, 'dddd LL', timezone) : ''} />
+            {#snippet subtitle()}<span fontWeight={$accentFontWeight} text={weatherLocation && weatherLocation.name} />{/snippet}
+            {#snippet subtitle2()}<span color={colorOutline} fontSize={12} fontWeight="normal" text={dateScrolledOut && item?.time ? '\n' + formatDate(item.time, 'dddd LL', timezone) : ''} />{/snippet}
             {#if modern}
                 <!-- previous / next day, like swiping the header -->
                 <mdbutton class="actionBarButton" isEnabled={itemIndex > minIndex} text="mdi-chevron-left" variant="text" ontap={() => onSwipe({ direction: 1 })} />

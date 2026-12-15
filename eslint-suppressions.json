@@ -30,9 +30,6 @@
     },
     "svelte-native/no-reactive-statement": {
       "count": 1
-    },
-    "svelte-native/no-slot": {
-      "count": 1
     }
   },
   "app/components/DailyPage.svelte": {
@@ -47,9 +44,6 @@
     },
     "svelte-native/no-reactive-statement": {
       "count": 11
-    },
-    "svelte-native/no-slot": {
-      "count": 2
     },
     "svelte-native/no-svelte-component": {
       "count": 1
@@ -78,9 +72,6 @@
     },
     "svelte-native/no-reactive-statement": {
       "count": 3
-    },
-    "svelte-native/no-slot": {
-      "count": 2
     },
     "svelte/require-each-key": {
       "count": 1
@@ -245,9 +236,6 @@
     },
     "svelte-native/no-reactive-statement": {
       "count": 3
-    },
-    "svelte-native/no-slot": {
-      "count": 1
     }
   },
   "app/components/WindyItem.svelte": {
@@ -318,72 +306,14 @@
       "count": 7
     }
   },
-  "app/components/common/CActionBar.svelte": {
-    "svelte-native/no-export-let": {
-      "count": 7
-    },
-    "svelte-native/no-props-globals": {
-      "count": 2
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 3
-    },
-    "svelte-native/no-slot": {
-      "count": 6
-    }
-  },
   "app/components/common/IconButton.svelte": {
     "id-length": {
-      "count": 1
-    },
-    "svelte-native/no-export-let": {
-      "count": 19
-    },
-    "svelte-native/no-module-context": {
-      "count": 1
-    },
-    "svelte-native/no-props-globals": {
-      "count": 1
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 5
-    }
-  },
-  "app/components/common/ListItem.svelte": {
-    "svelte-native/no-export-let": {
-      "count": 14
-    },
-    "svelte-native/no-module-context": {
-      "count": 1
-    },
-    "svelte-native/no-props-globals": {
-      "count": 1
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 4
-    },
-    "svelte-native/no-slot": {
       "count": 1
     }
   },
   "app/components/common/ListItemAutoSize.svelte": {
     "id-length": {
       "count": 2
-    },
-    "svelte-native/no-export-let": {
-      "count": 11
-    },
-    "svelte-native/no-module-context": {
-      "count": 1
-    },
-    "svelte-native/no-props-globals": {
-      "count": 2
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 7
-    },
-    "svelte-native/no-slot": {
-      "count": 1
     }
   },
   "app/components/common/ModernCardTitle.svelte": {
@@ -517,9 +447,6 @@
     },
     "svelte-native/no-reactive-statement": {
       "count": 4
-    },
-    "svelte-native/no-slot": {
-      "count": 2
     },
     "svelte/require-each-key": {
       "count": 1
@@ -689,9 +616,6 @@
       "count": 1
     },
     "svelte-native/no-reactive-statement": {
-      "count": 2
-    },
-    "svelte-native/no-slot": {
       "count": 2
     },
     "svelte/require-each-key": {

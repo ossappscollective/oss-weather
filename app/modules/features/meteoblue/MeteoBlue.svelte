@@ -282,8 +282,8 @@
 <page bind:this={page} actionBarHidden={true} onnavigatedTo={onNavigatedTo}>
     <gridlayout rows="auto,auto,*" android:paddingBottom={$windowInset.bottom}>
         <CActionBar titleProps={{ visibility: 'visible' }}>
-            <span slot="subtitle" fontWeight={$accentFontWeight} text="meteoblue" />
-            <span slot="subtitle2" color={colorOnSurfaceVariant} fontSize={12} fontWeight="normal" text={'\n' + weatherLocation.name} />
+            {#snippet subtitle()}<span fontWeight={$accentFontWeight} text="meteoblue" />{/snippet}
+            {#snippet subtitle2()}<span color={colorOnSurfaceVariant} fontSize={12} fontWeight="normal" text={'\n' + weatherLocation.name} />{/snippet}
             <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
             <mdbutton class="actionBarButton" text="mdi-refresh" variant="text" verticalAlignment="middle" ontap={refresh} />
             <mdbutton class="actionBarButton" text="mdi-web" variant="text" verticalAlignment="middle" ontap={openInBrowser} />

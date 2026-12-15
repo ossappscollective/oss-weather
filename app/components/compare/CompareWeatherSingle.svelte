@@ -489,8 +489,8 @@
             {/if}
             {#if modern}
                 <CActionBar showMenuIcon titleProps={{ visibility: 'visible' }}>
-                    <span slot="subtitle" fontWeight={$accentFontWeight} text={lc('compare_models')} />
-                    <span slot="subtitle2" color={colorOnSurfaceVariant} fontSize={12 * $fontScale} fontWeight="normal" text={'\n' + (weatherLocation?.name ?? '')} />
+                    {#snippet subtitle()}<span fontWeight={$accentFontWeight} text={lc('compare_models')} />{/snippet}
+                    {#snippet subtitle2()}<span color={colorOnSurfaceVariant} fontSize={12 * $fontScale} fontWeight="normal" text={'\n' + (weatherLocation?.name ?? '')} />{/snippet}
                     <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
                     <mdbutton class="actionBarButton" text="mdi-refresh" variant="text" verticalAlignment="middle" ontap={refreshData} />
                 </CActionBar>
