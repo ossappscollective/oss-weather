@@ -250,11 +250,11 @@
 <combinedchart
     bind:this={chartView}
     {...$$restProps}
-    on:draw={onChartDraw}
-    on:postDraw={onChartDrawn}
-    on:highlight={handleHighlight}
-    on:tap={onTap}
-    on:pan={clearHighlight}
-    on:zoom={clearHighlight}
-    on:layoutChanged={(event) => onLayoutChanged?.(event.object)}
-    on:firstOffsetsCalculated={(event) => handleFirstOffsetsCalculated(event.object)} />
+    ondraw={onChartDraw}
+    onpostDraw={onChartDrawn}
+    onhighlight={handleHighlight}
+    ontap={onTap}
+    onpan={clearHighlight}
+    onzoom={clearHighlight}
+    onlayoutChanged={(event) => onLayoutChanged?.(event.object)}
+    onfirstOffsetsCalculated={(event) => handleFirstOffsetsCalculated(event.object)} />

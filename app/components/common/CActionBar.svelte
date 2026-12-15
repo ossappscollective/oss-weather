@@ -47,7 +47,7 @@
     $: menuIconVisibility = menuIconVisible ? 'visible' : 'collapse';
 </script>
 
-<gridlayout class="actionBar" android:marginTop={$windowInset.top} columns="auto,*,auto" rows={`${height || $actionBarHeight},auto`} on:swipe on:tap={() => {}} {...$$restProps}>
+<gridlayout class="actionBar" android:marginTop={$windowInset.top} columns="auto,*,auto" rows={`${height || $actionBarHeight},auto`} ontap={() => {}} {...$$restProps}>
     <label
         id="actionBarTitle"
         class="actionBarTitle"
@@ -66,7 +66,7 @@
     </label>
     <slot name="center" />
     <stacklayout orientation="horizontal">
-        <mdbutton class="actionBarButton" text={menuIcon} variant="text" visibility={menuIconVisibility} on:tap={onMenuIconBtn} />
+        <mdbutton class="actionBarButton" text={menuIcon} variant="text" visibility={menuIconVisibility} ontap={onMenuIconBtn} />
         <slot name="left" />
     </stacklayout>
     <stacklayout col={2} orientation="horizontal">

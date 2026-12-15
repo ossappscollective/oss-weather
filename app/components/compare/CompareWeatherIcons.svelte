@@ -212,14 +212,14 @@
         <label class="sectionHeader" paddingTop={10} text={`${item.id} (${lc(item.forecast)})`} />
     {/if}
     <scrollview bind:this={headerScrollView} height={30} isUserInteractionEnabled={false} orientation="horizontal" row={1} scrollBarIndicatorVisible={false}>
-        <canvasview height="100%" horizontalAlignment="left" {width} on:draw={onDrawHeader} />
+        <canvasview height="100%" horizontalAlignment="left" {width} ondraw={onDrawHeader} />
     </scrollview>
     <CollectionViewList items={[item]} row={2} rowHeight={height}>
         {#snippet children({ item })}
             <gridlayout>
                 <CollectionViewList colWidth={width} items={[item]} orientation="horizontal" onscroll={onScroll}>
                     {#snippet children({ item })}
-                        <canvasview bind:this={canvasView} {height} {width} on:draw={onDraw} />
+                        <canvasview bind:this={canvasView} {height} {width} ondraw={onDraw} />
                     {/snippet}
                 </CollectionViewList>
             </gridlayout>

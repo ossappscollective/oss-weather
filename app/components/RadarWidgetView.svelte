@@ -4,7 +4,6 @@
     import { Paint, Style } from '@nativescript-community/ui-canvas';
     import { Application, ApplicationSettings, Color, type GridLayout, type Image, Screen } from '@nativescript/core';
     import { onDestroy, onMount } from 'svelte';
-    import { createEventDispatcher } from '@shared/utils/svelte/ui';
     import {
         RADAR_WIDGET_AUTOLOOP,
         RADAR_WIDGET_BACKGROUND,
@@ -67,8 +66,8 @@
     export let ratio: number;
     export let margin: number;
     export let width: number;
+    export let onopen: () => void = null;
 
-    const dispatch = createEventDispatcher();
     const gridPaint = new Paint();
     gridPaint.setStyle(Style.STROKE);
     const dotPaint = new Paint();
@@ -293,10 +292,10 @@
     {height}
     marginLeft={margin}
     marginRight={margin}
-    on:layoutChanged={checkVisibility}
-    on:loaded={checkVisibility}
-    on:tap={() => dispatch('open')}
-    on:unloaded={() => (onScreen = false)}>
+    onlayoutChanged={checkVisibility}
+    onloaded={checkVisibility}
+    ontap={onopen}
+    onunloaded={() => (onScreen = false)}>
     <absolutelayout height={side} horizontalAlignment="center" isUserInteractionEnabled={false} verticalAlignment="center" width={side}>
         {#each tiles as tile (tile.url)}
             <image headers={TILE_HEADERS} height={tile.size * side} left={tile.left * side} src={tile.url} stretch="fill" top={tile.top * side} width={tile.size * side} />
@@ -308,7 +307,7 @@
             {/each}
         </absolutelayout>
     </absolutelayout>
-    <canvasview bind:this={canvasView} isUserInteractionEnabled={false} on:draw={drawGrid} />
+    <canvasview bind:this={canvasView} isUserInteractionEnabled={false} ondraw={drawGrid} />
     {#if chip}
         <label
             backgroundColor="#1a1c28cc"

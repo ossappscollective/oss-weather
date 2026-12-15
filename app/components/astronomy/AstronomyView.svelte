@@ -613,7 +613,7 @@
         text="mdi-chevron-left"
         variant="text"
         visibility={selectableDate ? 'visible' : 'hidden'}
-        on:tap={() => updateStartTime(startTime.subtract(1, 'd'))} />
+        ontap={() => updateStartTime(startTime.subtract(1, 'd'))} />
     <label
         colSpan={2}
         fontSize={17}
@@ -623,7 +623,7 @@
         textAlignment="center"
         verticalTextAlignment="center"
         visibility={selectableDate ? 'visible' : 'hidden'}
-        on:tap={selectDate} />
+        ontap={selectDate} />
     <mdbutton
         class="icon-btn"
         col={1}
@@ -631,7 +631,7 @@
         text="mdi-chevron-right"
         variant="text"
         visibility={selectableDate ? 'visible' : 'hidden'}
-        on:tap={() => updateStartTime(startTime.add(1, 'd'))} />
+        ontap={() => updateStartTime(startTime.add(1, 'd'))} />
     <BaseChart colSpan={3} {highlightCard} highlightPerDrag={true} onDrawn={drawNightOverlay} {onHighlight} row={1} styleAxes={false} timeGrid={false} {timezone} bind:chartView />
     {#if sunTimes && modern}
         <!-- sunrise, daylight (and what is left today), sunset and moon on one line, then the moon phase -->
@@ -669,7 +669,7 @@
             </gridlayout>
         </stacklayout>
     {:else if sunTimes}
-        <canvaslabel bind:this={bottomLabel} colSpan={3} padding="0 10 0 10" row={2} on:draw={drawMoonPosition}>
+        <canvaslabel bind:this={bottomLabel} colSpan={3} padding="0 10 0 10" row={2} ondraw={drawMoonPosition}>
             <cgroup color="#ffa500" fontSize={18 * $fontScale} verticalAlignment="middle">
                 <cspan fontFamily={$fonts.mdi} text="mdi-weather-sunset-up" />
                 <cspan fontWeight={$accentFontWeight} text={' ' + formatTime(sunriseEnd, undefined, timezone)} />
@@ -684,7 +684,7 @@
             </cgroup>
         </canvaslabel>
     {/if}
-    <canvasview colSpan={2} padding={10} row={3} visibility={modern ? 'collapse' : 'visible'} on:draw={onSubCanvasDraw}>
+    <canvasview colSpan={2} padding={10} row={3} visibility={modern ? 'collapse' : 'visible'} ondraw={onSubCanvasDraw}>
         <!-- <CompassView row={3} {location} updateWithSensor={false} date={startTime} /> -->
         <!-- <canvaslabel row={3} col={1} fontSize={13} padding={10} height={200}>
         <cgroup paddingTop={10}>

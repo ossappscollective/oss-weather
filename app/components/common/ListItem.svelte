@@ -34,10 +34,9 @@
     {columns}
     padding="0 16 0 16"
     rippleColor={colorPrimary}
-    on:tap
     use:conditionalEvent={{ condition: !!(item.onLongPress || onLongPress), event: 'longPress', callback: item.onLongPress || onLongPress }}
     {...$$restProps}>
-    <canvaslabel col={mainCol} color={item.color || color || colorOnSurface} {fontFamily} on:draw={onDraw}>
+    <canvaslabel col={mainCol} color={item.color || color || colorOnSurface} {fontFamily} ondraw={onDraw}>
         <cgroup paddingBottom={item.subtitle ? 10 : 0} verticalAlignment="middle">
             <cspan
                 color={item.iconColor}

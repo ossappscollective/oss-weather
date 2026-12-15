@@ -1230,8 +1230,8 @@
             failOffsetYEnd: 40
         }}
         leftSwipeDistance={50}
-        on:close={onDrawerClose}
-        on:start={onDrawerStart}>
+        onclose={onDrawerClose}
+        onstart={onDrawerStart}>
         <gridlayout rows="auto,*" prop:mainContent>
             {#if !networkConnected && !weatherData}
                 <label horizontalAlignment="center" row={1} text={l('no_network').toUpperCase()} verticalAlignment="middle" />
@@ -1241,7 +1241,7 @@
                         <label class="modernEmptyIcon" horizontalAlignment="center" text="mdi-clock-outline" verticalTextAlignment="center" />
                         <label class="modernEmptyTitle" text={lc('weather_outdated')} />
                         <label class="modernEmptyText" text={$sl('weather_outdated_desc', formatDate(weatherData.time, 'ddd LT', weatherLocation.timezone))} textWrap={true} />
-                        <mdbutton class="modernButton" isEnabled={!loading} margin="4 0" on:tap={manualRefreshWeather}>
+                        <mdbutton class="modernButton" isEnabled={!loading} margin="4 0" ontap={manualRefreshWeather}>
                             <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-refresh" />
                             <cspan fontWeight={$accentFontWeight} text={'  ' + $slc('refresh')} />
                         </mdbutton>
@@ -1252,15 +1252,15 @@
                             text={$sl('weather_outdated_desc', formatDate(weatherData.time, 'ddd LT', weatherLocation.timezone))}
                             textAlignment="center"
                             textWrap={true} />
-                        <mdbutton isEnabled={!loading} margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" on:tap={manualRefreshWeather}>
+                        <mdbutton isEnabled={!loading} margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" ontap={manualRefreshWeather}>
                             <cspan fontFamily={$fonts.mdi} fontSize={20 * $fontScale} text="mdi-refresh" verticalAlignment="middle" />
                             <cspan ios:fontSize={16 * $fontScale} text={' ' + $sl('refresh').toUpperCase()} verticalAlignment="middle" />
                         </mdbutton>
                     {/if}
                 </stackLayout>
             {:else if weatherLocation}
-                <pullrefresh bind:this={pullRefresh} row={1} on:refresh={onPullToRefresh}>
-                    <WeatherComponent {items} {weatherLocation} on:radar={() => goToWeatherMap()} on:tap={onTap} />
+                <pullrefresh bind:this={pullRefresh} row={1} onrefresh={onPullToRefresh}>
+                    <WeatherComponent {items} {weatherLocation} onradar={() => goToWeatherMap()} ontap={onTap} />
                 </pullrefresh>
                 <label
                     backgroundColor={new Color(colorBackground).setAlpha(100).hex}
@@ -1277,16 +1277,16 @@
                     <label class="modernEmptyTitle" text={lc('choose_location')} />
                     <label class="modernEmptyText" text={$sl('no_location_desc')} textWrap={true} />
                     {#if gpsAvailable}
-                        <mdbutton class="modernButton" margin="4 0" on:tap={getLocationAndWeather}>
+                        <mdbutton class="modernButton" margin="4 0" ontap={getLocationAndWeather}>
                             <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-crosshairs-gps" />
                             <cspan fontWeight={$accentFontWeight} text={'  ' + $slc('my_location')} />
                         </mdbutton>
                     {/if}
-                    <mdbutton class="modernButtonOutline" margin="4 0" variant="outline" on:tap={() => searchCity()}>
+                    <mdbutton class="modernButtonOutline" margin="4 0" variant="outline" ontap={() => searchCity()}>
                         <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-magnify" />
                         <cspan fontWeight={$accentFontWeight} text={'  ' + $slc('search_location')} />
                     </mdbutton>
-                    <mdbutton class="modernButtonText" margin="4 0" variant="text" on:tap={selectLocationOnMap}>
+                    <mdbutton class="modernButtonText" margin="4 0" variant="text" ontap={selectLocationOnMap}>
                         <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-map-plus" />
                         <cspan fontWeight={$accentFontWeight} text={'  ' + $slc('select_location_map')} />
                     </mdbutton>
@@ -1295,22 +1295,22 @@
                 <stackLayout id="hodler" horizontalAlignment="center" paddingLeft={20} paddingRight={20} row={1} verticalAlignment="middle">
                     <label id="test" ios:iosAccessibilityAdjustsFontSize={false} fontSize={16 * $fontScale} marginBottom={20} text={$sl('no_location_desc')} textAlignment="center" textWrap={true} />
                     {#if gpsAvailable}
-                        <mdbutton id="location" margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" on:tap={getLocationAndWeather}>
+                        <mdbutton id="location" margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" ontap={getLocationAndWeather}>
                             <cspan fontFamily={$fonts.mdi} fontSize={20 * $fontScale} text="mdi-crosshairs-gps" verticalAlignment="middle" />
                             <cspan ios:fontSize={16 * $fontScale} text={' ' + $sl('my_location').toUpperCase()} verticalAlignment="middle" />
                         </mdbutton>
                     {/if}
-                    <mdbutton id="search" margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" on:tap={() => searchCity()}>
+                    <mdbutton id="search" margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" ontap={() => searchCity()}>
                         <cspan fontFamily={$fonts.mdi} fontSize={20 * $fontScale} text="mdi-magnify" verticalAlignment="middle" />
                         <cspan ios:fontSize={16 * $fontScale} text={' ' + $sl('search_location').toUpperCase()} verticalAlignment="middle" />
                     </mdbutton>
-                    <mdbutton id="search_map" margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" on:tap={selectLocationOnMap}>
+                    <mdbutton id="search_map" margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" ontap={selectLocationOnMap}>
                         <cspan fontFamily={$fonts.mdi} fontSize={20 * $fontScale} text="mdi-map-plus" verticalAlignment="middle" />
                         <cspan ios:fontSize={16 * $fontScale} text={' ' + $sl('select_location_map').toUpperCase()} verticalAlignment="middle" />
                     </mdbutton>
                 </stackLayout>
             {/if}
-            <CActionBar onMenuIcon={toggleDrawer} showMenuIcon title={getLocationName(weatherLocation)} on:swipe={onSwipe}>
+            <CActionBar onMenuIcon={toggleDrawer} showMenuIcon title={getLocationName(weatherLocation)} onswipe={onSwipe}>
                 <mdbutton
                     slot="left"
                     class="actionBarButton"
@@ -1321,7 +1321,7 @@
                     variant="text"
                     verticalAlignment="middle"
                     visibility={weatherLocation ? 'visible' : 'collapse'}
-                    on:tap={() => toggleFavorite(weatherLocation, true)} />
+                    ontap={() => toggleFavorite(weatherLocation, true)} />
                 <mdbutton
                     class="actionBarButton"
                     color="#EFB644"
@@ -1330,10 +1330,10 @@
                     variant="text"
                     verticalAlignment="middle"
                     visibility={!loading && weatherData?.alerts?.length > 0 ? 'visible' : 'collapse'}
-                    on:tap={() => showAlerts()} />
-                <mdbutton class="actionBarButton" text="mdi-magnify" variant="text" verticalAlignment="middle" on:tap={() => searchCity()} />
+                    ontap={() => showAlerts()} />
+                <mdbutton class="actionBarButton" text="mdi-magnify" variant="text" verticalAlignment="middle" ontap={() => searchCity()} />
 
-                <mdbutton id="menu_button" class="actionBarButton" text="mdi-dots-vertical" variant="text" verticalAlignment="middle" on:tap={showOptions} />
+                <mdbutton id="menu_button" class="actionBarButton" text="mdi-dots-vertical" variant="text" verticalAlignment="middle" ontap={showOptions} />
             </CActionBar>
             <progress backgroundColor="transparent" busy={loading} indeterminate={true} row={1} verticalAlignment="top" />
         </gridlayout>
@@ -1341,7 +1341,7 @@
             {#if modern}
                 <gridlayout columns="*,auto" padding="10 6 4 22">
                     <label class="actionBarTitle" text={$slc('favorites')} verticalTextAlignment="center" />
-                    <mdbutton class="actionBarButton" col={1} text="mdi-magnify" variant="text" on:tap={() => searchCity()} />
+                    <mdbutton class="actionBarButton" col={1} text="mdi-magnify" variant="text" ontap={() => searchCity()} />
                 </gridlayout>
             {:else}
                 <label class="actionBarTitle" margin="20 20 20 20" text={$slc('favorites')} />
@@ -1361,7 +1361,7 @@
                     {#snippet children({ item })}
                         {#if modern}
                             <!-- one card, selected row highlighted, local time and time difference on the right -->
-                            <gridlayout class={favoriteRowClass(item, weatherLocation)} columns="auto,*,auto,auto" padding="10 2 10 12" rippleColor={colorOnSurface} on:tap={() => saveLocation(item)}>
+                            <gridlayout class={favoriteRowClass(item, weatherLocation)} columns="auto,*,auto,auto" padding="10 2 10 12" rippleColor={colorOnSurface} ontap={() => saveLocation(item)}>
                                 <label
                                     class="modernTile modernTileRound"
                                     color={isCurrentLocation(item, weatherLocation) ? '#EF9F27' : '#888780'}
@@ -1384,7 +1384,7 @@
                                             textAlignment="right" />
                                     </gridlayout>
                                 </stacklayout>
-                                <IconButton col={3} gray={true} size={36} text="mdi-dots-vertical" verticalAlignment="center" on:tap={(event) => showFavMenu(item, event)} />
+                                <IconButton col={3} gray={true} size={36} text="mdi-dots-vertical" verticalAlignment="center" ontap={(event) => showFavMenu(item, event)} />
                             </gridlayout>
                         {:else}
                             <gridlayout
@@ -1395,7 +1395,7 @@
                                 columns="*,auto"
                                 padding={10}
                                 rippleColor={colorOnSurface}
-                                on:tap={() => saveLocation(item)}>
+                                ontap={() => saveLocation(item)}>
                                 <stacklayout marginRight={30}>
                                     <label
                                         color={colorOnSurface}
@@ -1418,14 +1418,14 @@
                                     textWrap={true}
                                     verticalAlignment="top"
                                     visibility={item.timezone ? 'visible' : 'hidden'} />
-                                <IconButton col={1} gray={true} horizontalAlignment="right" size={40} text="mdi-dots-vertical" verticalAlignment="bottom" on:tap={(event) => showFavMenu(item, event)} />
+                                <IconButton col={1} gray={true} horizontalAlignment="right" size={40} text="mdi-dots-vertical" verticalAlignment="bottom" ontap={(event) => showFavMenu(item, event)} />
                             </gridlayout>
                         {/if}
                     {/snippet}
                 </CollectionViewList>
             {/key}
             {#if modern}
-                <mdbutton class="modernButtonOutline" margin="8 18 12 18" android:marginBottom={12 + $windowInset.bottom} row={2} variant="outline" on:tap={() => searchCity()}>
+                <mdbutton class="modernButtonOutline" margin="8 18 12 18" android:marginBottom={12 + $windowInset.bottom} row={2} variant="outline" ontap={() => searchCity()}>
                     <!-- spans do not inherit the button css weight: the accent (emphasis) weight -->
                     <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-plus" />
                     <cspan fontWeight={$accentFontWeight} text={'  ' + lc('add_location')} />

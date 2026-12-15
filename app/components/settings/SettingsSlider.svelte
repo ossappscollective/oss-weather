@@ -76,7 +76,7 @@
         <label class="modernMenuTitle" col={1} text={title} textWrap={true} verticalAlignment="center" />
         <label class="modernSubtitle" col={1} row={1} text={subtitle} visibility={subtitle && subtitle.length > 0 ? 'visible' : 'collapse'} />
         <label class="modernMenuTitle modernStrong" col={2} marginLeft={8} text={valueFormatter(actualValue)} verticalAlignment="center" />
-        <slider colSpan={3} maxValue={max} minValue={min} row={2} android:stepSize={step} value={actualValue} on:loaded={styleModernSlider} on:valueChange={onValueChange} />
+        <slider colSpan={3} maxValue={max} minValue={min} row={2} android:stepSize={step} value={actualValue} onloaded={styleModernSlider} onvalueChange={onValueChange} />
     </gridlayout>
 {:else}
     <gridlayout {...$$restProps} columns="auto,*,auto" padding="10 10 10 10" rows="auto,auto,auto">
@@ -107,6 +107,6 @@
             trackBackgroundColor="#aaaaaa88"
             value={actualValue}
             verticalAlignment="bottom"
-            on:valueChange={onValueChange} />
+            onvalueChange={onValueChange} />
     </gridlayout>
 {/if}

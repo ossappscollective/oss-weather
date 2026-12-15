@@ -233,12 +233,12 @@
                     margin={3}
                     opacity={legend.enabled ? 1 : 0.5}
                     verticalTextAlignment="center"
-                    on:tap={() => toggleSeries(legend.weatherProp)}>
+                    ontap={() => toggleSeries(legend.weatherProp)}>
                     <cspan color={legend.color} fontFamily={$fonts[legend.icon?.fontFamily]} fontSize={16 * $fontScale} text={legend.icon?.icon} />
                     <cspan text={' ' + legend.name} />
                 </label>
             {:else}
-                <label margin={3} opacity={legend.enabled ? 1 : 0.5} padding="5 10 5 10" verticalTextAlignment="center" on:tap={() => toggleSeries(legend.weatherProp)}>
+                <label margin={3} opacity={legend.enabled ? 1 : 0.5} padding="5 10 5 10" verticalTextAlignment="center" ontap={() => toggleSeries(legend.weatherProp)}>
                     <cspan color={legend.color} fontFamily={$fonts[legend.icon?.fontFamily]} fontSize={16 * $fontScale} text={legend.icon?.icon} />
                     <cspan text={' ' + legend.name} />
                 </label>

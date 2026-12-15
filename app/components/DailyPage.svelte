@@ -438,15 +438,15 @@
 
 <page bind:this={page} actionBarHidden={true}>
     <gridlayout class="pageContent" rows="auto,*" android:paddingBottom={$windowInset.bottom}>
-        <scrollview row={1} on:scroll={(event) => (scrollY = event.scrollY)}>
+        <scrollview row={1} onscroll={(event) => (scrollY = event.scrollY)}>
             <stacklayout bind:this={stackHolder}>
                 {#if modern}
-                    <gridlayout on:swipe={onSwipe}>
+                    <gridlayout onswipe={onSwipe}>
                         <DailyView {animated} fullDate={true} {item} />
                     </gridlayout>
                 {:else}
-                    <gridlayout columns="*,auto" height={topViewHeight * $fontScale} on:swipe={onSwipe}>
-                        <canvasview bind:this={topCanvasView} colSpan={2} paddingBottom={10} paddingLeft={10} paddingRight={10} on:draw={drawOnCanvas} />
+                    <gridlayout columns="*,auto" height={topViewHeight * $fontScale} onswipe={onSwipe}>
+                        <canvasview bind:this={topCanvasView} colSpan={2} paddingBottom={10} paddingLeft={10} paddingRight={10} ondraw={drawOnCanvas} />
                         <WeatherIcon
                             {animated}
                             col={1}
@@ -468,7 +468,7 @@
                                             class={shownHourlyMode === mode ? 'modernSegment modernSegmentCompact modernSegmentSelected' : 'modernSegment modernSegmentCompact'}
                                             col={index}
                                             text={lc(mode + '_view')}
-                                            on:tap={() => selectHourlyMode(mode)} />
+                                            ontap={() => selectHourlyMode(mode)} />
                                     {/each}
                                 </gridlayout>
                             </ModernCardTitle>
@@ -555,20 +555,20 @@
                     {#if last24Data.length > 0 || next24Data.length > 0}
                         <stacklayout>
                             {#if last24Data.length > 0}
-                                <canvasview height={Math.ceil(last24Data.length * 30 + 45) * $fontScale} on:draw={drawLast24} />
+                                <canvasview height={Math.ceil(last24Data.length * 30 + 45) * $fontScale} ondraw={drawLast24} />
                             {/if}
                             {#if next24Data.length > 0}
-                                <canvasview height={Math.ceil(next24Data.length * 30 + (last24Data.length > 0 ? 45 : 15)) * $fontScale} on:draw={drawNext24} />
+                                <canvasview height={Math.ceil(next24Data.length * 30 + (last24Data.length > 0 ? 45 : 15)) * $fontScale} ondraw={drawNext24} />
                             {/if}
                         </stacklayout>
                     {/if}
 
                     {#if item.pollutants}
-                        <canvasview height={Math.ceil((Object.keys(item.pollutants).length / 2) * 40 + 55) * $fontScale} on:draw={drawPollutants} />
+                        <canvasview height={Math.ceil((Object.keys(item.pollutants).length / 2) * 40 + 55) * $fontScale} ondraw={drawPollutants} />
                     {/if}
 
                     {#if item.pollens}
-                        <canvasview height={Math.ceil((Object.keys(item.pollens).length / 2) * 40 + 55) * $fontScale} on:draw={drawPollens} />
+                        <canvasview height={Math.ceil((Object.keys(item.pollens).length / 2) * 40 + 55) * $fontScale} ondraw={drawPollens} />
                     {/if}
                 {/if}
                 {#if dayTides.length > 0}
@@ -599,13 +599,13 @@
                 </stacklayout>
             </stacklayout>
         </scrollview>
-        <CActionBar titleProps={{ visibility: 'visible' }} on:swipe={onSwipe}>
+        <CActionBar titleProps={{ visibility: 'visible' }} onswipe={onSwipe}>
             <span slot="subtitle" fontWeight={$accentFontWeight} text={weatherLocation && weatherLocation.name} />
             <span slot="subtitle2" color={colorOutline} fontSize={12} fontWeight="normal" text={dateScrolledOut && item?.time ? '\n' + formatDate(item.time, 'dddd LL', timezone) : ''} />
             {#if modern}
                 <!-- previous / next day, like swiping the header -->
-                <mdbutton class="actionBarButton" isEnabled={itemIndex > minIndex} text="mdi-chevron-left" variant="text" on:tap={() => onSwipe({ direction: 1 })} />
-                <mdbutton class="actionBarButton" isEnabled={itemIndex < itemsCount - 1} text="mdi-chevron-right" variant="text" on:tap={() => onSwipe({ direction: 2 })} />
+                <mdbutton class="actionBarButton" isEnabled={itemIndex > minIndex} text="mdi-chevron-left" variant="text" ontap={() => onSwipe({ direction: 1 })} />
+                <mdbutton class="actionBarButton" isEnabled={itemIndex < itemsCount - 1} text="mdi-chevron-right" variant="text" ontap={() => onSwipe({ direction: 2 })} />
             {/if}
         </CActionBar>
     </gridlayout>

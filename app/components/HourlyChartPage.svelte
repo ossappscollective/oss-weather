@@ -145,7 +145,7 @@
     }
 </script>
 
-<page bind:this={page} id="comparesingle" actionBarHidden={true} {screenOrientation} on:navigatedTo={onNavigatedTo}>
+<page bind:this={page} id="comparesingle" actionBarHidden={true} {screenOrientation} onnavigatedTo={onNavigatedTo}>
     <gridlayout class="pageContent" rows="auto,*" android:paddingBottom={$windowInset.bottom}>
         {#if !networkConnected && !weatherData}
             <label horizontalAlignment="center" row={1} text={l('no_network').toUpperCase()} verticalAlignment="middle" />
@@ -159,7 +159,7 @@
                                 class={zoomHours === preset.hours ? 'modernSegment modernSegmentCompact modernSegmentSelected' : 'modernSegment modernSegmentCompact'}
                                 col={index}
                                 text={preset.hours > 1000 ? lc(preset.label) : preset.label}
-                                on:tap={() => (zoomHours = preset.hours)} />
+                                ontap={() => (zoomHours = preset.hours)} />
                         {/each}
                     </gridlayout>
                 {/if}
@@ -182,7 +182,7 @@
                             margin={3}
                             opacity={legend.enabled ? 1 : 0.5}
                             padding="5 12 5 12"
-                            on:tap={(event) => toggleLegend(legend, event)}>
+                            ontap={(event) => toggleLegend(legend, event)}>
                             <cspan color={legend.color} fontFamily={$fonts[legendIcon(legend.id).fontFamily]} fontSize={16 * $fontScale} text={legendIcon(legend.id).icon} />
                             <cspan text={' ' + legend.name} />
                         </label>
@@ -200,7 +200,7 @@
                 text={'\n' + lc(forecast) + (modern && weatherData?.hourly?.length ? ' · ' + lc('days_count', Math.round(weatherData.hourly.length / 24)) : '')} />
             <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
             {#if modern}
-                <mdbutton class="actionBarButton" text="mdi-restore" variant="text" on:tap={() => chartView?.resetVisibleHours()} />
+                <mdbutton class="actionBarButton" text="mdi-restore" variant="text" ontap={() => chartView?.resetVisibleHours()} />
             {/if}
         </CActionBar>
     </gridlayout>

@@ -275,9 +275,9 @@
                     text={filter}
                     variant="outline"
                     verticalTextAlignment="center"
-                    on:loaded={onTextFieldLoaded}
-                    on:returnPress={blurTextField}
-                    on:textChange={(e) => (filter = e['value'])} />
+                    onloaded={onTextFieldLoaded}
+                    onreturnPress={blurTextField}
+                    ontextChange={(e) => (filter = e['value'])} />
 
                 <IconButton
                     col={1}
@@ -287,7 +287,7 @@
                     size={40}
                     text="mdi-close"
                     verticalAlignment="middle"
-                    on:tap={() => {
+                    ontap={() => {
                         blurTextField();
                         filter = null;
                     }} />
@@ -319,14 +319,14 @@
                     {titleProps}
                     {...templateProps}
                     onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:tap={(event) => onTap(item, event)}>
+                    ontap={(event) => onTap(item, event)}>
                     <checkbox
                         id="checkbox"
                         boxType={item.boxType}
                         checked={item.value}
                         col={item.boxType === 'circle' ? 0 : 2}
                         verticalAlignment="center"
-                        on:checkedChange={(e) => onCheckedChanged(item, e)} />
+                        oncheckedChange={(e) => onCheckedChanged(item, e)} />
                 </svelte:component>
             {/snippet}
             {#snippet template_switch({ item })}
@@ -345,8 +345,8 @@
                     {titleProps}
                     {...templateProps}
                     onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:tap={(event) => onTap(item, event)}>
-                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckedChanged(item, e)} />
+                    ontap={(event) => onTap(item, event)}>
+                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} onloaded={styleModernSwitch} oncheckedChange={(e) => onCheckedChanged(item, e)} />
                 </svelte:component>
             {/snippet}
             {#snippet template_righticon({ item })}
@@ -364,8 +364,8 @@
                     {titleProps}
                     {...templateProps}
                     onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:tap={(event) => onTap(item, event)}>
-                    <mdbutton class="icon-btn" col={1} text={item.rightIcon} variant="text" on:tap={(event) => onRightTap(item, event)} />
+                    ontap={(event) => onTap(item, event)}>
+                    <mdbutton class="icon-btn" col={1} text={item.rightIcon} variant="text" ontap={(event) => onRightTap(item, event)} />
                 </svelte:component>
             {/snippet}
             {#snippet template_lefticon({ item })}
@@ -383,7 +383,7 @@
                     {titleProps}
                     {...templateProps}
                     onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:tap={(event) => onTap(item, event)}>
+                    ontap={(event) => onTap(item, event)}>
                     <label
                         col={0}
                         color={item.color || colorOnSurface}
@@ -412,7 +412,7 @@
                     {titleProps}
                     {...templateProps}
                     onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:tap={(event) => onTap(item, event)}>
+                    ontap={(event) => onTap(item, event)}>
                     <image borderRadius={4} col={0} marginBottom={5} marginRight={10} marginTop={5} src={item.image} />
                 </svelte:component>
             {/snippet}
@@ -433,14 +433,14 @@
                     {titleProps}
                     {...templateProps}
                     onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:tap={(event) => onTap(item, event)}>
+                    ontap={(event) => onTap(item, event)}>
                     <checkbox
                         id="checkbox"
                         boxType={item.boxType}
                         checked={item.value}
                         col={item.boxType === 'circle' ? 0 : 2}
                         verticalAlignment="center"
-                        on:checkedChange={(e) => onCheckedChanged(item, e)} />
+                        oncheckedChange={(e) => onCheckedChanged(item, e)} />
                     <image borderRadius={4} col={2} marginBottom={5} marginRight={10 + (item.imageMargin ?? 0)} marginTop={5} src={item.image} stretch="aspectFit" width={item.imageWidth ?? 50} />
                 </svelte:component>
             {/snippet}
@@ -449,7 +449,7 @@
                     class={modernMenuRowClass(item)}
                     columns="auto,*,auto"
                     rippleColor={colorPrimary}
-                    on:tap={(event) => onTap(item, event)}
+                    ontap={(event) => onTap(item, event)}
                     use:conditionalEvent={{ condition: !!(item.onLongPress || onLongPress), event: 'longPress', callback: item.onLongPress || ((event) => onLongPress?.(item, event)) }}>
                     <!-- text icons ("mb") have an iconFontSize: drawn smaller -->
                     <label
@@ -474,7 +474,7 @@
             {/snippet}
             {#snippet template_modernChoice({ item })}
                 <!-- popover menus have a fixed row height: no dialog padding -->
-                <gridlayout class={modernMenuRowClass(item) + (isMenu ? '' : ' modernChoiceRow')} columns="auto,*,auto" rippleColor={colorPrimary} on:tap={(event) => onCheckBox?.(item, true, event)}>
+                <gridlayout class={modernMenuRowClass(item) + (isMenu ? '' : ' modernChoiceRow')} columns="auto,*,auto" rippleColor={colorPrimary} ontap={(event) => onCheckBox?.(item, true, event)}>
                     <label
                         class={item.value ? 'modernMenuIcon modernChoiceIconSelected' : 'modernMenuIcon modernChoiceIcon'}
                         color={item.value ? colorPrimary : colorOnSurfaceVariant}
@@ -494,20 +494,20 @@
                 </gridlayout>
             {/snippet}
             {#snippet template_modernCheck({ item })}
-                <gridlayout class={modernMenuRowClass(item) + ' modernCheckRow'} columns="auto,*,auto" rippleColor={colorPrimary} on:tap={(event) => onTap(item, event)}>
+                <gridlayout class={modernMenuRowClass(item) + ' modernCheckRow'} columns="auto,*,auto" rippleColor={colorPrimary} ontap={(event) => onTap(item, event)}>
                     <label class="modernMenuIcon" color={item.iconColor || item.color || colorOnSurface} text={item.icon} verticalAlignment="center" visibility={item.icon ? 'visible' : 'collapse'} />
                     <stacklayout col={1} verticalAlignment="center">
                         <label class="modernMenuTitle" color={colorOnSurface} text={item.title || item.name} textWrap={true} />
                         <label class="modernSubtitle" color={colorOnSurfaceVariant} text={item.subtitle} textWrap={true} visibility={item.subtitle ? 'visible' : 'collapse'} />
                     </stacklayout>
-                    <checkbox id="checkbox" checked={item.value} col={2} marginLeft={8} verticalAlignment="center" on:checkedChange={(e) => onCheckedChanged(item, e)} />
+                    <checkbox id="checkbox" checked={item.value} col={2} marginLeft={8} verticalAlignment="center" oncheckedChange={(e) => onCheckedChanged(item, e)} />
                 </gridlayout>
             {/snippet}
             {#snippet template_modernSwitch({ item })}
-                <gridlayout class={modernMenuRowClass(item) + ' modernSwitchRow'} columns="auto,*,auto" rippleColor={colorPrimary} on:tap={(event) => onTap(item, event)}>
+                <gridlayout class={modernMenuRowClass(item) + ' modernSwitchRow'} columns="auto,*,auto" rippleColor={colorPrimary} ontap={(event) => onTap(item, event)}>
                     <label class="modernMenuIcon" color={colorOnSurface} text={item.icon} verticalAlignment="center" visibility={item.icon ? 'visible' : 'collapse'} />
                     <label class="modernMenuTitle" col={1} color={colorOnSurface} text={item.title || item.name} textWrap={true} verticalAlignment="center" />
-                    <switch id="checkbox" checked={item.value} col={2} marginLeft={8} on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckedChanged(item, e)} />
+                    <switch id="checkbox" checked={item.value} col={2} marginLeft={8} onloaded={styleModernSwitch} oncheckedChange={(e) => onCheckedChanged(item, e)} />
                 </gridlayout>
             {/snippet}
             {#snippet template_slider({ item })}
@@ -527,8 +527,8 @@
                     {titleProps}
                     {...templateProps}
                     onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:rightTap={(event) => onRightTap(item, event)}
-                    on:tap={(event) => onTap(item, event)}>
+                    onrightTap={(event) => onRightTap(item, event)}
+                    ontap={(event) => onTap(item, event)}>
                 </svelte:component>
             {/snippet}
         </CollectionViewList>

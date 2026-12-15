@@ -405,7 +405,7 @@
     });
 </script>
 
-<page bind:this={page} id="comparesingle" actionBarHidden={true} {screenOrientation} on:navigatedTo={onNavigatedTo}>
+<page bind:this={page} id="comparesingle" actionBarHidden={true} {screenOrientation} onnavigatedTo={onNavigatedTo}>
     <drawer
         bind:this={drawer}
         class="pageContent"
@@ -417,13 +417,13 @@
         leftClosedDrawerAllowDraging={false}
         rightClosedDrawerAllowDraging={false}
         android:paddingBottom={$windowInset.bottom}
-        on:close={onDrawerClose}
-        on:start={onDrawerStart}>
+        onclose={onDrawerClose}
+        onstart={onDrawerStart}>
         <gridlayout rows={modern ? 'auto,auto,*' : 'auto,*'} prop:mainContent>
             {#if modern}
                 <!-- data menu, hourly / daily, the models with their colors (chart legend), then the models dialog -->
                 <wraplayout padding="2 11 6 11" row={1}>
-                    <label class="modernChip modernChipSelected" margin={3} verticalAlignment="center" on:tap={selectData}>
+                    <label class="modernChip modernChipSelected" margin={3} verticalAlignment="center" ontap={selectData}>
                         <cspan color={modernDataColor(dataToCompare.id)} fontFamily={$fonts[dataIcon.fontFamily]} fontSize={16 * $fontScale} fontWeight="normal" text={dataIcon.icon} />
                         <cspan text={' ' + getWeatherDataTitle(dataToCompare.id) + ' '} />
                         <cspan fontFamily={$fonts.mdi} fontSize={16 * $fontScale} fontWeight="normal" text="mdi-chevron-down" />
@@ -434,10 +434,10 @@
                                 class={dataToCompare.forecast === forecast ? 'modernSegment modernSegmentCompact modernSegmentSelected' : 'modernSegment modernSegmentCompact'}
                                 col={index}
                                 text={lc(forecast)}
-                                on:tap={() => setForecast(forecast)} />
+                                ontap={() => setForecast(forecast)} />
                         {/each}
                     </gridlayout>
-                    <label class="modernChip modernChipSelected" margin={3} verticalAlignment="center" on:tap={selectModels}>
+                    <label class="modernChip modernChipSelected" margin={3} verticalAlignment="center" ontap={selectModels}>
                         <cspan fontFamily={$fonts.mdi} fontSize={16 * $fontScale} fontWeight="normal" text="mdi-layers-triple" />
                         <cspan text={' ' + modelCount + ' ' + lc('models') + ' '} />
                         <cspan fontFamily={$fonts.mdi} fontSize={16 * $fontScale} fontWeight="normal" text="mdi-chevron-down" />
@@ -485,20 +485,20 @@
                 <CompareLineChart item={currentItem} row={1} {screenOrientation} visibility={currentItem?.chartType === 'weathericons' ? 'hidden' : 'visible'} {weatherLocation} />
                 <CompareWeatherIcons item={currentItem} row={1} {screenOrientation} visibility={currentItem?.chartType === 'weathericons' ? 'visible' : 'hidden'} {weatherLocation} />
             {:else}
-                <mdbutton horizontalAlignment="center" row={modern ? 2 : 1} text={lc('select_data')} variant="text" verticalAlignment="middle" on:tap={modern ? selectData : toggleRightDrawer} />
+                <mdbutton horizontalAlignment="center" row={modern ? 2 : 1} text={lc('select_data')} variant="text" verticalAlignment="middle" ontap={modern ? selectData : toggleRightDrawer} />
             {/if}
             {#if modern}
                 <CActionBar showMenuIcon titleProps={{ visibility: 'visible' }}>
                     <span slot="subtitle" fontWeight={$accentFontWeight} text={lc('compare_models')} />
                     <span slot="subtitle2" color={colorOnSurfaceVariant} fontSize={12 * $fontScale} fontWeight="normal" text={'\n' + (weatherLocation?.name ?? '')} />
                     <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
-                    <mdbutton class="actionBarButton" text="mdi-refresh" variant="text" verticalAlignment="middle" on:tap={refreshData} />
+                    <mdbutton class="actionBarButton" text="mdi-refresh" variant="text" verticalAlignment="middle" ontap={refreshData} />
                 </CActionBar>
             {:else}
                 <CActionBar showMenuIcon title={weatherLocation && weatherLocation.name}>
                     <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
-                    <mdbutton class="actionBarButton" text="mdi-layers-triple" variant="text" verticalAlignment="middle" on:tap={toggleLeftDrawer} />
-                    <mdbutton class="actionBarButton" text="mdi-sun-thermometer-outline" variant="text" verticalAlignment="middle" on:tap={toggleRightDrawer} />
+                    <mdbutton class="actionBarButton" text="mdi-layers-triple" variant="text" verticalAlignment="middle" ontap={toggleLeftDrawer} />
+                    <mdbutton class="actionBarButton" text="mdi-sun-thermometer-outline" variant="text" verticalAlignment="middle" ontap={toggleRightDrawer} />
                 </CActionBar>
             {/if}
         </gridlayout>
@@ -520,7 +520,7 @@
                             paddingTop: 10,
                             paddingBottom: 10
                         }}
-                        on:tap={(event) => onModelTap(item, event)}>
+                        ontap={(event) => onModelTap(item, event)}>
                         <checkbox
                             id="checkbox"
                             checked={isModelSelected(item)}
@@ -528,11 +528,11 @@
                             ios:marginRight={10}
                             fillColor={item.color}
                             verticalAlignment="center"
-                            on:checkedChange={(e) => onModelCheckBox(item, e)} />
+                            oncheckedChange={(e) => onModelCheckBox(item, e)} />
                     </ListItemAutoSize>
                 {/snippet}
             </CollectionViewList>
-            <mdbutton row={2} text={lc('refresh')} on:tap={refreshData} />
+            <mdbutton row={2} text={lc('refresh')} ontap={refreshData} />
         </gridlayout>
         <gridlayout prop:rightDrawer class="drawer" rows="auto,*,auto" width="300">
             <gridlayout columns="*,auto,auto" paddingBottom={10} paddingRight={10} android:paddingTop={$windowInset.top}>
@@ -552,8 +552,8 @@
                             paddingTop: 0,
                             paddingBottom: 0
                         }}>
-                        <checkbox checked={item.hourlySelected} col={1} ios:marginRight={10} verticalAlignment="center" on:checkedChange={(e) => onDataCheckBox('hourly', item, e)} />
-                        <checkbox checked={item.dailySelected} col={2} ios:marginRight={10} verticalAlignment="center" on:checkedChange={(e) => onDataCheckBox('daily', item, e)} />
+                        <checkbox checked={item.hourlySelected} col={1} ios:marginRight={10} verticalAlignment="center" oncheckedChange={(e) => onDataCheckBox('hourly', item, e)} />
+                        <checkbox checked={item.dailySelected} col={2} ios:marginRight={10} verticalAlignment="center" oncheckedChange={(e) => onDataCheckBox('daily', item, e)} />
                     </ListItemAutoSize>
                 {/snippet}
             </CollectionViewList>

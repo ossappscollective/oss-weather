@@ -300,13 +300,13 @@
         leftClosedDrawerAllowDraging={false}
         rightClosedDrawerAllowDraging={false}
         android:paddingBottom={$windowInset.bottom}
-        on:close={onDrawerClose}
-        on:start={onDrawerStart}>
+        onclose={onDrawerClose}
+        onstart={onDrawerStart}>
         <gridlayout rows="auto,*" prop:mainContent>
             {#if !networkConnected}
                 <label horizontalAlignment="center" row={1} text={l('no_network').toUpperCase()} verticalAlignment="middle" />
             {:else}
-                <pullrefresh bind:this={pullRefresh} row={1} on:refresh={onPullToRefresh}>
+                <pullrefresh bind:this={pullRefresh} row={1} onrefresh={onPullToRefresh}>
                     <CollectionViewList bind:element={collectionView} id="data" itemTemplateSelector={selectDataTemplate} items={data}>
                         {#snippet template_linechart({ item })}
                             <CompareLineChart height={200} {item} {weatherLocation} />
@@ -322,8 +322,8 @@
             {/if}
             <CActionBar showMenuIcon title={weatherLocation && weatherLocation.name}>
                 <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
-                <mdbutton class="actionBarButton" text="mdi-layers-triple" variant="text" verticalAlignment="middle" on:tap={toggleLeftDrawer} />
-                <mdbutton class="actionBarButton" text="mdi-sun-thermometer-outline" variant="text" verticalAlignment="middle" on:tap={toggleRightDrawer} />
+                <mdbutton class="actionBarButton" text="mdi-layers-triple" variant="text" verticalAlignment="middle" ontap={toggleLeftDrawer} />
+                <mdbutton class="actionBarButton" text="mdi-sun-thermometer-outline" variant="text" verticalAlignment="middle" ontap={toggleRightDrawer} />
             </CActionBar>
         </gridlayout>
         <gridlayout prop:leftDrawer class="drawer" rows="auto,*,auto" width="300">
@@ -342,7 +342,7 @@
                             paddingTop: 10,
                             paddingBottom: 10
                         }}
-                        on:tap={(event) => onModelTap(item, event)}>
+                        ontap={(event) => onModelTap(item, event)}>
                         <checkbox
                             id="checkbox"
                             checked={isModelSelected(item)}
@@ -351,11 +351,11 @@
                             color={item.color}
                             fillColor={item.color}
                             verticalAlignment="center"
-                            on:checkedChange={(e) => onModelCheckBox(item, e)} />
+                            oncheckedChange={(e) => onModelCheckBox(item, e)} />
                     </ListItemAutoSize>
                 {/snippet}
             </CollectionViewList>
-            <mdbutton row={2} text={lc('refresh')} on:tap={refreshData} />
+            <mdbutton row={2} text={lc('refresh')} ontap={refreshData} />
         </gridlayout>
         <gridlayout prop:rightDrawer class="drawer" rows="auto,*,auto" width="300">
             <label class="actionBarTitle" margin="20 20 20 20" text={$slc('data')} />
@@ -371,12 +371,12 @@
                             paddingTop: 0,
                             paddingBottom: 0
                         }}>
-                        <checkbox checked={isHourlyDataSelected(item)} col={1} ios:marginRight={10} verticalAlignment="center" on:checkedChange={(e) => onDataCheckBox('hourly', item, e)} />
-                        <checkbox checked={isDailyDataSelected(item)} col={2} ios:marginRight={10} verticalAlignment="center" on:checkedChange={(e) => onDataCheckBox('daily', item, e)} />
+                        <checkbox checked={isHourlyDataSelected(item)} col={1} ios:marginRight={10} verticalAlignment="center" oncheckedChange={(e) => onDataCheckBox('hourly', item, e)} />
+                        <checkbox checked={isDailyDataSelected(item)} col={2} ios:marginRight={10} verticalAlignment="center" oncheckedChange={(e) => onDataCheckBox('daily', item, e)} />
                     </ListItemAutoSize>
                 {/snippet}
             </CollectionViewList>
-            <mdbutton row={2} text={lc('refresh')} on:tap={refreshData} />
+            <mdbutton row={2} text={lc('refresh')} ontap={refreshData} />
         </gridlayout>
     </drawer>
 </page>

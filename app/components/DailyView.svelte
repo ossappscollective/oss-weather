@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script module lang="ts">
     import { textAttributedString } from '~/utils/ui/attributedString';
     import { Align, Canvas, LayoutAlignment, Paint, StaticLayout } from '@nativescript-community/ui-canvas';
     import { tempColor } from '~/utils/utils.common';
@@ -6,7 +6,6 @@
     import { formatDate } from '~/helpers/locale';
     import type { DailyData } from '~/services/providers/weather';
     import { CommonData, formatWeatherValue, weatherDataService, WeatherProps } from '~/services/weatherData';
-    import { createEventDispatcher } from '@shared/utils/svelte/ui';
     import { accentFontWeight, colors, dailyDataAlignment, dailyDateFormat, dataIntensity, designStyle, fontScale, showEmptyData, weatherDataLayout, windowSize } from '~/variables';
     import { isDarkTheme, isEInk } from '~/helpers/theme';
     import { cardBackgroundAlpha, dataTextStyle, headerTextStyle, textFontFamily } from '~/utils/design/designStyle';
@@ -57,15 +56,11 @@
 </script>
 
 <script lang="ts">
-    $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutline, colorOutlineVariant } = $colors);
-    $: chipsTheme = { onSurface: colorOnSurface, onSurfaceVariant: colorOnSurfaceVariant };
-
-    export let item: DailyData;
-    export let animated: boolean = false;
-    // daily page header: full day name and date
-    export let fullDate = false;
+    // `fullDate`: daily page header, full day name and date
+    let { item, animated = false, fullDate = false, ontap }: { item: DailyData; animated?: boolean; fullDate?: boolean; ontap?: (event) => void } = $props();
+    const { colorOnSurface, colorOnSurfaceVariant, colorOutline, colorOutlineVariant } = $derived($colors);
+    const chipsTheme = $derived({ onSurface: colorOnSurface, onSurfaceVariant: colorOnSurfaceVariant });
     let canvasView;
-    const dispatch = createEventDispatcher();
 
     if (!textPaint) {
         textPaint = new Paint();
@@ -80,37 +75,42 @@
         canvasView && canvasView.nativeView.invalidate();
     }
 
-    $: {
+    $effect(() => {
         if (item && $designStyle && $accentFontWeight) {
             redraw();
         }
-    }
-    $: $dataIntensity !== undefined && redraw();
+    });
+    $effect(() => {
+        if ($dataIntensity !== undefined) {
+            redraw();
+        }
+    });
 
-    $: header = headerTextStyle($designStyle, $fontScale, $accentFontWeight);
-    $: {
+    const header = $derived(headerTextStyle($designStyle, $fontScale, $accentFontWeight));
+    // before the first draw, like the `$:` it replaces
+    $effect.pre(() => {
         const fontFamily = textFontFamily($designStyle);
         textPaint.setFontFamily(fontFamily);
         textIconSubPaint.setFontFamily(fontFamily);
-    }
-    $: modern = $designStyle === 'modern';
+    });
+    const modern = $derived($designStyle === 'modern');
     // modern: only the grid sits in a card, chips already have their own background
-    $: cardPadding = modern && $weatherDataLayout === 'grid' ? MODERN_CARD_PADDING * $fontScale : 0;
-    $: chipsLeft = modern ? MODERN_PADDING + cardPadding : DATA_LEFT * $fontScale;
-    $: blockWidth = modern ? $windowSize.width - 2 * (MODERN_PADDING + cardPadding) : $windowSize.width - chipsLeft - ICON_WIDTH * $fontScale - 16;
-    $: chipsAlign = chipsAlignment($dailyDataAlignment);
+    const cardPadding = $derived(modern && $weatherDataLayout === 'grid' ? MODERN_CARD_PADDING * $fontScale : 0);
+    const chipsLeft = $derived(modern ? MODERN_PADDING + cardPadding : DATA_LEFT * $fontScale);
+    const blockWidth = $derived(modern ? $windowSize.width - 2 * (MODERN_PADDING + cardPadding) : $windowSize.width - chipsLeft - ICON_WIDTH * $fontScale - 16);
+    const chipsAlign = $derived(chipsAlignment($dailyDataAlignment));
 
-    $: iconsData = weatherDataService.getIconsData({ item, filter: [WeatherProps.windBeaufort], type: 'daily' });
+    const iconsData = $derived(weatherDataService.getIconsData({ item, filter: [WeatherProps.windBeaufort], type: 'daily' }));
     // chips and grid wrap, so the row height depends on them and must be known before drawing
     // with "show missing values", grid and chips keep a placeholder for data with no value
-    $: blockItems = $showEmptyData ? weatherDataService.getIconsSlots({ item, filter: [WeatherProps.windBeaufort], type: 'daily' }) : iconsData;
-    $: chips = $weatherDataLayout === 'chips' ? prepareChips(blockItems, blockWidth, $designStyle, chipsTheme, $fontScale, chipsAlign) : null;
-    $: grid = $weatherDataLayout === 'grid' ? prepareGrid(blockItems, blockWidth, DAILY_GRID_OPTIONS, $designStyle, chipsTheme, $fontScale) : null;
-    $: blockHeight = chips?.height ?? grid?.height;
-    $: modernDataHeight = blockHeight !== undefined ? blockHeight + 2 * cardPadding + 12 * $fontScale : iconsData.length ? MODERN_BLOCK_HEIGHT * $fontScale : 4 * $fontScale;
-    $: classicBlockHeight = blockHeight ?? (iconsData.length ? CLASSIC_DEFAULT_BLOCK_HEIGHT * $fontScale : undefined);
-    $: classicRow = classicBlockHeight !== undefined ? classicDataRow(classicBlockHeight, $fontScale) : undefined;
-    $: rowHeight = modern ? MODERN_HEADER_HEIGHT * $fontScale + modernDataHeight : (classicRow?.rowHeight ?? 100 * $fontScale);
+    const blockItems = $derived($showEmptyData ? weatherDataService.getIconsSlots({ item, filter: [WeatherProps.windBeaufort], type: 'daily' }) : iconsData);
+    const chips = $derived($weatherDataLayout === 'chips' ? prepareChips(blockItems, blockWidth, $designStyle, chipsTheme, $fontScale, chipsAlign) : null);
+    const grid = $derived($weatherDataLayout === 'grid' ? prepareGrid(blockItems, blockWidth, DAILY_GRID_OPTIONS, $designStyle, chipsTheme, $fontScale) : null);
+    const blockHeight = $derived(chips?.height ?? grid?.height);
+    const modernDataHeight = $derived(blockHeight !== undefined ? blockHeight + 2 * cardPadding + 12 * $fontScale : iconsData.length ? MODERN_BLOCK_HEIGHT * $fontScale : 4 * $fontScale);
+    const classicBlockHeight = $derived(blockHeight ?? (iconsData.length ? CLASSIC_DEFAULT_BLOCK_HEIGHT * $fontScale : undefined));
+    const classicRow = $derived(classicBlockHeight !== undefined ? classicDataRow(classicBlockHeight, $fontScale) : undefined);
+    const rowHeight = $derived(modern ? MODERN_HEADER_HEIGHT * $fontScale + modernDataHeight : (classicRow?.rowHeight ?? 100 * $fontScale));
 
     function ellipsize(text: string, maxWidth: number) {
         if (textPaint.measureText(text) <= maxWidth) {
@@ -436,7 +436,7 @@
     }
 </script>
 
-<canvasview bind:this={canvasView} height={rowHeight} on:draw={drawOnCanvas} on:tap={(event) => dispatch('tap', event)}>
+<canvasview bind:this={canvasView} height={rowHeight} ondraw={drawOnCanvas} {ontap}>
     {#if modern}
         <WeatherIcon
             {animated}

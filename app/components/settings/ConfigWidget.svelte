@@ -751,8 +751,8 @@
                     groupPosition={rowGroupPosition(item)}
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item) }}
                     leftIcon={item.icon}
-                    on:tap={(event) => onTap(item, event)}>
-                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} verticalAlignment="center" on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckBox(item, e)} />
+                    ontap={(event) => onTap(item, event)}>
+                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} verticalAlignment="center" onloaded={styleModernSwitch} oncheckedChange={(e) => onCheckBox(item, e)} />
                 </ListItemAutoSize>
             {/snippet}
             {#snippet template_checkbox({ item })}
@@ -761,8 +761,8 @@
                     groupPosition={rowGroupPosition(item)}
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item) }}
                     leftIcon={item.icon}
-                    on:tap={(event) => onTap(item, event)}>
-                    <checkbox id="checkbox" checked={item.value} col={1} on:checkedChange={(e) => onCheckBox(item, e)} />
+                    ontap={(event) => onTap(item, event)}>
+                    <checkbox id="checkbox" checked={item.value} col={1} oncheckedChange={(e) => onCheckBox(item, e)} />
                 </ListItemAutoSize>
             {/snippet}
             {#snippet template_rightIcon({ item })}
@@ -772,8 +772,8 @@
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item) }}
                     onLongPress={(event) => onLongPress(item, event)}
                     showBottomLine={false}
-                    on:tap={(event) => onTap(item, event)}>
-                    <IconButton col={1} text={item.rightBtnIcon} on:tap={(event) => onRightIconTap(item, event)} />
+                    ontap={(event) => onTap(item, event)}>
+                    <IconButton col={1} text={item.rightBtnIcon} ontap={(event) => onRightIconTap(item, event)} />
                 </ListItemAutoSize>
             {/snippet}
             {#snippet template_leftIcon({ item })}
@@ -784,7 +784,7 @@
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item) }}
                     mainCol={1}
                     showBottomLine={false}
-                    on:tap={(event) => onTap(item, event)}>
+                    ontap={(event) => onTap(item, event)}>
                     <label col={0} color={colorOnBackground} fontFamily={$fonts.mdi} fontSize={24} padding="0 10 0 0" text={item.icon} verticalAlignment="center" />
                 </ListItemAutoSize>
             {/snippet}
@@ -794,7 +794,7 @@
                     groupPosition={rowGroupPosition(item)}
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item), color: null }}
                     onLongPress={(event) => clearColor(item, event)}
-                    on:tap={(e) => changeColor(item, e)}>
+                    ontap={(e) => changeColor(item, e)}>
                     <!-- modern: a small swatch with a hairline border -->
                     <absolutelayout
                         backgroundColor={item.color}
@@ -814,7 +814,7 @@
                     groupPosition={rowGroupPosition(item)}
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item) }}
                     showBottomLine={false}
-                    on:tap={(event) => onTap(item, event)}>
+                    ontap={(event) => onTap(item, event)}>
                     <image col={1} height={45} src={item.image()} />
                 </ListItemAutoSize>
             {/snippet}
@@ -828,7 +828,7 @@
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item) }}
                     onLongPress={(event) => onLongPress(item, event)}
                     showBottomLine={false}
-                    on:tap={(event) => onTap(item, event)}>
+                    ontap={(event) => onTap(item, event)}>
                 </ListItemAutoSize>
             {/snippet}
         </CollectionViewList>

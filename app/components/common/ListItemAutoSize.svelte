@@ -1,6 +1,6 @@
 <script context="module" lang="ts">
     import { Canvas, CanvasView, Paint } from '@nativescript-community/ui-canvas';
-    import { conditionalEvent, createEventDispatcher } from '@shared/utils/svelte/ui';
+    import { conditionalEvent } from '@shared/utils/svelte/ui';
     import { Color } from '@nativescript/core';
     import { colors, designStyle, fontScale } from '~/variables';
     import type { IListItem } from './OptionSelect.svelte';
@@ -11,7 +11,6 @@
 </script>
 
 <script lang="ts">
-    const dispatch = createEventDispatcher();
     // technique for only specific properties to get updated on store change
     let { colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary } = $colors;
     $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary } = $colors);
@@ -88,8 +87,7 @@
     {columns}
     padding="0 16 0 16"
     rippleColor={item.color || colorPrimary}
-    on:tap={(event) => dispatch('tap', event)}
-    on:draw={draw}
+    ondraw={draw}
     use:conditionalEvent={{ condition: !!(item.onLongPress || onLongPress), event: 'longPress', callback: item.onLongPress || onLongPress }}
     {...$$restProps}>
     <!-- <label
@@ -125,8 +123,7 @@
             marginLeft={16}
             text={rightValue}
             verticalAlignment="middle"
-            visibility={rightValue ? 'visible' : 'collapse'}
-            on:tap={(event) => dispatch('tap', event)} />
+            visibility={rightValue ? 'visible' : 'collapse'} />
     {:else}
         <label
             col={mainCol + 1}
@@ -137,8 +134,7 @@
             text={rightValue}
             textAlignment="right"
             verticalAlignment="middle"
-            visibility={rightValue ? 'visible' : 'collapse'}
-            on:tap={(event) => dispatch('rightIconTap', event)} />
+            visibility={rightValue ? 'visible' : 'collapse'} />
     {/if}
     <slot />
 </canvasview>

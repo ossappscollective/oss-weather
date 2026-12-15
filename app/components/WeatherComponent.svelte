@@ -3,7 +3,6 @@
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { CollectionView } from '@nativescript-community/ui-collectionview';
     import { Application } from '@nativescript/core';
-    import { createEventDispatcher } from '@shared/utils/svelte/ui';
     import DailyView from '~/components/DailyView.svelte';
     import TopWeatherView from '~/components/TopWeatherView.svelte';
     import { computeWindyViewMinHeight } from '~/components/WindyView.svelte';
@@ -31,16 +30,21 @@
         return Math.max((availableHeight - actionBarHeight - insetBottom - insetTop - 100) * 0.6 * Math.sqrt(fontScale), MIN_TOP_VIEW_HEIGHT);
     }
 
-    export let items: any[];
-    export let weatherLocation: WeatherLocation;
-    export let fakeNow = null;
+    interface Props {
+        items: any[];
+        weatherLocation: WeatherLocation;
+        fakeNow?: any;
+        fullRefresh?: boolean;
+        ontap?: (item) => void;
+        onradar?: () => void;
+        [key: string]: any;
+    }
+    let { items, weatherLocation, fakeNow = null, fullRefresh = false, ontap, onradar, ...rest }: Props = $props();
 
-    $: ({ bottom: windowInsetBottom, top: windowInsetTop } = $windowInset);
-    const dispatch = createEventDispatcher();
-    let collectionView: NativeViewElementNode<CollectionView>;
-    let topHeight = 0;
-    $: {
-        topHeight = computeTopViewHeight({
+    const { bottom: windowInsetBottom, top: windowInsetTop } = $derived($windowInset);
+    let collectionView: NativeViewElementNode<CollectionView> = $state();
+    const topHeight = $derived.by(() => {
+        const height = computeTopViewHeight({
             windowWidth: $windowSize.width,
             windowHeight: $windowSize.height,
             actionBarHeight: $actionBarHeight,
@@ -49,11 +53,12 @@
             fontScale: $fontScale,
             resizableWindow: isMacCatalyst
         });
-        if ($hourlyViewMode === 'windy') {
-            topHeight = Math.max(topHeight, $topViewHeight + computeWindyViewMinHeight($hourlyViewData, $fontScale));
-        }
+        return $hourlyViewMode === 'windy' ? Math.max(height, $topViewHeight + computeWindyViewMinHeight($hourlyViewData, $fontScale)) : height;
+    });
+    $effect(() => {
+        topHeight;
         collectionView?.nativeView?.refresh();
-    }
+    });
 
     let isLayedout = false;
     function onCollectionViewLayoutCompleted() {
@@ -64,7 +69,6 @@
             } catch (err) {}
         }
     }
-    export let fullRefresh = false;
     function refreshVisibleItems() {
         if (fullRefresh) {
             collectionView?.nativeView?.refresh();
@@ -78,9 +82,6 @@
     onIconAnimationsChanged(refreshVisibleItems);
     onFontScaleChanged(refreshVisibleItems);
 
-    function onTap(item) {
-        dispatch('tap', item);
-    }
     function selectTemplate(item, index, items) {
         if (iconService.animated) {
             // if (iconService.usingLottie) {
@@ -95,7 +96,7 @@
 <CollectionViewList
     bind:element={collectionView}
     id="main"
-    {...$$restProps}
+    {...rest}
     itemIdGenerator={(_item, index) => index}
     itemTemplateSelector={selectTemplate}
     {items}
@@ -105,15 +106,15 @@
     onlayoutCompleted={onCollectionViewLayoutCompleted}
     onscroll={notifyChartScrolled}>
     {#snippet template_topView({ item })}
-        <TopWeatherView {fakeNow} height={topHeight} {item} {weatherLocation} on:radar={() => dispatch('radar')} on:tap={() => onTap(item)} />
+        <TopWeatherView {fakeNow} height={topHeight} {item} {weatherLocation} {onradar} ontap={() => ontap?.(item)} />
     {/snippet}
     {#snippet template_topView_animated({ item })}
-        <TopWeatherView animated={true} {fakeNow} height={topHeight} {item} {weatherLocation} on:radar={() => dispatch('radar')} on:tap={() => onTap(item)} />
+        <TopWeatherView animated={true} {fakeNow} height={topHeight} {item} {weatherLocation} {onradar} ontap={() => ontap?.(item)} />
     {/snippet}
     {#snippet template_animated({ item })}
-        <DailyView animated={true} {item} on:tap={() => onTap(item)} />
+        <DailyView animated={true} {item} ontap={() => ontap?.(item)} />
     {/snippet}
     {#snippet children({ item })}
-        <DailyView {item} on:tap={() => onTap(item)} />
+        <DailyView {item} ontap={() => ontap?.(item)} />
     {/snippet}
 </CollectionViewList>

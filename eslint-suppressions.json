@@ -11,9 +11,6 @@
     "id-length": {
       "count": 1
     },
-    "svelte-native/no-event-directive": {
-      "count": 3
-    },
     "svelte-native/no-export-let": {
       "count": 1
     },
@@ -28,9 +25,6 @@
     "id-length": {
       "count": 3
     },
-    "svelte-native/no-event-directive": {
-      "count": 2
-    },
     "svelte-native/no-export-let": {
       "count": 2
     },
@@ -44,9 +38,6 @@
   "app/components/DailyPage.svelte": {
     "id-length": {
       "count": 22
-    },
-    "svelte-native/no-event-directive": {
-      "count": 12
     },
     "svelte-native/no-export-let": {
       "count": 8
@@ -70,29 +61,11 @@
   "app/components/DailyView.svelte": {
     "id-length": {
       "count": 11
-    },
-    "svelte-native/no-create-event-dispatcher": {
-      "count": 1
-    },
-    "svelte-native/no-event-directive": {
-      "count": 2
-    },
-    "svelte-native/no-export-let": {
-      "count": 3
-    },
-    "svelte-native/no-module-context": {
-      "count": 1
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 20
     }
   },
   "app/components/HourlyChartPage.svelte": {
     "id-length": {
       "count": 2
-    },
-    "svelte-native/no-event-directive": {
-      "count": 4
     },
     "svelte-native/no-export-let": {
       "count": 4
@@ -137,9 +110,6 @@
     "id-length": {
       "count": 6
     },
-    "svelte-native/no-event-directive": {
-      "count": 2
-    },
     "svelte-native/no-export-let": {
       "count": 2
     },
@@ -153,9 +123,6 @@
   "app/components/HourlyPopover.svelte": {
     "id-length": {
       "count": 4
-    },
-    "svelte-native/no-event-directive": {
-      "count": 5
     },
     "svelte-native/no-export-let": {
       "count": 3
@@ -179,14 +146,8 @@
     }
   },
   "app/components/RadarWidgetView.svelte": {
-    "svelte-native/no-create-event-dispatcher": {
-      "count": 1
-    },
-    "svelte-native/no-event-directive": {
-      "count": 5
-    },
     "svelte-native/no-export-let": {
-      "count": 4
+      "count": 5
     },
     "svelte-native/no-module-context": {
       "count": 1
@@ -199,9 +160,6 @@
     "id-length": {
       "count": 3
     },
-    "svelte-native/no-event-directive": {
-      "count": 11
-    },
     "svelte-native/no-export-let": {
       "count": 8
     },
@@ -212,9 +170,6 @@
   "app/components/SelectPositionOnMap.svelte": {
     "id-length": {
       "count": 2
-    },
-    "svelte-native/no-event-directive": {
-      "count": 4
     },
     "svelte-native/no-export-let": {
       "count": 1
@@ -252,14 +207,8 @@
     "id-length": {
       "count": 21
     },
-    "svelte-native/no-create-event-dispatcher": {
-      "count": 1
-    },
-    "svelte-native/no-event-directive": {
-      "count": 4
-    },
     "svelte-native/no-export-let": {
-      "count": 5
+      "count": 7
     },
     "svelte-native/no-module-context": {
       "count": 1
@@ -271,46 +220,11 @@
   "app/components/WeatherComponent.svelte": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "svelte-native/no-create-event-dispatcher": {
-      "count": 1
-    },
-    "svelte-native/no-event-directive": {
-      "count": 6
-    },
-    "svelte-native/no-export-let": {
-      "count": 4
-    },
-    "svelte-native/no-props-globals": {
-      "count": 1
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 2
-    }
-  },
-  "app/components/WeatherIcon.svelte": {
-    "svelte-native/no-create-event-dispatcher": {
-      "count": 1
-    },
-    "svelte-native/no-export-let": {
-      "count": 4
-    },
-    "svelte-native/no-module-context": {
-      "count": 1
-    },
-    "svelte-native/no-props-globals": {
-      "count": 2
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 2
     }
   },
   "app/components/WeatherMapPage.svelte": {
     "id-length": {
       "count": 7
-    },
-    "svelte-native/no-event-directive": {
-      "count": 8
     },
     "svelte-native/no-export-let": {
       "count": 1
@@ -326,9 +240,6 @@
     "id-length": {
       "count": 13
     },
-    "svelte-native/no-event-directive": {
-      "count": 24
-    },
     "svelte-native/no-module-context": {
       "count": 1
     },
@@ -342,9 +253,6 @@
   "app/components/WindyItem.svelte": {
     "id-length": {
       "count": 7
-    },
-    "svelte-native/no-event-directive": {
-      "count": 2
     },
     "svelte-native/no-export-let": {
       "count": 3
@@ -362,9 +270,6 @@
     },
     "id-length": {
       "count": 16
-    },
-    "svelte-native/no-event-directive": {
-      "count": 1
     },
     "svelte-native/no-export-let": {
       "count": 2
@@ -386,9 +291,6 @@
     "id-length": {
       "count": 10
     },
-    "svelte-native/no-event-directive": {
-      "count": 5
-    },
     "svelte-native/no-export-let": {
       "count": 5
     },
@@ -403,9 +305,6 @@
     }
   },
   "app/components/common/BaseChart.svelte": {
-    "svelte-native/no-event-directive": {
-      "count": 8
-    },
     "svelte-native/no-export-let": {
       "count": 19
     },
@@ -420,9 +319,6 @@
     }
   },
   "app/components/common/CActionBar.svelte": {
-    "svelte-native/no-event-directive": {
-      "count": 3
-    },
     "svelte-native/no-export-let": {
       "count": 7
     },
@@ -440,9 +336,6 @@
     "id-length": {
       "count": 1
     },
-    "svelte-native/no-event-directive": {
-      "count": 2
-    },
     "svelte-native/no-export-let": {
       "count": 19
     },
@@ -457,9 +350,6 @@
     }
   },
   "app/components/common/ListItem.svelte": {
-    "svelte-native/no-event-directive": {
-      "count": 2
-    },
     "svelte-native/no-export-let": {
       "count": 14
     },
@@ -479,12 +369,6 @@
   "app/components/common/ListItemAutoSize.svelte": {
     "id-length": {
       "count": 2
-    },
-    "svelte-native/no-create-event-dispatcher": {
-      "count": 1
-    },
-    "svelte-native/no-event-directive": {
-      "count": 4
     },
     "svelte-native/no-export-let": {
       "count": 11
@@ -519,9 +403,6 @@
     },
     "id-length": {
       "count": 14
-    },
-    "svelte-native/no-event-directive": {
-      "count": 24
     },
     "svelte-native/no-export-let": {
       "count": 33
@@ -577,9 +458,6 @@
     "id-length": {
       "count": 3
     },
-    "svelte-native/no-event-directive": {
-      "count": 2
-    },
     "svelte-native/no-export-let": {
       "count": 5
     },
@@ -600,9 +478,6 @@
     "id-length": {
       "count": 13
     },
-    "svelte-native/no-event-directive": {
-      "count": 11
-    },
     "svelte-native/no-export-let": {
       "count": 1
     },
@@ -616,9 +491,6 @@
     },
     "id-length": {
       "count": 7
-    },
-    "svelte-native/no-event-directive": {
-      "count": 2
     },
     "svelte-native/no-export-let": {
       "count": 2
@@ -640,9 +512,6 @@
     "id-length": {
       "count": 11
     },
-    "svelte-native/no-event-directive": {
-      "count": 15
-    },
     "svelte-native/no-export-let": {
       "count": 1
     },
@@ -663,9 +532,6 @@
     "id-length": {
       "count": 6
     },
-    "svelte-native/no-event-directive": {
-      "count": 11
-    },
     "svelte-native/no-export-let": {
       "count": 5
     },
@@ -683,9 +549,6 @@
     "id-length": {
       "count": 2
     },
-    "svelte-native/no-event-directive": {
-      "count": 6
-    },
     "svelte-native/no-reactive-statement": {
       "count": 2
     }
@@ -696,9 +559,6 @@
     },
     "id-length": {
       "count": 35
-    },
-    "svelte-native/no-event-directive": {
-      "count": 30
     },
     "svelte-native/no-export-let": {
       "count": 6
@@ -725,9 +585,6 @@
     }
   },
   "app/components/settings/SettingsSlider.svelte": {
-    "svelte-native/no-event-directive": {
-      "count": 3
-    },
     "svelte-native/no-export-let": {
       "count": 11
     },
@@ -744,9 +601,6 @@
   "app/components/settings/ThirdPartySoftwareBottomSheet.svelte": {
     "id-length": {
       "count": 2
-    },
-    "svelte-native/no-event-directive": {
-      "count": 1
     }
   },
   "app/components/settings/WidgetsGallery.svelte": {
@@ -800,9 +654,6 @@
     }
   },
   "app/modules/features/metar/MetarChartView.svelte": {
-    "svelte-native/no-event-directive": {
-      "count": 2
-    },
     "svelte-native/no-export-let": {
       "count": 2
     },
@@ -830,9 +681,6 @@
     },
     "id-length": {
       "count": 1
-    },
-    "svelte-native/no-event-directive": {
-      "count": 8
     },
     "svelte-native/no-export-let": {
       "count": 1

@@ -387,7 +387,7 @@
             iconFontFamily={$fonts[dataIcon?.fontFamily]}
             paddingRight={4}
             title={`${getWeatherDataTitle(item.id)} ${getUnit(item.id) || ''}`}>
-            <mdbutton class="actionBarButton" col={2} text={fullscreen ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'} variant="text" verticalAlignment="center" on:tap={() => onFullscreen?.()} />
+            <mdbutton class="actionBarButton" col={2} text={fullscreen ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'} variant="text" verticalAlignment="center" ontap={() => onFullscreen?.()} />
         </ModernCardTitle>
     {:else}
         <label class="sectionHeader" paddingTop={10} text={`${getWeatherDataTitle(item.id)} ${getUnit(item.id) || ''} (${lc(item.forecast)})`} />
@@ -425,7 +425,7 @@
                     opacity={legend.enabled ? 1 : 0.45}
                     padding="5 12 5 12"
                     verticalAlignment="center"
-                    on:tap={() => toggleLegend(legend, null)}>
+                    ontap={() => toggleLegend(legend, null)}>
                     <cspan color={legend.color} fontFamily={$fonts.mdi} fontSize={10 * $fontScale} text="mdi-circle" />
                     <cspan text={' ' + (legend.subtitle || legend.name)} />
                 </label>

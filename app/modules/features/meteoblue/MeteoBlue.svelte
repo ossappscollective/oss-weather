@@ -279,14 +279,14 @@
     }
 </script>
 
-<page bind:this={page} actionBarHidden={true} on:navigatedTo={onNavigatedTo}>
+<page bind:this={page} actionBarHidden={true} onnavigatedTo={onNavigatedTo}>
     <gridlayout rows="auto,auto,*" android:paddingBottom={$windowInset.bottom}>
         <CActionBar titleProps={{ visibility: 'visible' }}>
             <span slot="subtitle" fontWeight={$accentFontWeight} text="meteoblue" />
             <span slot="subtitle2" color={colorOnSurfaceVariant} fontSize={12} fontWeight="normal" text={'\n' + weatherLocation.name} />
             <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
-            <mdbutton class="actionBarButton" text="mdi-refresh" variant="text" verticalAlignment="middle" on:tap={refresh} />
-            <mdbutton class="actionBarButton" text="mdi-web" variant="text" verticalAlignment="middle" on:tap={openInBrowser} />
+            <mdbutton class="actionBarButton" text="mdi-refresh" variant="text" verticalAlignment="middle" ontap={refresh} />
+            <mdbutton class="actionBarButton" text="mdi-web" variant="text" verticalAlignment="middle" ontap={openInBrowser} />
             <mdbutton
                 id="menu_button"
                 class="actionBarButton"
@@ -294,7 +294,7 @@
                 variant="text"
                 verticalAlignment="middle"
                 visibility={currentImageSrc && !loading ? 'visible' : 'collapsed'}
-                on:tap={showOptions} />
+                ontap={showOptions} />
         </CActionBar>
         <gridlayout colSpan={3} columns={new Array(tabs.length).fill('*').join(',')} height={48} row={1}>
             {#each tabs as tab, index}
@@ -307,7 +307,7 @@
                     text={modern ? tab.title : tab.name}
                     textAlignment="center"
                     verticalTextAlignment="center"
-                    on:tap={() => setTabIndex(index)} />
+                    ontap={() => setTabIndex(index)} />
             {/each}
             {#if modern}
                 <absolutelayout backgroundColor={$modernColors.colorModernHairlineStrong} colSpan={tabs.length} height={1} verticalAlignment="bottom" />
@@ -328,7 +328,7 @@
             src={getUrl(tabIndex)}
             visibility={tabIndex === 0 ? 'visible' : 'hidden'}
             webConsoleEnabled={true}
-            on:loaded={onWebViewLoaded} />
+            onloaded={onWebViewLoaded} />
         <zoomimage
             bind:this={zoomImageView}
             height="100%"
@@ -340,8 +340,8 @@
             android:stretch="fitStart"
             ios:stretch="aspectFit"
             width="100%"
-            on:finalImageSet={onImageLoaded}
-            on:failure={onImageFailure} />
+            onfinalImageSet={onImageLoaded}
+            onfailure={onImageFailure} />
         <!-- </pullrefresh> -->
     </gridlayout>
 </page>

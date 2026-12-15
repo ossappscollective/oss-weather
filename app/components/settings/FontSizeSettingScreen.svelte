@@ -58,7 +58,7 @@
             <gridlayout class="modernCard" columns="*,auto" padding="14" row={1} rows="auto,auto,auto">
                 <label class="modernSubtitle" text={lc('font_scale')} verticalAlignment="bottom" />
                 <label col={1} fontSize={22} fontWeight={$accentFontWeight} text={fontScale.toFixed(2)} />
-                <slider colSpan={2} maxValue={2} minValue={0.5} row={1} value={fontScale} on:loaded={styleModernSlider} on:valueChange={(e) => setFontScale(e.value)} />
+                <slider colSpan={2} maxValue={2} minValue={0.5} row={1} value={fontScale} onloaded={styleModernSlider} onvalueChange={(e) => setFontScale(e.value)} />
                 <!-- 1 is at a third of the 0.5 - 2 range -->
                 <gridlayout colSpan={2} columns="*,2*" padding="0 12" row={2}>
                     <label class="modernSubtitle" text="0.5" />
@@ -71,7 +71,7 @@
                 <WeatherComponent {fakeNow} fullRefresh={false} {items} {weatherLocation} />
             </gridlayout>
             <CActionBar title={lc('font_scale')}>
-                <mdbutton class="modernButtonText" text={lc('reset')} variant="text" verticalAlignment="middle" on:tap={() => setFontScale(1)} />
+                <mdbutton class="modernButtonText" text={lc('reset')} variant="text" verticalAlignment="middle" ontap={() => setFontScale(1)} />
             </CActionBar>
         </gridlayout>
     {:else}
@@ -80,10 +80,10 @@
                 <WeatherComponent {fakeNow} fullRefresh={false} {items} {weatherLocation} />
             </gridlayout>
             <gridlayout columns="*,auto,auto" row={1}>
-                <slider maxValue={2} minValue={0.5} value={fontScale} on:valueChange={(e) => setFontScale(e.value)} />
+                <slider maxValue={2} minValue={0.5} value={fontScale} onvalueChange={(e) => setFontScale(e.value)} />
 
-                <textfield col={1} keyboardType="number" padding="4" text={fontScale.toFixed(2)} variant="outline" verticalTextAlignment="middle" width={70} on:textChange={onTextChange} />
-                <mdbutton col={2} text={lc('reset')} variant="text" verticalAlignment="middle" on:tap={() => setFontScale(1)} />
+                <textfield col={1} keyboardType="number" padding="4" text={fontScale.toFixed(2)} variant="outline" verticalTextAlignment="middle" width={70} ontextChange={onTextChange} />
+                <mdbutton col={2} text={lc('reset')} variant="text" verticalAlignment="middle" ontap={() => setFontScale(1)} />
             </gridlayout>
             <CActionBar title={lc('font_scale')} />
         </gridlayout>

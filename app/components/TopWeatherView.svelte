@@ -65,7 +65,7 @@
     import WindyView from './WindyView.svelte';
     import { screenWidthDips } from '~/variables';
     import { onDestroy, onMount } from 'svelte';
-    import { createEventDispatcher, globalObservable } from '@shared/utils/svelte/ui';
+    import { globalObservable } from '@shared/utils/svelte/ui';
     import { NetworkConnectionStateEvent, type NetworkConnectionStateEventData, networkService } from '~/services/api';
     import { isLibreWXRSource } from '~/services/providers/librewxr';
     import RadarWidgetView from './RadarWidgetView.svelte';
@@ -151,6 +151,8 @@
     export let height;
     export let fakeNow;
     export let animated = false;
+    export let ontap: (event) => void = null;
+    export let onradar: () => void = null;
     let lineChart: NativeViewElementNode<CombinedChart>;
     let chartInitialized = false;
     let precipChartSet: LineDataSet;
@@ -342,7 +344,6 @@
 
     // radar widget between the top block and the hourly part: the toggle sits on the last update line
     const RADAR_GAP = 8;
-    const dispatch = createEventDispatcher();
     function readRadarSettings() {
         return {
             layout: ApplicationSettings.getString(SETTINGS_RADAR_WIDGET_LAYOUT, RADAR_WIDGET_LAYOUT),
@@ -811,7 +812,7 @@
 
 <!-- modern: the hourly section is a card (its margins are added to the height) -->
 <gridlayout columns="*,auto" height={height - $topViewHeight + topRowHeight + radarHeight + (modern ? MODERN_HOURLY_CARD_MARGINS : 0)} rows={`${topRowHeight},${radarHeight},*`}>
-    <canvasview bind:this={canvasView} id="topweather" colSpan={2} paddingBottom={10} paddingLeft={10} paddingRight={10} on:draw={drawOnCanvas}>
+    <canvasview bind:this={canvasView} id="topweather" colSpan={2} paddingBottom={10} paddingLeft={10} paddingRight={10} ondraw={drawOnCanvas}>
         <!-- <cgroup fontSize={14 * $fontScale} verticalAlignment="bottom">
             <cspan color="#ffa500" fontFamily={$fonts.wi} text="wi-sunrise " />
             <cspan text={formatTime(item.sunriseTime)} />
@@ -861,7 +862,7 @@
         marginTop={modern ? 8 * $fontScale : 0}
         size={modern ? MODERN_ICON_SIZE * $fontScale : actualWeatherIconSize}
         verticalAlignment={modern ? 'top' : 'middle'}
-        on:tap />
+        {ontap} />
     {#if radarToggleShown}
         <label
             backgroundColor={radarVisible ? $colors.colorSurfaceContainer : undefined}
@@ -880,11 +881,11 @@
             verticalAlignment={modern ? 'top' : 'bottom'}
             verticalTextAlignment="center"
             width={30 * $fontScale}
-            on:tap={toggleRadar} />
+            ontap={toggleRadar} />
     {/if}
     {#if radarVisible}
         <gridlayout colSpan={2} row={1}>
-            <RadarWidgetView coord={weatherLocation.coord} margin={radarMargin} ratio={RADAR_SIZE_RATIOS[radarSettings.size] ?? RADAR_SIZE_RATIOS.medium} width={$windowSize.width} on:open={() => dispatch('radar')} />
+            <RadarWidgetView coord={weatherLocation.coord} margin={radarMargin} ratio={RADAR_SIZE_RATIOS[radarSettings.size] ?? RADAR_SIZE_RATIOS.medium} width={$windowSize.width} onopen={onradar} />
         </gridlayout>
     {/if}
     <gridlayout class={modern ? 'modernCard' : ''} colSpan={2} row={2}>

@@ -153,13 +153,13 @@
 
 <!-- <frame backgroundColor="transparent"> -->
 <page actionBarHidden={true}>
-    <gridlayout class="pageContent" rows="auto,auto,*" on:layoutChanged={onLayoutChange}>
+    <gridlayout class="pageContent" rows="auto,auto,*" onlayoutChanged={onLayoutChange}>
         <CActionBar modalWindow {title}>
             {#if !modern}
                 <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
             {/if}
             {#if clearable}
-                <mdbutton class="actionBarButton" text="mdi-trash-can" variant="text" on:tap={() => close(null)} />
+                <mdbutton class="actionBarButton" text="mdi-trash-can" variant="text" ontap={() => close(null)} />
             {/if}
         </CActionBar>
         {#if modern}
@@ -175,12 +175,12 @@
                     returnKeyType="search"
                     text={startQuery}
                     variant="none"
-                    on:textChange={onTextChange}
-                    on:returnPress={searchCity} />
-                <IconButton col={2} gray={true} isHidden={!currentSearchText} size={40} text="mdi-close" on:tap={clearSearch} />
+                    ontextChange={onTextChange}
+                    onreturnPress={searchCity} />
+                <IconButton col={2} gray={true} isHidden={!currentSearchText} size={40} text="mdi-close" ontap={clearSearch} />
             </gridlayout>
         {:else}
-            <textfield bind:this={textField} floating="false" {hint} returnKeyType="search" row={1} text={startQuery} on:textChange={onTextChange} on:returnPress={searchCity} />
+            <textfield bind:this={textField} floating="false" {hint} returnKeyType="search" row={1} text={startQuery} ontextChange={onTextChange} onreturnPress={searchCity} />
         {/if}
         {#if modern}
             <!-- same indeterminate bar as the main page, then the empty result message -->
@@ -198,7 +198,7 @@
         <CollectionViewList items={searchResults} paddingBottom={$windowInset.bottom} row={2}>
             {#snippet children({ item })}
                 {#if modern}
-                    <gridlayout class={groupRowClass(resultGroupPosition(item))} columns="auto,*,auto" padding="10 4 10 14" rippleColor={$colors.colorOnSurface} on:tap={() => close(item)}>
+                    <gridlayout class={groupRowClass(resultGroupPosition(item))} columns="auto,*,auto" padding="10 4 10 14" rippleColor={$colors.colorOnSurface} ontap={() => close(item)}>
                         <label class="modernMenuIcon modernSecondary" text={icon} verticalAlignment="center" />
                         <stacklayout col={1} verticalAlignment="center">
                             <label class="modernTitle modernStrong" lineBreak="end" maxLines={2} text={getInfo(item).title} textWrap={true} />
@@ -212,11 +212,11 @@
                                 rippleColor="#EFB644"
                                 text={favoriteIcon(item)}
                                 variant="text"
-                                on:tap={() => toggleItemFavorite(item)} />
+                                ontap={() => toggleItemFavorite(item)} />
                         {/if}
                     </gridlayout>
                 {:else}
-                    <ListItemAutoSize disableCss={false} item={getItem(item)} on:tap={() => close(item)}>
+                    <ListItemAutoSize disableCss={false} item={getItem(item)} ontap={() => close(item)}>
                         {#if showFavorite}
                             <mdbutton
                                 class="icon-btn"
@@ -226,7 +226,7 @@
                                 text={favoriteIcon(item)}
                                 variant="text"
                                 verticalAlignment="top"
-                                on:tap={() => toggleItemFavorite(item)} />
+                                ontap={() => toggleItemFavorite(item)} />
                         {/if}
                     </ListItemAutoSize>
                 {/if}

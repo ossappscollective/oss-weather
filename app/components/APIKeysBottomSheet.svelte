@@ -36,11 +36,11 @@
         <label text={providerClass.getApiKeyDescription()} textWrap={true} />
         <gridlayout columns="auto,*, auto" marginTop={5} rows="auto">
             <!-- <image width={100} src="https://openweathermap.org/themes/openweathermap/assets/img/logo_white_cropped.png" marginRight="10"/> -->
-            <textfield col={1} hint={l('api_key')} placeholder={l('api_key')} text={apiKey} on:textChange={onKeyChange} />
-            <mdbutton class="icon-btn" col={2} text="mdi-open-in-app" variant="text" on:tap={openWebsite} />
+            <textfield col={1} hint={l('api_key')} placeholder={l('api_key')} text={apiKey} ontextChange={onKeyChange} />
+            <mdbutton class="icon-btn" col={2} text="mdi-open-in-app" variant="text" ontap={openWebsite} />
         </gridlayout>
         <stacklayout horizontalAlignment="right" marginTop={15} orientation="horizontal">
-            <mdbutton text={l('save')} variant="text" visibility={canClose ? 'visible' : 'collapse'} on:tap={save} />
+            <mdbutton text={l('save')} variant="text" visibility={canClose ? 'visible' : 'collapse'} ontap={save} />
         </stacklayout>
     </stacklayout>
 </gesturerootview>

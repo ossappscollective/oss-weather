@@ -371,6 +371,6 @@
     }
 </script>
 
-<canvasview bind:this={canvasView} on:draw={drawOnCanvas} on:tap={onTap}>
+<canvasview bind:this={canvasView} ondraw={drawOnCanvas} ontap={onTap}>
     <WeatherIcon {animated} iconData={[item.iconId, item.isDay]} isUserInteractionEnabled={false} marginTop={27 * $fontScale} size={weatherIconSize * $fontScale} verticalAlignment="top" />
 </canvasview>

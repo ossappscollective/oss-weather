@@ -357,7 +357,7 @@
 </script>
 
 <gridlayout>
-    <canvasview bind:this={canvasView} on:draw={drawOnCanvas} on:tap={onTap} />
+    <canvasview bind:this={canvasView} ondraw={drawOnCanvas} ontap={onTap} />
     {#if dataToShow.includes(WeatherProps.iconId)}
         <WeatherIcon {animated} iconData={[item.iconId, item.isDay]} isUserInteractionEnabled={false} marginTop={24 * $fontScale} size={40 * $fontScale} verticalAlignment="top" />
     {/if}

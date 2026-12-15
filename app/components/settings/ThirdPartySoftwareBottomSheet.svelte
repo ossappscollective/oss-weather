@@ -43,7 +43,7 @@
 <gesturerootview rows="auto">
     <CollectionViewList id="trackingScrollView" height="300" ios:contentInsetAdjustmentBehavior={2} itemIdGenerator={(item, i) => i} {items}>
         {#snippet children({ item })}
-            <ListItemAutoSize item={{ title: item.moduleName, subtitle: item.moduleUrl }} on:tap={() => onTap(item)} />
+            <ListItemAutoSize item={{ title: item.moduleName, subtitle: item.moduleUrl }} ontap={() => onTap(item)} />
         {/snippet}
     </CollectionViewList>
 </gesturerootview>

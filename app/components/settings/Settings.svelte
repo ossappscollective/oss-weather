@@ -1833,7 +1833,7 @@
     }
 </script>
 
-<page bind:this={page} id={title || $slc('settings.title')} actionBarHidden={true} on:loaded={onPageLoaded}>
+<page bind:this={page} id={title || $slc('settings.title')} actionBarHidden={true} onloaded={onPageLoaded}>
     <gridlayout class="pageContent" rows="auto,*">
         <CollectionViewList
             bind:element={collectionView}
@@ -1849,7 +1849,7 @@
             {#snippet template_header({ item })}
                 {#if modern}
                     <stacklayout>
-                        <gridlayout class="modernCard" columns="auto,*" marginTop={10} padding="12 14" rippleColor={MODERN_DONATE_COLOR} on:tap={(event) => onTap({ id: 'sponsor' }, event)}>
+                        <gridlayout class="modernCard" columns="auto,*" marginTop={10} padding="12 14" rippleColor={MODERN_DONATE_COLOR} ontap={(event) => onTap({ id: 'sponsor' }, event)}>
                             <label class="modernTile" color={MODERN_DONATE_COLOR} text="mdi-heart" verticalAlignment="center" verticalTextAlignment="center" />
                             <label class="modernTitle" col={1} marginLeft={12} text={item.title} textWrap={true} verticalAlignment="center" />
                         </gridlayout>
@@ -1858,8 +1858,8 @@
                             horizontalAlignment="center"
                             marginTop={6}
                             text={'OSS Weather ' + version}
-                            on:longPress={(event) => onLongPress('version', event)}
-                            on:touch={(e) => onTouch(item, e)} />
+                            onlongPress={(event) => onLongPress('version', event)}
+                            ontouch={(e) => onTouch(item, e)} />
                     </stacklayout>
                 {:else}
                     <gridlayout rows="auto,auto">
@@ -1871,7 +1871,7 @@
                                 padding={10}
                                 rippleColor="white"
                                 verticalAlignment="center"
-                                on:tap={(event) => onTap({ id: 'sponsor' }, event)}>
+                                ontap={(event) => onTap({ id: 'sponsor' }, event)}>
                                 <label color="white" fontFamily={$fonts.mdi} fontSize={26} marginRight={10} text="mdi-heart" verticalAlignment="center" />
                                 <label color="white" fontSize={12 * $fontScale} text={item.title} textWrap={true} verticalAlignment="center" />
                             </stacklayout>
@@ -1884,20 +1884,20 @@
                                     rippleColor="white"
                                     src="~/assets/images/librepay.png"
                                     verticalAlignment="center"
-                                    on:tap={(event) => onTap({ id: 'sponsor', type: 'librepay' }, event)} />
+                                    ontap={(event) => onTap({ id: 'sponsor', type: 'librepay' }, event)} />
                                 <image
                                     borderRadius={6}
                                     col={2}
                                     height={40}
                                     rippleColor="#f96754"
                                     src="~/assets/images/patreon.png"
-                                    on:tap={(event) => onTap({ id: 'sponsor', type: 'patreon' }, event)} />
+                                    ontap={(event) => onTap({ id: 'sponsor', type: 'patreon' }, event)} />
                             {/if}
                         </gridlayout>
 
                         <stacklayout horizontalAlignment="center" marginBottom={0} marginTop={20} row={1} verticalAlignment="center">
                             <absolutelayout backgroundColor={iconColor} borderRadius="50%" height={50} horizontalAlignment="center" width={50} />
-                            <label fontSize={13 * $fontScale} marginTop={4} text={version} on:longPress={(event) => onLongPress('version', event)} on:touch={(e) => onTouch(item, e)} />
+                            <label fontSize={13 * $fontScale} marginTop={4} text={version} onlongPress={(event) => onLongPress('version', event)} ontouch={(e) => onTouch(item, e)} />
                         </stacklayout>
                     </gridlayout>
                 {/if}
@@ -1906,14 +1906,14 @@
                 <label class="sectionHeader" {...item.additionalProps || {}} text={item.title} />
             {/snippet}
             {#snippet template_switch({ item })}
-                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} on:tap={(event) => onTap(item, event)}>
-                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} verticalAlignment="center" on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckBox(item, e)} />
+                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} ontap={(event) => onTap(item, event)}>
+                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} verticalAlignment="center" onloaded={styleModernSwitch} oncheckedChange={(e) => onCheckBox(item, e)} />
                 </ListItemAutoSize>
             {/snippet}
             {#snippet template_switchIcon({ item })}
-                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} on:tap={(event) => onTap(item, event)}>
+                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} ontap={(event) => onTap(item, event)}>
                     <SettingsRowIcon col={0} color={MODERN_ICON_COLORS[item.icon]} icon={item.icon} {modern} />
-                    <switch id="checkbox" checked={item.value} col={2} marginLeft={10} verticalAlignment="center" on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckBox(item, e)} />
+                    <switch id="checkbox" checked={item.value} col={2} marginLeft={10} verticalAlignment="center" onloaded={styleModernSwitch} oncheckedChange={(e) => onCheckBox(item, e)} />
                 </ListItemAutoSize>
             {/snippet}
             {#snippet template_color({ item })}
@@ -1924,7 +1924,7 @@
                     mainCol={1}
                     onLongPress={() => resetColor(item)}
                     showBottomLine={false}
-                    on:tap={(event) => onTap(item, event)}>
+                    ontap={(event) => onTap(item, event)}>
                     <SettingsRowIcon col={0} color={MODERN_ICON_COLORS[item.icon]} icon={item.icon} {modern} />
                     <absolutelayout
                         col={2}
@@ -1939,23 +1939,23 @@
                 </ListItemAutoSize>
             {/snippet}
             {#snippet template_checkbox({ item })}
-                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} on:tap={(event) => onTap(item, event)}>
-                    <checkbox id="checkbox" checked={item.value} col={1} on:checkedChange={(e) => onCheckBox(item, e)} />
+                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} ontap={(event) => onTap(item, event)}>
+                    <checkbox id="checkbox" checked={item.value} col={1} oncheckedChange={(e) => onCheckBox(item, e)} />
                 </ListItemAutoSize>
             {/snippet}
             {#snippet template_checkboxIcon({ item })}
-                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} on:tap={(event) => onTap(item, event)}>
+                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} ontap={(event) => onTap(item, event)}>
                     <SettingsRowIcon col={0} color={MODERN_ICON_COLORS[item.icon]} icon={item.icon} {modern} />
-                    <checkbox id="checkbox" checked={item.value} col={2} on:checkedChange={(e) => onCheckBox(item, e)} />
+                    <checkbox id="checkbox" checked={item.value} col={2} oncheckedChange={(e) => onCheckBox(item, e)} />
                 </ListItemAutoSize>
             {/snippet}
             {#snippet template_rightIcon({ item })}
-                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
-                    <IconButton col={1} text={item.rightBtnIcon} on:tap={(event) => onRightIconTap(item, event)} />
+                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} ontap={(event) => onTap(item, event)}>
+                    <IconButton col={1} text={item.rightBtnIcon} ontap={(event) => onRightIconTap(item, event)} />
                 </ListItemAutoSize>
             {/snippet}
             {#snippet template_reorder({ item })}
-                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
+                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} ontap={(event) => onTap(item, event)}>
                     {#if item.dataIcon}
                         <label
                             class={modern ? 'modernTile themedIcon' : 'themedIcon'}
@@ -1978,11 +1978,11 @@
                         padding={4}
                         text={modern ? 'mdi-drag-horizontal' : 'mdi-dots-grid'}
                         verticalAlignment="center"
-                        on:touch={(event) => startReordering(item, event)} />
+                        ontouch={(event) => startReordering(item, event)} />
                 </ListItemAutoSize>
             {/snippet}
             {#snippet template_leftIcon({ item })}
-                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
+                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} ontap={(event) => onTap(item, event)}>
                     {#if modern}
                         <label
                             class="modernTile themedIcon"
@@ -1998,7 +1998,7 @@
                 </ListItemAutoSize>
             {/snippet}
             {#snippet template_image({ item })}
-                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
+                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} ontap={(event) => onTap(item, event)}>
                     <image col={1} height={45} src={item.image()} />
                 </ListItemAutoSize>
             {/snippet}
@@ -2010,7 +2010,7 @@
                                 class={segment.value === item.current() ? 'modernSegment modernSegmentSelected' : 'modernSegment'}
                                 col={index}
                                 text={segment.title}
-                                on:tap={() => {
+                                ontap={() => {
                                     ApplicationSettings.setString(item.id, segment.value);
                                     updateItem(item, 'id');
                                 }} />
@@ -2022,17 +2022,17 @@
                 <label color={colorOnSurfaceVariant} fontSize={14} margin="16" text={item.title} textWrap={true} />
             {/snippet}
             {#snippet template_defaultIcon({ item })}
-                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
+                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} ontap={(event) => onTap(item, event)}>
                     <SettingsRowIcon col={0} color={MODERN_ICON_COLORS[item.icon]} icon={item.icon} {modern} />
                 </ListItemAutoSize>
             {/snippet}
             {#snippet children({ item })}
-                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} on:tap={(event) => onTap(item, event)}></ListItemAutoSize>
+                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} ontap={(event) => onTap(item, event)}></ListItemAutoSize>
             {/snippet}
         </CollectionViewList>
         <CActionBar canGoBack title={title || $slc('settings.title')}>
             {#each actionBarButtons as button (button.id)}
-                <mdbutton class="actionBarButton" text={button.icon} variant="text" on:tap={(event) => onTap({ id: button.id }, event)} />
+                <mdbutton class="actionBarButton" text={button.icon} variant="text" ontap={(event) => onTap({ id: button.id }, event)} />
             {/each}
         </CActionBar>
     </gridlayout>

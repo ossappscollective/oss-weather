@@ -189,7 +189,7 @@
 </script>
 
 <gridlayout borderBottomColor={colorOutline} borderBottomWidth={$isEInkStore ? 1 : 0} columns={`${HEADER_WIDTH},*`} {...$$restProps}>
-    <canvasview col={0} on:draw={drawHeader} />
+    <canvasview col={0} ondraw={drawHeader} />
 
     <CollectionViewList
         bind:element={collectionView}

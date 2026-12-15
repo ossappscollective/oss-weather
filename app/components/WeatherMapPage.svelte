@@ -349,9 +349,9 @@
             <CActionBar title={lc('weather_map')} />
         {:else}
             <CActionBar title={lc('weather_map')}>
-                <mdbutton class="actionBarButton" text="mdi-palette" variant="text" verticalAlignment="middle" on:tap={seletMapColors} />
-                <mdbutton class="actionBarButton" text="mdi-layers-triple" variant="text" verticalAlignment="middle" on:tap={selectLayer} />
-                <mdbutton class="actionBarButton" text="mdi-dots-vertical" variant="text" verticalAlignment="middle" on:tap={showOptions} />
+                <mdbutton class="actionBarButton" text="mdi-palette" variant="text" verticalAlignment="middle" ontap={seletMapColors} />
+                <mdbutton class="actionBarButton" text="mdi-layers-triple" variant="text" verticalAlignment="middle" ontap={selectLayer} />
+                <mdbutton class="actionBarButton" text="mdi-dots-vertical" variant="text" verticalAlignment="middle" ontap={showOptions} />
             </CActionBar>
         {/if}
         <awebview
@@ -362,17 +362,17 @@
             row={1}
             src={url}
             webConsoleEnabled={consoleEnabled}
-            on:shouldOverrideUrlLoading={shouldOverrideUrlLoading} />
+            onshouldOverrideUrlLoading={shouldOverrideUrlLoading} />
         {#if $designStyle === 'modern'}
             <!-- floating controls over the map: current layer chip, then layers, colors and options buttons -->
-            <label class="modernChip modernMapChip" horizontalAlignment="left" margin={10} row={1} verticalAlignment="top" on:tap={selectLayer}>
+            <label class="modernChip modernMapChip" horizontalAlignment="left" margin={10} row={1} verticalAlignment="top" ontap={selectLayer}>
                 <cspan fontFamily={$fonts.mdi} fontSize={16 * $fontScale} fontWeight="normal" text="mdi-radar" />
                 <cspan text={' ' + getLayerTitle(layer)} />
             </label>
             <stacklayout horizontalAlignment="right" margin={10} row={1} verticalAlignment="top">
-                <mdbutton class="modernMapButton" text="mdi-layers" variant="text" on:tap={selectLayer} />
-                <mdbutton class="modernMapButton" text="mdi-palette" variant="text" on:tap={seletMapColors} />
-                <mdbutton class="modernMapButton" text="mdi-tune" variant="text" on:tap={showOptions} />
+                <mdbutton class="modernMapButton" text="mdi-layers" variant="text" ontap={selectLayer} />
+                <mdbutton class="modernMapButton" text="mdi-palette" variant="text" ontap={seletMapColors} />
+                <mdbutton class="modernMapButton" text="mdi-tune" variant="text" ontap={showOptions} />
             </stacklayout>
         {/if}
     </gridlayout>

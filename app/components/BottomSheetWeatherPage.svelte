@@ -112,7 +112,7 @@
 </script>
 
 <gesturerootview class="weatherpage" backgroundColor="transparent" height="100%" rows="auto,*">
-    <CActionBar backgroundColor="transparent" disableBackButton={true} marginTop={0} title={name} on:swipe={onSwipe}>
+    <CActionBar backgroundColor="transparent" disableBackButton={true} marginTop={0} title={name} onswipe={onSwipe}>
         <mdbutton
             slot="left"
             class="actionBarButton"
@@ -123,7 +123,7 @@
             variant="text"
             verticalAlignment="middle"
             visibility={weatherLocation ? 'visible' : 'collapse'}
-            on:tap={() => toggleItemFavorite(weatherLocation, true)} />
+            ontap={() => toggleItemFavorite(weatherLocation, true)} />
     </CActionBar>
     <label
         backgroundColor={new Color(colorBackground).setAlpha(100).hex}

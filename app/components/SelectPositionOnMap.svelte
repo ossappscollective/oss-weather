@@ -87,8 +87,8 @@
             row={1}
             src={url}
             webConsoleEnabled={consoleEnabled}
-            on:shouldOverrideUrlLoading={shouldOverrideUrlLoading}
-            on:position={onPositionChanged} />
+            onshouldOverrideUrlLoading={shouldOverrideUrlLoading}
+            onposition={onPositionChanged} />
 
         {#if $designStyle === 'modern'}
             <!-- spans do not inherit the button css weight -->
@@ -100,12 +100,12 @@
                 row={1}
                 verticalAlignment="bottom"
                 visibility={selectedLocation ? 'visible' : 'hidden'}
-                on:tap={confirmLocation}>
+                ontap={confirmLocation}>
                 <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-check" />
                 <cspan fontWeight={$accentFontWeight} text={'  ' + lc('select_location')} />
             </mdbutton>
         {:else}
-            <mdbutton marginBottom={30} row={1} text={lc('select_location')} verticalAlignment="bottom" visibility={selectedLocation ? 'visible' : 'hidden'} on:tap={confirmLocation} />
+            <mdbutton marginBottom={30} row={1} text={lc('select_location')} verticalAlignment="bottom" visibility={selectedLocation ? 'visible' : 'hidden'} ontap={confirmLocation} />
         {/if}
     </gridlayout>
 </page>

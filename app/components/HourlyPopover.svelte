@@ -150,7 +150,7 @@
 </script>
 
 <!-- popovers are separate root views: the ns-modern class brings the modern css (font, modernPopover) -->
-<gesturerootview class={modernStyle ? 'ns-modern' : ''} columns="auto" rows="auto" {...$$restProps} on:tap>
+<gesturerootview class={modernStyle ? 'ns-modern' : ''} columns="auto" rows="auto" {...$$restProps}>
     {#if modernStyle}
         <gridlayout
             class="modernPopover"
@@ -158,11 +158,11 @@
             columns={`${100 * $fontScale},${50 * $fontScale}`}
             {isUserInteractionEnabled}
             rows={`auto,auto,${height}`}
-            on:tap={() => closePopover()}>
+            ontap={() => closePopover()}>
             <WeatherIcon {animated} col={1} iconData={[item.iconId, item.isDay]} {isUserInteractionEnabled} verticalAlignment="top" />
             <label class="modernTitle modernStrong" colSpan={2} text={formatTime(item.time, 'LT', item.timezone)} />
             <label class="modernSubtitle" colSpan={2} marginBottom={8} row={1} text={formatTime(item.time, 'ddd D', item.timezone) + ' · ' + item.description} textWrap={true} />
-            <canvasView bind:this={canvas} colSpan={2} row={2} on:draw={onDraw} />
+            <canvasView bind:this={canvas} colSpan={2} row={2} ondraw={onDraw} />
         </gridlayout>
     {:else}
         <gridlayout
@@ -174,13 +174,13 @@
             {isUserInteractionEnabled}
             padding={5}
             rows={`auto,auto,${height}`}
-            on:tap={() => closePopover()}>
+            ontap={() => closePopover()}>
             <WeatherIcon {animated} col={1} iconData={[item.iconId, item.isDay]} {isUserInteractionEnabled} verticalAlignment="top" />
             <label colSpan={2} fontSize={14 * $fontScale} fontWeight="bold" text={formatTime(item.time, 'LT', item.timezone) + '\n' + formatTime(item.time, 'DD/MM', item.timezone)} />
             <label colSpan={2} fontSize={14 * $fontScale} marginBottom={10} row={1} text={item.description} />
             <!-- <label lineHeight={18 * $fontScale} row={1} text={iconsNativeString} textAlignment="center" verticalTextAlignment="center" /> -->
             <!-- <label col={1} lineHeight={18 * $fontScale} row={1} text={textNativeString} /> -->
-            <canvasView bind:this={canvas} colSpan={2} row={2} on:draw={onDraw} />
+            <canvasView bind:this={canvas} colSpan={2} row={2} ondraw={onDraw} />
         </gridlayout>
     {/if}
 </gesturerootview>

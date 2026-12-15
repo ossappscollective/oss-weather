@@ -74,11 +74,10 @@
     disableCss={true}
     rippleColor={actualColor}
     visibility={isVisible ? 'visible' : isHidden ? 'hidden' : 'collapse'}
-    on:draw={onCanvasDraw}
+    ondraw={onCanvasDraw}
     {...$$restProps}
     height={height || size}
     width={width || size}
-    on:tap
     use:conditionalEvent={{ condition: !!actualLongPress, event: 'longPress', callback: actualLongPress }} />
 <!-- <mdbutton
     {isEnabled}
