@@ -1,0 +1,1034 @@
+{
+  "app/android/floatingactivity.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 9
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "app/components/APIKeysBottomSheet.svelte": {
+    "id-length": {
+      "count": 1
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 3
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 1
+    }
+  },
+  "app/components/BottomSheetWeatherPage.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 2
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 2
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 1
+    },
+    "legacy-svelte/no-slot": {
+      "count": 1
+    }
+  },
+  "app/components/DailyPage.svelte": {
+    "id-length": {
+      "count": 22
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 12
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 8
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 11
+    },
+    "legacy-svelte/no-slot": {
+      "count": 2
+    },
+    "legacy-svelte/no-svelte-component": {
+      "count": 1
+    },
+    "svelte/require-each-key": {
+      "count": 5
+    }
+  },
+  "app/components/DailyView.svelte": {
+    "id-length": {
+      "count": 11
+    },
+    "legacy-svelte/no-create-event-dispatcher": {
+      "count": 1
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 2
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 3
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 20
+    }
+  },
+  "app/components/HourlyChartPage.svelte": {
+    "id-length": {
+      "count": 2
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 4
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 4
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 3
+    },
+    "legacy-svelte/no-slot": {
+      "count": 2
+    },
+    "svelte/require-each-key": {
+      "count": 1
+    }
+  },
+  "app/components/HourlyChartView.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 11
+    },
+    "id-length": {
+      "count": 17
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 13
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 3
+    }
+  },
+  "app/components/HourlyItem.svelte": {
+    "id-length": {
+      "count": 6
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 2
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 2
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 3
+    }
+  },
+  "app/components/HourlyPopover.svelte": {
+    "id-length": {
+      "count": 4
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 5
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 3
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 6
+    }
+  },
+  "app/components/HourlyView.svelte": {
+    "legacy-svelte/no-event-directive": {
+      "count": 2
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 4
+    }
+  },
+  "app/components/RadarWidgetView.svelte": {
+    "legacy-svelte/no-create-event-dispatcher": {
+      "count": 1
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 5
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 4
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 15
+    }
+  },
+  "app/components/SelectCity.svelte": {
+    "id-length": {
+      "count": 3
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 11
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 8
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 1
+    }
+  },
+  "app/components/SelectPositionOnMap.svelte": {
+    "id-length": {
+      "count": 2
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 4
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 1
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    }
+  },
+  "app/components/TidesChart.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "app/components/TidesChartView.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 3
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 3
+    }
+  },
+  "app/components/TopWeatherView.svelte": {
+    "id-length": {
+      "count": 21
+    },
+    "legacy-svelte/no-create-event-dispatcher": {
+      "count": 1
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 4
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 5
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 37
+    }
+  },
+  "app/components/WeatherComponent.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "legacy-svelte/no-create-event-dispatcher": {
+      "count": 1
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 8
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 4
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 2
+    }
+  },
+  "app/components/WeatherIcon.svelte": {
+    "legacy-svelte/no-create-event-dispatcher": {
+      "count": 1
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 4
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 2
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 2
+    }
+  },
+  "app/components/WeatherMapPage.svelte": {
+    "id-length": {
+      "count": 7
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 8
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 1
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    }
+  },
+  "app/components/WeatherPage.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 10
+    },
+    "id-length": {
+      "count": 13
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 26
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 3
+    },
+    "legacy-svelte/no-slot": {
+      "count": 1
+    }
+  },
+  "app/components/WindyItem.svelte": {
+    "id-length": {
+      "count": 7
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 2
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 3
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 4
+    }
+  },
+  "app/components/WindyView.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 16
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 2
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 2
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 4
+    }
+  },
+  "app/components/astronomy/AstronomyView.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 10
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 5
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 5
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 7
+    }
+  },
+  "app/components/common/AlertView.svelte": {
+    "legacy-svelte/no-export-let": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 3
+    }
+  },
+  "app/components/common/BaseChart.svelte": {
+    "legacy-svelte/no-event-directive": {
+      "count": 8
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 19
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 7
+    }
+  },
+  "app/components/common/CActionBar.svelte": {
+    "legacy-svelte/no-event-directive": {
+      "count": 3
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 7
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 2
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 3
+    },
+    "legacy-svelte/no-slot": {
+      "count": 6
+    }
+  },
+  "app/components/common/IconButton.svelte": {
+    "id-length": {
+      "count": 1
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 2
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 19
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 5
+    }
+  },
+  "app/components/common/ListItem.svelte": {
+    "legacy-svelte/no-event-directive": {
+      "count": 2
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 14
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 4
+    },
+    "legacy-svelte/no-slot": {
+      "count": 1
+    }
+  },
+  "app/components/common/ListItemAutoSize.svelte": {
+    "id-length": {
+      "count": 2
+    },
+    "legacy-svelte/no-create-event-dispatcher": {
+      "count": 1
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 4
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 11
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 2
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 7
+    },
+    "legacy-svelte/no-slot": {
+      "count": 1
+    }
+  },
+  "app/components/common/ModernCardTitle.svelte": {
+    "legacy-svelte/no-export-let": {
+      "count": 4
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-slot": {
+      "count": 1
+    }
+  },
+  "app/components/common/OptionSelect.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 14
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 25
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 33
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 5
+    },
+    "legacy-svelte/no-slot": {
+      "count": 1
+    },
+    "legacy-svelte/no-svelte-component": {
+      "count": 7
+    }
+  },
+  "app/components/common/PopoverBackgroundView.svelte": {
+    "legacy-svelte/no-export-let": {
+      "count": 1
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 2
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 1
+    },
+    "legacy-svelte/no-slot": {
+      "count": 2
+    }
+  },
+  "app/components/common/SliderPopover.svelte": {
+    "legacy-svelte/no-export-let": {
+      "count": 9
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 1
+    }
+  },
+  "app/components/compare/CompareLineChart.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 3
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 2
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 5
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 6
+    }
+  },
+  "app/components/compare/CompareWeather.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 13
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 11
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 1
+    }
+  },
+  "app/components/compare/CompareWeatherIcons.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 7
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 3
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 2
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 5
+    }
+  },
+  "app/components/compare/CompareWeatherSingle.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 11
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 15
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 4
+    },
+    "legacy-svelte/no-slot": {
+      "count": 2
+    },
+    "svelte/require-each-key": {
+      "count": 1
+    }
+  },
+  "app/components/settings/ConfigWidget.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 6
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 11
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 5
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 6
+    },
+    "legacy-svelte/no-svelte-component": {
+      "count": 1
+    }
+  },
+  "app/components/settings/FontSizeSettingScreen.svelte": {
+    "id-length": {
+      "count": 2
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 6
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 2
+    }
+  },
+  "app/components/settings/Settings.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 24
+    },
+    "id-length": {
+      "count": 35
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 33
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 6
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 5
+    },
+    "svelte/require-each-key": {
+      "count": 1
+    }
+  },
+  "app/components/settings/SettingsRowIcon.svelte": {
+    "legacy-svelte/no-export-let": {
+      "count": 3
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 1
+    }
+  },
+  "app/components/settings/SettingsSlider.svelte": {
+    "legacy-svelte/no-event-directive": {
+      "count": 3
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 11
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 2
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 2
+    }
+  },
+  "app/components/settings/ThirdPartySoftwareBottomSheet.svelte": {
+    "id-length": {
+      "count": 2
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 1
+    }
+  },
+  "app/components/settings/WidgetsGallery.svelte": {
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 1
+    },
+    "legacy-svelte/no-svelte-component": {
+      "count": 1
+    },
+    "svelte/require-each-key": {
+      "count": 2
+    }
+  },
+  "app/helpers/dataGrid.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "app/helpers/favorites.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "app/helpers/formatter.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "app/helpers/locale.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "app/helpers/sveltehelpers.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    }
+  },
+  "app/main.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "app/modules/features/metar/MetarChartView.svelte": {
+    "legacy-svelte/no-event-directive": {
+      "count": 2
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 2
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-props-globals": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 4
+    }
+  },
+  "app/modules/features/metar/MetarSection.svelte": {
+    "legacy-svelte/no-export-let": {
+      "count": 3
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 4
+    }
+  },
+  "app/modules/features/meteoblue/MeteoBlue.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 1
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 8
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 1
+    },
+    "legacy-svelte/no-module-context": {
+      "count": 1
+    },
+    "legacy-svelte/no-reactive-statement": {
+      "count": 2
+    },
+    "legacy-svelte/no-slot": {
+      "count": 2
+    },
+    "svelte/require-each-key": {
+      "count": 1
+    }
+  },
+  "app/modules/providers/accuweather/accuweather.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "app/modules/providers/atmo/atmo.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 8
+    }
+  },
+  "app/modules/providers/meteoconsult/meteoconsult.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 11
+    }
+  },
+  "app/modules/providers/meteofrance/bra.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/modules/providers/meteofrance/bra.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "app/modules/providers/meteofrance/mf.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 15
+    },
+    "id-length": {
+      "count": 7
+    }
+  },
+  "app/modules/providers/openmeteo/om.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 14
+    },
+    "id-length": {
+      "count": 15
+    }
+  },
+  "app/modules/providers/openweathermap/owm.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "app/services/airQualityData.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "app/services/api.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/services/api.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 13
+    },
+    "id-length": {
+      "count": 17
+    }
+  },
+  "app/services/providers/librewxr.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/services/providers/maptiler.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/services/providers/weatherproviderfactory.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "app/services/weatherData.ts": {
+    "id-length": {
+      "count": 14
+    }
+  },
+  "app/utils/charts/chartDraw.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "app/utils/charts/hourlyCard.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/utils/design/chipsLayout.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "app/utils/http.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "app/utils/ui/index.common.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "app/utils/utils.common.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "app/variables.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "map/src/App.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 4
+    },
+    "legacy-svelte/no-event-directive": {
+      "count": 6
+    }
+  },
+  "map/src/RainViewerLegend.svelte": {
+    "legacy-svelte/no-event-directive": {
+      "count": 1
+    },
+    "legacy-svelte/no-export-let": {
+      "count": 3
+    }
+  },
+  "map/src/wms_header.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 7
+    }
+  }
+}
