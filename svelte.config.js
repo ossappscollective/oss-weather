@@ -33,6 +33,8 @@ module.exports = {
                 [/__IOS__/g, !!webpack_env.ios]
             ].concat(customPreprocess?.replace || []),
             typescript: {
+                // components shipped by plugins (node_modules/.../svelte5) have no tsconfig of their own
+                tsconfigFile: resolve('./tsconfig.json'),
                 compilerOptions: {
                     verbatimModuleSyntax: true,
                     target: 'es2020'
