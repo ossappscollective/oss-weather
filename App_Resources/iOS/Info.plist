@@ -3,9 +3,9 @@
 <plist version="1.0">
   <dict>
     <key>CFBundleShortVersionString</key>
-    <string>3.03.1</string>
+    <string>3.03.2</string>
     <key>CFBundleVersion</key>
-    <string>172</string>
+    <string>173</string>
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
