@@ -1,0 +1,5 @@
+Bug fixes:
+- split the weather "clear" string from the clear button
+- attach the config saved snackbar to its page
+- show an error instead of saving a failed response as the pdf
+- Translations update
