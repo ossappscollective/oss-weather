@@ -136,17 +136,6 @@
       "count": 4
     }
   },
-  "app/components/RadarWidgetView.svelte": {
-    "svelte-native/no-export-let": {
-      "count": 5
-    },
-    "svelte-native/no-module-context": {
-      "count": 1
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 15
-    }
-  },
   "app/components/SelectCity.svelte": {
     "id-length": {
       "count": 3
@@ -192,20 +181,6 @@
     },
     "svelte-native/no-reactive-statement": {
       "count": 3
-    }
-  },
-  "app/components/TopWeatherView.svelte": {
-    "id-length": {
-      "count": 21
-    },
-    "svelte-native/no-export-let": {
-      "count": 7
-    },
-    "svelte-native/no-module-context": {
-      "count": 1
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 37
     }
   },
   "app/components/WeatherComponent.svelte": {

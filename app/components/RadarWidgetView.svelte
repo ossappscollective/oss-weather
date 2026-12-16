@@ -1,9 +1,9 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import type { Canvas } from '@nativescript-community/ui-canvas';
-    import { Paint, Style } from '@nativescript-community/ui-canvas';
+    import { type CanvasView, Paint, Style } from '@nativescript-community/ui-canvas';
     import { Application, ApplicationSettings, Color, type GridLayout, type Image, Screen } from '@nativescript/core';
-    import { onDestroy, onMount } from 'svelte';
+    import { untrack } from 'svelte';
     import {
         RADAR_WIDGET_AUTOLOOP,
         RADAR_WIDGET_BACKGROUND,
@@ -28,62 +28,44 @@
     } from '~/helpers/constants';
     import { lc } from '~/helpers/locale';
     import { modernColors } from '~/helpers/modernTheme';
-    import { request } from '~/services/api';
     import { LIBREWXR_COLORS, LIBREWXR_URL, SETTINGS_LIBREWXR_COLORS, SETTINGS_LIBREWXR_URL } from '~/services/providers/librewxr';
     import { SETTINGS_WEATHER_MAP_SHOW_SNOW, WEATHER_MAP_SHOW_SNOW } from '~/services/providers/maptiler';
     import { chartScrolled } from '~/utils/charts/chartEvents';
     import { colors, designStyle, onSettingsChanged } from '~/variables';
+    import { isCatalogStale, loadCatalog } from './RadarCatalog';
     import { type RadarFrame, mapTilePlacements, radarFrameOffset, radarLoopFrames, radarPointTileUrl } from './RadarWidget';
 
     const RADAR_ZOOM = 7;
     const RADAR_SIZE = 256;
-    const CATALOG_MAX_AGE = 5 * 60 * 1000;
     // the OpenStreetMap tile servers answer requests without an identifying User-Agent with a "blocked" tile (status 200)
     const TILE_HEADERS = { 'User-Agent': `OSSWeather/${__APP_VERSION__} (+https://github.com/ossappscollective/oss-weather)` };
 
-    interface Catalog {
-        baseUrl: string;
-        host: string;
-        past: RadarFrame[];
-        nowcast: RadarFrame[];
-        loadedAt: number;
+    interface Props {
+        coord: { lat: number; lon: number };
+        // card height as a fraction of its width
+        ratio: number;
+        margin: number;
+        width: number;
+        onopen?: () => void;
     }
-    let catalog: Catalog | undefined;
-
-    async function loadCatalog(baseUrl: string) {
-        if (catalog && catalog.baseUrl === baseUrl && Date.now() - catalog.loadedAt < CATALOG_MAX_AGE) {
-            return catalog;
-        }
-        const { content } = await request<{ host?: string; radar: { past: RadarFrame[]; nowcast?: RadarFrame[] } }>({ url: `${baseUrl}/public/weather-maps.json`, method: 'GET' });
-        catalog = { baseUrl, host: content.host || baseUrl, past: content.radar.past, nowcast: content.radar.nowcast ?? [], loadedAt: Date.now() };
-        return catalog;
-    }
-</script>
-
-<script lang="ts">
-    export let coord: { lat: number; lon: number };
-    // card height as a fraction of its width
-    export let ratio: number;
-    export let margin: number;
-    export let width: number;
-    export let onopen: () => void = null;
+    const { coord, ratio, margin, width, onopen = null }: Props = $props();
 
     const gridPaint = new Paint();
     gridPaint.setStyle(Style.STROKE);
     const dotPaint = new Paint();
     dotPaint.setAntiAlias(true);
 
-    let autoloop = true;
-    let showMap = false;
-    let smooth = true;
-    let fade = false;
-    let frameDuration = RADAR_WIDGET_FRAME_DURATION;
+    let autoloop = $state(true);
+    let showMap = $state(false);
+    let smooth = $state(true);
+    let fade = $state(false);
+    let frameDuration = $state(RADAR_WIDGET_FRAME_DURATION);
     let pastMinutes = RADAR_WIDGET_PAST;
     let futureMinutes = RADAR_WIDGET_FUTURE;
     // empty: the app section color
-    let backgroundColor = '';
-    let gridTint = RADAR_WIDGET_GRID_COLOR;
-    let radarOpacity = RADAR_WIDGET_OPACITY;
+    let backgroundColor = $state('');
+    let gridTint = $state(RADAR_WIDGET_GRID_COLOR);
+    let radarOpacity = $state(RADAR_WIDGET_OPACITY);
     function readSettings() {
         autoloop = ApplicationSettings.getBoolean(SETTINGS_RADAR_WIDGET_AUTOLOOP, RADAR_WIDGET_AUTOLOOP);
         showMap = ApplicationSettings.getString(SETTINGS_RADAR_WIDGET_BACKGROUND, RADAR_WIDGET_BACKGROUND) === 'osm';
@@ -102,54 +84,71 @@
         loadFrames(true);
     });
 
-    let appActive = true;
-    let onScreen = false;
-    let container: NativeViewElementNode<GridLayout>;
+    let appActive = $state(true);
+    let onScreen = $state(false);
+    let container = $state.raw<NativeViewElementNode<GridLayout>>();
     // by url: keyed blocks keep their elements when the frames change, an index would go stale
-    const imageViews: Record<string, NativeViewElementNode<Image>> = {};
+    const imageViews = $state<Record<string, NativeViewElementNode<Image>>>({});
 
-    let frames: RadarFrame[] = [];
-    let host = '';
+    let frames = $state.raw<RadarFrame[]>([]);
+    let host = $state('');
     // the latest observation: the other frames are labelled relative to it
-    let nowIndex = -1;
-    let currentIndex = -1;
+    let nowIndex = $state(-1);
+    let currentIndex = $state(-1);
     let timer: ReturnType<typeof setInterval> | undefined;
+    // the fade only applies while the loop runs
+    let looping = $state(false);
 
-    $: side = width - 2 * margin;
-    $: height = side * ratio;
-    $: active = onScreen && appActive;
-    $: tiles = showMap ? mapTilePlacements(coord.lat, coord.lon, RADAR_ZOOM, RADAR_SIZE) : [];
-    $: urls = frames.map((frame) =>
-        radarPointTileUrl(host, frame, {
-            size: RADAR_SIZE,
-            zoom: RADAR_ZOOM,
-            lat: coord.lat,
-            lon: coord.lon,
-            color: ApplicationSettings.getNumber(SETTINGS_LIBREWXR_COLORS, LIBREWXR_COLORS),
-            smooth,
-            snow: ApplicationSettings.getBoolean(SETTINGS_WEATHER_MAP_SHOW_SNOW, WEATHER_MAP_SHOW_SNOW)
-        })
+    const side = $derived(width - 2 * margin);
+    const height = $derived(side * ratio);
+    const active = $derived(onScreen && appActive);
+    const tiles = $derived(showMap ? mapTilePlacements(coord.lat, coord.lon, RADAR_ZOOM, RADAR_SIZE) : []);
+    const urls = $derived(
+        frames.map((frame) =>
+            radarPointTileUrl(host, frame, {
+                size: RADAR_SIZE,
+                zoom: RADAR_ZOOM,
+                lat: coord.lat,
+                lon: coord.lon,
+                color: ApplicationSettings.getNumber(SETTINGS_LIBREWXR_COLORS, LIBREWXR_COLORS),
+                smooth,
+                snow: ApplicationSettings.getBoolean(SETTINGS_WEATHER_MAP_SHOW_SNOW, WEATHER_MAP_SHOW_SNOW)
+            })
+        )
     );
-    $: chip = getChip(frames, currentIndex, nowIndex);
-    $: if (active) {
-        loadFrames();
-    }
-    $: if (active && autoloop && frames.length > 1) {
-        startLoop(frameDuration);
-    } else {
-        stopLoop();
-    }
-    $: applyFrame(currentIndex, urls, imageViews, fade && !!timer);
-    $: if ($chartScrolled >= 0) {
-        checkVisibility();
-    }
-    $: cardColor = backgroundColor || ($designStyle === 'modern' ? $modernColors.colorModernCard : $colors.colorSurfaceContainer);
-    $: gridColor = new Color(gridTint).setAlpha(showMap ? 50 : 26);
-    $: crosshairColor = new Color(gridTint).setAlpha(showMap ? 110 : 80);
-    $: haloColor = new Color(gridTint).setAlpha(60);
-    $: if (gridColor && crosshairColor && haloColor) {
+    const chip = $derived(getChip(frames, currentIndex, nowIndex));
+    $effect(() => {
+        if (active) {
+            untrack(() => loadFrames());
+        }
+    });
+    $effect(() => {
+        if (active && autoloop && frames.length > 1) {
+            const duration = frameDuration;
+            untrack(() => startLoop(duration));
+        } else {
+            untrack(stopLoop);
+        }
+        return stopTimer;
+    });
+    $effect(() => {
+        applyFrame(currentIndex, urls, imageViews, fade && looping);
+    });
+    $effect(() => {
+        if ($chartScrolled >= 0) {
+            untrack(checkVisibility);
+        }
+    });
+    const cardColor = $derived(backgroundColor || ($designStyle === 'modern' ? $modernColors.colorModernCard : $colors.colorSurfaceContainer));
+    const gridColor = $derived(new Color(gridTint).setAlpha(showMap ? 50 : 26));
+    const crosshairColor = $derived(new Color(gridTint).setAlpha(showMap ? 110 : 80));
+    const haloColor = $derived(new Color(gridTint).setAlpha(60));
+    $effect(() => {
+        void gridColor;
+        void crosshairColor;
+        void haloColor;
         gridInvalidate();
-    }
+    });
 
     function getChip(shownFrames: RadarFrame[], index: number, referenceIndex: number) {
         if (!shownFrames[index]) {
@@ -217,9 +216,10 @@
 
     function startLoop(duration: number) {
         stopTimer();
+        looping = true;
         timer = setInterval(() => {
             currentIndex = (currentIndex + 1) % frames.length;
-            if (Date.now() - (catalog?.loadedAt ?? 0) > CATALOG_MAX_AGE) {
+            if (isCatalogStale()) {
                 loadFrames();
             }
         }, duration);
@@ -229,6 +229,7 @@
             clearInterval(timer);
             timer = undefined;
         }
+        looping = false;
     }
     function stopLoop() {
         stopTimer();
@@ -251,17 +252,16 @@
         appActive = true;
         checkVisibility();
     };
-    onMount(() => {
+    $effect(() => {
         Application.on(Application.suspendEvent, onSuspend);
         Application.on(Application.resumeEvent, onResume);
-    });
-    onDestroy(() => {
-        Application.off(Application.suspendEvent, onSuspend);
-        Application.off(Application.resumeEvent, onResume);
-        stopTimer();
+        return () => {
+            Application.off(Application.suspendEvent, onSuspend);
+            Application.off(Application.resumeEvent, onResume);
+        };
     });
 
-    let canvasView: NativeViewElementNode<any>;
+    let canvasView = $state.raw<NativeViewElementNode<CanvasView>>();
     function gridInvalidate() {
         canvasView?.nativeView?.invalidate();
     }
@@ -304,7 +304,7 @@
         {/each}
         <!-- one group so the opacity applies to the visible frames together -->
         <absolutelayout height={side} isUserInteractionEnabled={false} left={0} opacity={radarOpacity} top={0} width={side}>
-            {#each urls as url, index (url)}
+            {#each urls as url (url)}
                 <image bind:this={imageViews[url]} height={side} left={0} opacity={0} src={url} stretch="fill" top={0} width={side} />
             {/each}
         </absolutelayout>
