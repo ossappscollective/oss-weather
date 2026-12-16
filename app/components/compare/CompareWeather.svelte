@@ -9,7 +9,6 @@
     import { showSnack } from '@nativescript-community/ui-snackbar';
     import { ApplicationSettings, NavigatedData, Page, View } from '@nativescript/core';
     import { showError } from '@shared/utils/showError';
-    import { onMount } from 'svelte';
     import CActionBar from '~/components/common/CActionBar.svelte';
     import ListItemAutoSize from '~/components/common/ListItemAutoSize.svelte';
     import { FavoriteLocation } from '~/helpers/favorites';
@@ -17,11 +16,9 @@
     import { NetworkConnectionStateEvent, NetworkConnectionStateEventData, networkService } from '~/services/api';
     import { getProviderForType, getWeather, getWeatherProviderKeys } from '~/services/providers/weatherproviderfactory';
     import { AVAILABLE_COMPARE_WEATHER_DATA, WeatherProps, getWeatherDataIcon, getWeatherDataTitle } from '~/services/weatherData';
-    import { actionBarButtonHeight, colors, windowInset } from '~/variables';
+    import { actionBarButtonHeight, windowInset } from '~/variables';
     import CompareLineChart from './CompareLineChart.svelte';
     import CompareWeatherIcons from './CompareWeatherIcons.svelte';
-
-    $: ({ colorBackground, colorError, colorOnError, colorOnSurfaceVariant, colorPrimary, colorSurface } = $colors);
 
     const CHART_TYPE = {
         [WeatherProps.iconId]: 'weathericons',
@@ -30,26 +27,26 @@
         [WeatherProps.windBearing]: 'scatterchart'
     };
 
-    const possibleDatas = AVAILABLE_COMPARE_WEATHER_DATA.map((k) => ({
-        id: k,
-        type: CHART_TYPE[k] || 'linechart',
-        title: getWeatherDataTitle(k),
-        ...getWeatherDataIcon(k)
+    const possibleDatas = AVAILABLE_COMPARE_WEATHER_DATA.map((prop) => ({
+        id: prop,
+        type: CHART_TYPE[prop] || 'linechart',
+        title: getWeatherDataTitle(prop),
+        ...getWeatherDataIcon(prop)
     }));
 
-    export let weatherLocation: FavoriteLocation;
+    const { weatherLocation }: { weatherLocation: FavoriteLocation } = $props();
     const providerColors = {};
 
     interface Model {
         id: string;
-        title: string;
+        title?: string;
         subtitle?: string;
         name: string;
         color: string;
         shortName: string;
     }
 
-    const modelsList: Model[] = getWeatherProviderKeys().reduce((acc, val) => {
+    const modelsList: Model[] = getWeatherProviderKeys().reduce((acc: Model[], val) => {
         const provider = getProviderForType(val);
         const models = provider.getModels();
         const keys = Object.keys(models);
@@ -75,7 +72,7 @@
                     name: provider.getName() + ': ' + key,
                     color: colorGenerator.getColor().hsl.formatted,
                     shortName: provider.getName().replace(/[^A-Z]+/g, '') + ': ' + key
-                } as Model);
+                });
             }
         } else {
             acc.push({
@@ -83,31 +80,33 @@
                 name: provider.getName(),
                 color: colorGenerator.getColor().hsl.formatted,
                 shortName: provider.getName().replace(/[^A-Z]+/g, '')
-            } as Model);
+            });
         }
         return acc;
     }, []);
     const models: string[] = JSON.parse(ApplicationSettings.getString('compare_models', '["meteofrance", "openweathermap", "openmeteo:best_match"]')).filter(
-        (d) => modelsList.findIndex((m) => m.id === d) !== -1
+        (modelId: string) => modelsList.findIndex((model) => model.id === modelId) !== -1
     );
     const dataToCompare: any[] = JSON.parse(ApplicationSettings.getString('compare_data', '[{"id":"temperature","type":"linechart","forecast":"hourly"}]'));
     let page: NativeViewElementNode<Page>;
     let pullRefresh: NativeViewElementNode<PullToRefresh>;
-    let networkConnected = networkService.connected;
-    let loading = true;
-    let data = [];
+    let networkConnected = $state(networkService.connected);
+    let loading = $state(true);
+    let data = $state.raw([]);
 
-    onMount(async () => {
-        networkService.on(NetworkConnectionStateEvent, (event: NetworkConnectionStateEventData) => {
-            try {
-                if (networkConnected !== event.data.connected) {
-                    networkConnected = event.data.connected;
-                }
-            } catch (error) {
-                showError(error);
+    function onConnectionChanged(event: NetworkConnectionStateEventData) {
+        try {
+            if (networkConnected !== event.data.connected) {
+                networkConnected = event.data.connected;
             }
-        });
+        } catch (error) {
+            showError(error);
+        }
+    }
+    $effect(() => {
+        networkService.on(NetworkConnectionStateEvent, onConnectionChanged);
         networkConnected = networkService.connected;
+        return () => networkService.off(NetworkConnectionStateEvent, onConnectionChanged);
     });
 
     function onNavigatedTo(args: NavigatedData): void {
@@ -137,7 +136,7 @@
                             const providerType = data[0];
                             // TODO: for Open-Meteo make a single request for all models
                             const weatherData = await getWeather(weatherLocation, { minutely: false, current: false, warnings: false, forceModel: true, model: data[1] }, providerType);
-                            const model = modelsList.find((m) => m.id === modelId);
+                            const model = modelsList.find((entry) => entry.id === modelId);
                             return { weatherData, model };
                         } catch (error) {
                             errors.push(error);
@@ -146,24 +145,22 @@
                         }
                     })
                 )
-            ).filter((d) => !!d);
+            ).filter((result) => !!result);
             if (weatherData.length === 0) {
                 showError(errors[0]);
             }
             const newItems = [];
-            for (let i = 0; i < dataToCompare.length; i++) {
-                const d = dataToCompare[i];
-                switch (d.type) {
+            for (const compared of dataToCompare) {
+                switch (compared.type) {
                     default:
                     case 'line':
                     case 'scatter':
-                        // DEV_LOG && console.log('d', d);
                         newItems.push({
                             weatherData,
-                            chartType: d.type,
+                            chartType: compared.type,
                             timestamp: now,
                             hidden: [],
-                            ...d
+                            ...compared
                         });
                 }
             }
@@ -189,9 +186,9 @@
     }
 
     let drawer: DrawerElement;
-    let modelsCollectionView: NativeViewElementNode<CollectionViewWithSwipeMenu>;
-    let dataCollectionView: NativeViewElementNode<CollectionViewWithSwipeMenu>;
-    let collectionView: NativeViewElementNode<CollectionViewWithSwipeMenu>;
+    let modelsCollectionView = $state.raw<NativeViewElementNode<CollectionViewWithSwipeMenu>>();
+    let dataCollectionView = $state.raw<NativeViewElementNode<CollectionViewWithSwipeMenu>>();
+    let collectionView = $state.raw<NativeViewElementNode<CollectionViewWithSwipeMenu>>();
     function toggleLeftDrawer() {
         drawer?.toggle('left');
     }
@@ -214,7 +211,8 @@
         try {
             if (item.type === 'checkbox' || item.type === 'switch') {
                 // we dont want duplicate events so let s timeout and see if we clicking diretly on the checkbox
-                const checkboxView: CheckBox = ((event.object as View).parent as View).getViewById('checkbox');
+                const row = event.object instanceof View ? event.object.parent : null;
+                const checkboxView: CheckBox = row instanceof View ? row.getViewById('checkbox') : null;
                 checkboxTapTimer = setTimeout(() => {
                     checkboxView.checked = !checkboxView.checked;
                 }, 10);
@@ -246,7 +244,7 @@
     }
     async function onDataCheckBox(forecast: string, item, event) {
         const value = event.value;
-        const index = dataToCompare.findIndex((d) => d.id === item.id && d.forecast === forecast);
+        const index = dataToCompare.findIndex((compared) => compared.id === item.id && compared.forecast === forecast);
         if (index === -1) {
             if (value) {
                 dataToCompare.push({ ...item, forecast });
@@ -264,10 +262,10 @@
         return models.indexOf(item.id) !== -1;
     }
     function isHourlyDataSelected(item) {
-        return dataToCompare.findIndex((d) => d.id === item.id && d.forecast === 'hourly') !== -1;
+        return dataToCompare.findIndex((compared) => compared.id === item.id && compared.forecast === 'hourly') !== -1;
     }
     function isDailyDataSelected(item) {
-        return dataToCompare.findIndex((d) => d.id === item.id && d.forecast === 'daily') !== -1;
+        return dataToCompare.findIndex((compared) => compared.id === item.id && compared.forecast === 'daily') !== -1;
     }
 
     function selectModelsTemplate(item, index, items) {
@@ -351,7 +349,7 @@
                             color={item.color}
                             fillColor={item.color}
                             verticalAlignment="center"
-                            oncheckedChange={(e) => onModelCheckBox(item, e)} />
+                            oncheckedChange={(event) => onModelCheckBox(item, event)} />
                     </ListItemAutoSize>
                 {/snippet}
             </CollectionViewList>
@@ -371,8 +369,8 @@
                             paddingTop: 0,
                             paddingBottom: 0
                         }}>
-                        <checkbox checked={isHourlyDataSelected(item)} col={1} ios:marginRight={10} verticalAlignment="center" oncheckedChange={(e) => onDataCheckBox('hourly', item, e)} />
-                        <checkbox checked={isDailyDataSelected(item)} col={2} ios:marginRight={10} verticalAlignment="center" oncheckedChange={(e) => onDataCheckBox('daily', item, e)} />
+                        <checkbox checked={isHourlyDataSelected(item)} col={1} ios:marginRight={10} verticalAlignment="center" oncheckedChange={(event) => onDataCheckBox('hourly', item, event)} />
+                        <checkbox checked={isDailyDataSelected(item)} col={2} ios:marginRight={10} verticalAlignment="center" oncheckedChange={(event) => onDataCheckBox('daily', item, event)} />
                     </ListItemAutoSize>
                 {/snippet}
             </CollectionViewList>

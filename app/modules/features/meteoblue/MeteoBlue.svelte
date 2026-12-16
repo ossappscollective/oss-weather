@@ -1,11 +1,11 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { FailureEventData, FinalEventData, getImagePipeline } from '@nativescript-community/ui-image';
     import { VerticalPosition } from '@nativescript-community/ui-popover';
     import { AWebView } from '@nativescript-community/ui-webview';
     import { ZoomImg } from '@nativescript-community/ui-zoomimage';
-    import { AndroidActivityBackPressedEventData, Application, ImageSource, Page, Screen, View } from '@nativescript/core';
+    import { AndroidActivityBackPressedEventData, Application, EventData, ImageSource, Page, Screen, View } from '@nativescript/core';
     import dayjs from 'dayjs';
-    import { onDestroy, onMount } from 'svelte';
+    import type { OptionType } from '~/components/common/OptionSelect.svelte';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import CActionBar from '~/components/common/CActionBar.svelte';
     import { FavoriteLocation } from '~/helpers/favorites';
@@ -26,23 +26,20 @@
         });
         return { url, queryParams };
     }
-</script>
 
-<script lang="ts">
-    let { colorOnPrimary, colorOnSurface, colorOnSurfaceVariant } = $colors;
-    $: ({ colorOnPrimary, colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary } = $colors);
+    const { colorOnSurface, colorOnSurfaceVariant, colorPrimary } = $derived($colors);
     // modern tabs: sentence case, selected one in the accent weight over a thin primary underline
-    $: modern = $designStyle === 'modern';
+    const modern = $derived($designStyle === 'modern');
     let currentUrl = null;
-    let currentImageSrc = null;
+    let currentImageSrc = $state<string>(null);
     // let pullRefresh: NativeViewElementNode<PullToRefresh>;
     let page: NativeViewElementNode<Page>;
     let zoomImageView: NativeViewElementNode<ZoomImg>;
     let webView: NativeViewElementNode<AWebView>;
-    let loading = false;
-    let tabIndex = 0;
-    let networkConnected = networkService.connected;
-    export let weatherLocation: FavoriteLocation;
+    let loading = $state(false);
+    let tabIndex = $state(0);
+    let networkConnected = $state(networkService.connected);
+    const { weatherLocation }: { weatherLocation: FavoriteLocation } = $props();
     export const maxAge = dayjs.duration({ days: 1 }).asSeconds();
 
     function getUrl(tabIndex) {
@@ -127,27 +124,32 @@
                 webView.nativeView.goBack();
             }
         });
-    onMount(() => {
-        networkService.on(NetworkConnectionStateEvent, (event: NetworkConnectionStateEventData) => {
-            try {
-                if (networkConnected !== event.data.connected) {
-                    networkConnected = event.data.connected;
-                }
-            } catch (error) {
-                showError(error);
+    function onConnectionChanged(event: NetworkConnectionStateEventData) {
+        try {
+            if (networkConnected !== event.data.connected) {
+                networkConnected = event.data.connected;
             }
-        });
+        } catch (error) {
+            showError(error);
+        }
+    }
+    $effect(() => {
+        networkService.on(NetworkConnectionStateEvent, onConnectionChanged);
         if (__ANDROID__) {
             Application.android.on(Application.android.activityBackPressedEvent, onAndroidBackButton);
         }
+        return () => {
+            networkService.off(NetworkConnectionStateEvent, onConnectionChanged);
+            if (__ANDROID__) {
+                Application.android.off(Application.android.activityBackPressedEvent, onAndroidBackButton);
+            }
+        };
     });
-    onDestroy(() => {
-        if (__ANDROID__) {
-            Application.android.off(Application.android.activityBackPressedEvent, onAndroidBackButton);
+    function onWebViewLoaded(event: EventData) {
+        if (!(event.object instanceof AWebView)) {
+            return;
         }
-    });
-    function onWebViewLoaded(e) {
-        (e.object as AWebView).autoExecuteJavaScript('window.nsWebViewBridge.injectStyleSheet("meteoblue", "#display_mobile_ad_in_header {display:none;}\\n.intro{display:none;}", false);', 'css');
+        event.object.autoExecuteJavaScript('window.nsWebViewBridge.injectStyleSheet("meteoblue", "#display_mobile_ad_in_header {display:none;}\\n.intro{display:none;}", false);', 'css');
     }
 
     // async function onPullToRefresh() {
@@ -197,7 +199,8 @@
     }
     function onImageLoaded(event: FinalEventData) {
         const imageRatio = event.imageInfo.getWidth() / event.imageInfo.getHeight();
-        const viewRatio = (event.object as View).getMeasuredWidth() / (event.object as View).getMeasuredHeight();
+        const view = event.object;
+        const viewRatio = view instanceof View ? view.getMeasuredWidth() / view.getMeasuredHeight() : 1;
         let zoomScale = 1;
         if (imageRatio > viewRatio) {
             zoomScale = 1 / viewRatio;
@@ -214,13 +217,13 @@
     }
     async function showOptions(event) {
         try {
-            const options = [
+            const options: OptionType[] = [
                 {
                     icon: 'mdi-share-variant',
                     id: 'share',
                     name: lc('share')
                 }
-            ] as any;
+            ];
             // ).concat(
             //     __ANDROID__
             //         ? [
@@ -297,7 +300,7 @@
                 ontap={showOptions} />
         </CActionBar>
         <gridlayout colSpan={3} columns={new Array(tabs.length).fill('*').join(',')} height={48} row={1}>
-            {#each tabs as tab, index}
+            {#each tabs as tab, index (tab.urlId)}
                 <canvaslabel
                     col={index}
                     color={modern && index !== tabIndex ? colorOnSurfaceVariant : colorOnSurface}

@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { titlecase } from '@nativescript-community/l';
     import { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { VerticalPosition } from '@nativescript-community/ui-popover';
@@ -48,15 +48,14 @@
     import { queryString } from '~/utils/http';
     import { hideLoading, openLink, showPopoverMenu } from '~/utils/ui';
     import { designStyle, fontScale, fonts, screenWidthDips, windowInset } from '~/variables';
-</script>
+    import { untrack } from 'svelte';
 
-<script lang="ts">
-    export let focusPos: { lat: number; lon: number };
+    const { focusPos }: { focusPos: { lat: number; lon: number } } = $props();
     let webView: NativeViewElementNode<AWebView>;
-    let url = '~/assets/map/index.html';
+    let url = $state('~/assets/map/index.html');
     let zoom = 6;
     const customSource = ApplicationSettings.getString(SETTINGS_WEATHER_MAP_CUSTOM_TILE_SOURCE, undefined);
-    let mapCenter = focusPos;
+    let mapCenter = untrack(() => focusPos);
     let animated = true;
     const isLibreWXR = isLibreWXRSource();
     let colors = isLibreWXR ? LIBREWXR_COLORS + '' : WEATHER_MAP_COLORS;
@@ -66,7 +65,7 @@
         // we moved from number to string...
         ApplicationSettings.remove(SETTINGS_WEATHER_MAP_COLORS);
     }
-    let layer = isLibreWXR ? ApplicationSettings.getString(SETTINGS_LIBREWXR_LAYER, LIBREWXR_LAYER) : ApplicationSettings.getString(SETTINGS_WEATHER_MAP_LAYER, WEATHER_MAP_LAYER);
+    let layer = $state(isLibreWXR ? ApplicationSettings.getString(SETTINGS_LIBREWXR_LAYER, LIBREWXR_LAYER) : ApplicationSettings.getString(SETTINGS_WEATHER_MAP_LAYER, WEATHER_MAP_LAYER));
     function updateUrl() {
         url = queryString(
             {
@@ -105,13 +104,13 @@
     const consoleEnabled = !PRODUCTION;
 
     function callJSFunction<T>(method: string, ...args) {
-        // DEV_LOG && console.log('callJSFunction', method, `${method}(${args ? args.map((s) => (typeof s === 'string' ? `"${s}"` : s)).join(',') : ''})`);
+        // DEV_LOG && console.log('callJSFunction', method, `${method}(${args ? args.map((arg) => (typeof arg === 'string' ? `"${arg}"` : arg)).join(',') : ''})`);
         const nView = webView?.nativeView;
         if (!nView) {
             return;
         }
         try {
-            return nView.executeJavaScript<T>(`${method}(${args ? args.map((s) => (typeof s === 'string' ? `"${s}"` : s)).join(',') : ''})`);
+            return nView.executeJavaScript<T>(`${method}(${args ? args.map((arg) => (typeof arg === 'string' ? `"${arg}"` : arg)).join(',') : ''})`);
         } catch (err) {
             showError(err);
         }
@@ -120,17 +119,17 @@
     async function seletMapColors(event) {
         const values = isLibreWXR
             ? LIBREWXR_COLOR_SCHEMES.map((scheme) => ({ name: scheme.title, data: scheme.value + '' }))
-            : WEATHER_MAP_COLOR_SCHEMES.map((k) => ({ name: titlecase(k.replaceAll('_', ' ').toLowerCase()), data: k }));
+            : WEATHER_MAP_COLOR_SCHEMES.map((scheme) => ({ name: titlecase(scheme.replaceAll('_', ' ').toLowerCase()), data: scheme }));
         const currentValue = colors;
         let selectedIndex = -1;
-        const options = values.map((k, index) => {
-            const selected = currentValue === k.data;
+        const options = values.map((entry, index) => {
+            const selected = currentValue === entry.data;
             if (selected) {
                 selectedIndex = index;
             }
             return {
-                name: k.name,
-                data: k.data,
+                name: entry.name,
+                data: entry.data,
                 boxType: 'circle',
                 type: 'checkbox',
                 value: selected
@@ -142,7 +141,7 @@
             vertPos: VerticalPosition.BELOW,
             props: {
                 width: 300 * $fontScale,
-                async onCheckBox(item, value, e) {
+                async onCheckBox(item) {
                     closePopover();
                     if (item !== undefined) {
                         colors = item.data;
@@ -164,14 +163,14 @@
         const values = isLibreWXR ? LIBREWXR_LAYERS : WEATHER_MAP_LAYERS;
         const currentValue = layer;
         let selectedIndex = -1;
-        const options = values.map((k, index) => {
-            const selected = currentValue === k;
+        const options = values.map((value, index) => {
+            const selected = currentValue === value;
             if (selected) {
                 selectedIndex = index;
             }
             return {
-                name: getLayerTitle(k),
-                data: k,
+                name: getLayerTitle(value),
+                data: value,
                 boxType: 'circle',
                 type: 'checkbox',
                 value: selected
@@ -183,7 +182,7 @@
             vertPos: VerticalPosition.BELOW,
             props: {
                 width: 300 * $fontScale,
-                async onCheckBox(item, value, e) {
+                async onCheckBox(item) {
                     closePopover();
                     if (item !== undefined) {
                         layer = item.data;
@@ -335,10 +334,10 @@
             showError(error);
         }
     }
-    function shouldOverrideUrlLoading(e: { cancel; url }) {
-        if (/http(s):\/\//.test(e.url)) {
-            e.cancel = true;
-            openLink(e.url);
+    function shouldOverrideUrlLoading(event: { cancel; url }) {
+        if (/http(s):\/\//.test(event.url)) {
+            event.cancel = true;
+            openLink(event.url);
         }
     }
 </script>

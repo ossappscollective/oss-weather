@@ -7,7 +7,6 @@
     import { showSnack } from '~/utils/ui/snack';
     import { ApplicationSettings, NavigatedData, ObservableArray, Page, View } from '@nativescript/core';
     import { showError } from '@shared/utils/showError';
-    import { onMount } from 'svelte';
     import type { NativeElementNode, NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import CActionBar from '~/components/common/CActionBar.svelte';
     import { ALERT_OPTION_MAX_HEIGHT, CHARTS_LANDSCAPE } from '~/helpers/constants';
@@ -39,7 +38,7 @@
         return { min, max, spread: max - min, count: known.length };
     }
 
-    let dataToCompare: any = JSON.parse(ApplicationSettings.getString('compare_data_single', '{"id":"temperature","type":"linechart","forecast":"hourly"}'));
+    let dataToCompare = $state.raw<any>(JSON.parse(ApplicationSettings.getString('compare_data_single', '{"id":"temperature","type":"linechart","forecast":"hourly"}')));
     const screenOrientation = ApplicationSettings.getBoolean('charts_landscape', CHARTS_LANDSCAPE) ? 'landscape' : undefined;
 
     const CHART_TYPE = {
@@ -56,26 +55,26 @@
     };
 
     const possibleDatas = new ObservableArray(
-        AVAILABLE_COMPARE_WEATHER_DATA.map((k) => ({
-            id: k,
-            type: CHART_TYPE[k] || 'linechart',
-            title: getWeatherDataTitle(k),
-            ...getWeatherDataIcon(k),
-            dailySelected: dataToCompare.id === k && dataToCompare.forecast === 'daily',
-            hourlySelected: dataToCompare.id === k && dataToCompare.forecast === 'hourly'
+        AVAILABLE_COMPARE_WEATHER_DATA.map((prop) => ({
+            id: prop,
+            type: CHART_TYPE[prop] || 'linechart',
+            title: getWeatherDataTitle(prop),
+            ...getWeatherDataIcon(prop),
+            dailySelected: dataToCompare.id === prop && dataToCompare.forecast === 'daily',
+            hourlySelected: dataToCompare.id === prop && dataToCompare.forecast === 'hourly'
         }))
     );
 
-    export let weatherLocation: FavoriteLocation;
+    const { weatherLocation }: { weatherLocation: FavoriteLocation } = $props();
     let providerColors = {};
 
     interface Model {
         id: string;
-        title: string;
+        title?: string;
         subtitle?: string;
         name: string;
         color: string;
-        shortName: string;
+        shortName?: string;
     }
 
     function generateColor(provider: string) {
@@ -95,7 +94,7 @@
         modelsCollectionView?.nativeElement.refreshVisibleItems();
     }
     const modelsList = new ObservableArray<Model>(
-        getWeatherProviderKeys().reduce((acc, val) => {
+        getWeatherProviderKeys().reduce((acc: Model[], val) => {
             const provider = getProviderForType(val);
             const models = provider.getModels();
             const keys = Object.keys(models);
@@ -112,27 +111,27 @@
                         name: provider.getName(),
                         subtitle: provider.getModelName(key),
                         color: colorGenerator.getColor().hsl.formatted
-                    } as Model);
+                    });
                 }
             } else {
                 acc.push({
                     id: provider.id,
                     name: provider.getName(),
                     color: colorGenerator.getColor().hsl.formatted
-                } as Model);
+                });
             }
             return acc;
         }, [])
     );
-    DEV_LOG && console.log(modelsList.map((d) => d.color));
+    DEV_LOG && console.log(modelsList.map((model) => model.color));
     const models: string[] = JSON.parse(ApplicationSettings.getString('compare_models', '["meteofrance", "openweathermap", "openmeteo:best_match"]')).filter(
-        (d) => modelsList.findIndex((m) => m.id === d) !== -1
+        (modelId: string) => modelsList.findIndex((model) => model.id === modelId) !== -1
     );
     // modern: chips for the compared data, its forecast and the number of models (selecting them all would fill the page)
-    $: modern = $designStyle === 'modern';
-    $: ({ colorOnSurfaceVariant } = $colors);
-    let modelCount = models.length;
-    $: dataIcon = styledDataIcon($designStyle, getWeatherDataIcon(dataToCompare.id)) ?? { fontFamily: 'mdi', icon: '' };
+    const modern = $derived($designStyle === 'modern');
+    const { colorOnSurfaceVariant } = $derived($colors);
+    let modelCount = $state(models.length);
+    const dataIcon = $derived(styledDataIcon($designStyle, getWeatherDataIcon(dataToCompare.id)) ?? { fontFamily: 'mdi', icon: '' });
     function modelOf(modelId: string) {
         return modelsList.find((model) => model.id === modelId);
     }
@@ -158,24 +157,26 @@
         const spread = modelSpread(values);
         return spread ? { ...spread, unit } : null;
     }
-    $: spread = modern && currentItem ? spreadNow(currentItem.weatherData) : null;
+    let currentItem = $state.raw<any>();
+    const spread = $derived(modern && currentItem ? spreadNow(currentItem.weatherData) : null);
     let page: NativeViewElementNode<Page>;
     // let pullRefresh: NativeViewElementNode<PullToRefresh>;
-    let networkConnected = networkService.connected;
-    let loading = true;
-    let currentItem;
+    let networkConnected = $state(networkService.connected);
+    let loading = $state(true);
 
-    onMount(async () => {
-        networkService.on(NetworkConnectionStateEvent, (event: NetworkConnectionStateEventData) => {
-            try {
-                if (networkConnected !== event.data.connected) {
-                    networkConnected = event.data.connected;
-                }
-            } catch (error) {
-                showError(error);
+    function onConnectionChanged(event: NetworkConnectionStateEventData) {
+        try {
+            if (networkConnected !== event.data.connected) {
+                networkConnected = event.data.connected;
             }
-        });
+        } catch (error) {
+            showError(error);
+        }
+    }
+    $effect(() => {
+        networkService.on(NetworkConnectionStateEvent, onConnectionChanged);
         networkConnected = networkService.connected;
+        return () => networkService.off(NetworkConnectionStateEvent, onConnectionChanged);
     });
 
     async function refreshData() {
@@ -200,7 +201,7 @@
                             const providerType = data[0];
                             // TODO: for Open-Meteo make a single request for all models
                             const weatherData = await getWeather(weatherLocation, { minutely: false, current: false, warnings: false, forceModel: true, model: data[1] }, providerType);
-                            const model = modelsList.find((m) => m.id === modelId);
+                            const model = modelsList.find((entry) => entry.id === modelId);
                             return { weatherData, model };
                         } catch (error) {
                             errors.push(error);
@@ -209,7 +210,7 @@
                         }
                     })
                 )
-            ).filter((d) => !!d);
+            ).filter((result) => !!result);
             if (weatherData.length === 0) {
                 showError(errors[0]);
             }
@@ -241,8 +242,8 @@
     // }
 
     let drawer: DrawerElement;
-    let modelsCollectionView: NativeViewElementNode<CollectionViewWithSwipeMenu>;
-    let dataCollectionView: NativeViewElementNode<CollectionViewWithSwipeMenu>;
+    let modelsCollectionView = $state.raw<NativeViewElementNode<CollectionViewWithSwipeMenu>>();
+    let dataCollectionView = $state.raw<NativeViewElementNode<CollectionViewWithSwipeMenu>>();
     function toggleLeftDrawer() {
         drawer?.toggle('left');
     }
@@ -263,7 +264,8 @@
     let checkboxTapTimer;
     async function onModelTap(item: Model, event) {
         try {
-            const checkboxView: CheckBox = ((event.object as View).parent as View).getViewById('checkbox');
+            const row = event.object instanceof View ? event.object.parent : null;
+            const checkboxView: CheckBox = row instanceof View ? row.getViewById('checkbox') : null;
             checkboxTapTimer = setTimeout(() => {
                 checkboxView.checked = !checkboxView.checked;
             }, 10);
@@ -293,8 +295,8 @@
     async function onDataCheckBox(forecast: string, item, event) {
         const value = event.value;
         if (value) {
-            const currentlySelectedIndex = possibleDatas.findIndex((d) => d.id === dataToCompare.id);
-            const index = possibleDatas.findIndex((d) => d.id === item.id);
+            const currentlySelectedIndex = possibleDatas.findIndex((data) => data.id === dataToCompare.id);
+            const index = possibleDatas.findIndex((data) => data.id === item.id);
             if (index !== currentlySelectedIndex && currentlySelectedIndex !== -1) {
                 possibleDatas.setItem(currentlySelectedIndex, { ...possibleDatas.getItem(currentlySelectedIndex), dailySelected: false, hourlySelected: false });
             }
@@ -349,7 +351,7 @@
             showError(error);
         }
     }
-    let chartFullscreen = false;
+    let chartFullscreen = $state(false);
     // modern: a bottom sheet to pick the models
     async function selectModels() {
         try {
@@ -429,7 +431,7 @@
                         <cspan fontFamily={$fonts.mdi} fontSize={16 * $fontScale} fontWeight="normal" text="mdi-chevron-down" />
                     </label>
                     <gridlayout class="modernSegmented modernSegmentedOnPage" columns="auto,auto" margin={3}>
-                        {#each ['hourly', 'daily'] as forecast, index}
+                        {#each ['hourly', 'daily'] as forecast, index (forecast)}
                             <label
                                 class={dataToCompare.forecast === forecast ? 'modernSegment modernSegmentCompact modernSegmentSelected' : 'modernSegment modernSegmentCompact'}
                                 col={index}
@@ -528,7 +530,7 @@
                             ios:marginRight={10}
                             fillColor={item.color}
                             verticalAlignment="center"
-                            oncheckedChange={(e) => onModelCheckBox(item, e)} />
+                            oncheckedChange={(event) => onModelCheckBox(item, event)} />
                     </ListItemAutoSize>
                 {/snippet}
             </CollectionViewList>
@@ -552,8 +554,8 @@
                             paddingTop: 0,
                             paddingBottom: 0
                         }}>
-                        <checkbox checked={item.hourlySelected} col={1} ios:marginRight={10} verticalAlignment="center" oncheckedChange={(e) => onDataCheckBox('hourly', item, e)} />
-                        <checkbox checked={item.dailySelected} col={2} ios:marginRight={10} verticalAlignment="center" oncheckedChange={(e) => onDataCheckBox('daily', item, e)} />
+                        <checkbox checked={item.hourlySelected} col={1} ios:marginRight={10} verticalAlignment="center" oncheckedChange={(event) => onDataCheckBox('hourly', item, event)} />
+                        <checkbox checked={item.dailySelected} col={2} ios:marginRight={10} verticalAlignment="center" oncheckedChange={(event) => onDataCheckBox('daily', item, event)} />
                     </ListItemAutoSize>
                 {/snippet}
             </CollectionViewList>
