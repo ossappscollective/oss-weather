@@ -6,21 +6,10 @@
   },
   "map/src/App.svelte": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 4
-    },
-    "svelte-native/no-event-directive": {
-      "count": 6
-    }
-  },
-  "map/src/RainViewerLegend.svelte": {
-    "svelte-native/no-event-directive": {
       "count": 1
     },
-    "svelte-native/no-export-let": {
-      "count": 3
+    "svelte-native/no-event-directive": {
+      "count": 4
     }
   }
 }
