@@ -36,9 +36,8 @@ export let moduleLoaded: boolean;
 
 let OnBackPressedCallback;
 if (SDK_VERSION >= 33) {
-    // `extend` is added by the NativeScript runtime
-    const extendNativeClass: (name: string, implementation: object) => unknown = Reflect.get(androidx.activity.OnBackPressedCallback, 'extend');
-    OnBackPressedCallback = extendNativeClass.call(androidx.activity.OnBackPressedCallback, 'com.akylas.weather.widgets.OnBackPressedCallback', {
+    // the Android build finds the Java class to generate from the literal `Class.extend('name', {...})` call: keep it that way
+    OnBackPressedCallback = (androidx.activity.OnBackPressedCallback as any).extend('com.akylas.weather.widgets.OnBackPressedCallback', {
         handleOnBackPressed() {
             if (Trace.isEnabled()) {
                 Trace.write('NativeScriptActivity.onBackPressed;', Trace.categories.NativeLifecycle);
