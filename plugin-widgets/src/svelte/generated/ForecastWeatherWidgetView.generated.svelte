@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts">
     // Auto-generated Svelte Native component for widget "ForecastWeatherWidget"
     import { Template } from '@nativescript-community/svelte-native/components';
     import { formatDate, l, lc } from '~/helpers/locale';
@@ -9,18 +9,21 @@
     import WidgetChips from 'plugin-widgets/svelte/WidgetChips.svelte';
     import WidgetHourlyChart from 'plugin-widgets/svelte/WidgetHourlyChart.svelte';
     import type { WeatherWidgetData, WidgetConfig } from 'plugin-widgets/WidgetTypes';
-</script>
-<script lang="ts">
-    export let config: WidgetConfig;
-    export let data: WeatherWidgetData;
-    export let size: { width: number; height: number };
 
-    $: fontScaleFactor = (config?.settings?.fontScale ?? 100) / 100;
-    $: ({ colorOnSurface, colorSurfaceVariant } = $colors);
-    $: widgetColor = config.settings.color === null ? colorOnSurface : config.settings.color;
+    interface Props {
+        config: WidgetConfig;
+        data: WeatherWidgetData;
+        size: { width: number; height: number };
+        [key: string]: any;
+    }
+    const { config, data, size, ...rest }: Props = $props();
+
+    const fontScaleFactor = $derived((config?.settings?.fontScale ?? 100) / 100);
+    const { colorOnSurface, colorSurfaceVariant } = $derived($colors);
+    const widgetColor = $derived(config.settings.color === null ? colorOnSurface : config.settings.color);
 </script>
 
-<gridlayout width={size.width} height={size.height} {...$$restProps} class="widget-container">
+<gridlayout width={size.width} height={size.height} {...rest} class="widget-container">
     <stacklayout padding={14} orientation="vertical">
         <gridlayout columns="*,auto" rows="auto">
             <stacklayout orientation="vertical" col={0} verticalAlignment="top">
@@ -46,7 +49,7 @@
             <stacklayout orientation="vertical">
                 <stacklayout orientation="vertical">
                         <gridlayout columns={(data.hourlyData?.slice(0, size.width >= 330 ? 6 : 5) ?? []).map(() => '*').join(',')} rows="auto">
-                            {#each (data.hourlyData?.slice(0, size.width >= 330 ? 6 : 5) ?? []) as item, index}
+                            {#each (data.hourlyData?.slice(0, size.width >= 330 ? 6 : 5) ?? []) as item, index (index)}
                             <stacklayout orientation="vertical" col={index}>
                                 <label text={item.hour} fontSize={(11) * fontScaleFactor} maxLines={1} fontWeight="500" color={widgetColor} horizontalAlignment="center"></label>
                                 <image src={(typeof item.iconPath === 'string' && item.iconPath.startsWith('/') ? item.iconPath : iconService.getIconPath(item.iconPath, true, false, config.iconSet))} width={20} height={20} horizontalAlignment="center"></image>
@@ -61,7 +64,7 @@
             <stacklayout orientation="vertical"></stacklayout>
         {/if}
         <stacklayout orientation="vertical">
-            {#each (data.dailyData?.slice(0, size.height >= 380 ? size.height >= 565 ? 6 : size.height >= 522 ? 5 : size.height >= 479 ? 4 : size.height >= 436 ? 3 : size.height >= 393 ? 2 : 1 : size.height >= 356 ? 4 : size.height >= 313 ? 3 : size.height >= 270 ? 2 : 1) ?? []) as item, index}
+            {#each (data.dailyData?.slice(0, size.height >= 380 ? size.height >= 565 ? 6 : size.height >= 522 ? 5 : size.height >= 479 ? 4 : size.height >= 436 ? 3 : size.height >= 393 ? 2 : 1 : size.height >= 356 ? 4 : size.height >= 313 ? 3 : size.height >= 270 ? 2 : 1) ?? []) as item, index (index)}
             {#if size.width < 250}
                 <gridlayout paddingTop={3} paddingBottom={3} columns="auto,6,auto,4,*,auto" rows="auto">
                     <image src={(typeof item.iconPath === 'string' && item.iconPath.startsWith('/') ? item.iconPath : iconService.getIconPath(item.iconPath, true, false, config.iconSet))} width={22} height={22} col={0} verticalAlignment="center"></image>

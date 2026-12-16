@@ -36,7 +36,9 @@ export let moduleLoaded: boolean;
 
 let OnBackPressedCallback;
 if (SDK_VERSION >= 33) {
-    OnBackPressedCallback = (androidx.activity.OnBackPressedCallback as any).extend('com.akylas.weather.widgets.OnBackPressedCallback', {
+    // `extend` is added by the NativeScript runtime
+    const extendNativeClass: (name: string, implementation: object) => unknown = Reflect.get(androidx.activity.OnBackPressedCallback, 'extend');
+    OnBackPressedCallback = extendNativeClass.call(androidx.activity.OnBackPressedCallback, 'com.akylas.weather.widgets.OnBackPressedCallback', {
         handleOnBackPressed() {
             if (Trace.isEnabled()) {
                 Trace.write('NativeScriptActivity.onBackPressed;', Trace.categories.NativeLifecycle);
@@ -97,9 +99,9 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
     }
 
     public onCreate(activity: androidx.appcompat.app.AppCompatActivity, savedInstanceState: android.os.Bundle, intentOrSuperFunc: android.content.Intent | Function, superFunc?: Function): void {
-        const intent: android.content.Intent = superFunc ? (intentOrSuperFunc as android.content.Intent) : undefined;
-        if (!superFunc) {
-            superFunc = intentOrSuperFunc as Function;
+        const intent = superFunc && typeof intentOrSuperFunc !== 'function' ? intentOrSuperFunc : undefined;
+        if (!superFunc && typeof intentOrSuperFunc === 'function') {
+            superFunc = intentOrSuperFunc;
         }
 
         const isRestart = !!savedInstanceState && moduleLoaded;
@@ -132,12 +134,13 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
         WidgetConfigManager.reloadConfigs();
 
         if (intent && intent.getAction()) {
-            Application.android.notify({
+            const eventData: AndroidActivityNewIntentEventData = {
                 eventName: Application.android.activityNewIntentEvent,
                 object: Application.android,
                 activity,
                 intent
-            } as AndroidActivityNewIntentEventData);
+            };
+            Application.android.notify(eventData);
         }
 
         this.setActivityContent(activity, savedInstanceState, true, intent);
@@ -159,12 +162,13 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
         superFunc.call(activity, intent);
         superSetIntentFunc.call(activity, intent);
 
-        Application.android.notify({
+        const eventData: AndroidActivityNewIntentEventData = {
             eventName: Application.android.activityNewIntentEvent,
             object: Application.android,
             activity,
             intent
-        } as AndroidActivityNewIntentEventData);
+        };
+        Application.android.notify(eventData);
     }
 
     public onStart(activity: any, superFunc: Function): void {
@@ -229,12 +233,12 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
             Trace.write('WidgetConfActivity.onBackPressed;', Trace.categories.NativeLifecycle);
         }
 
-        const args = {
+        const args: AndroidActivityBackPressedEventData = {
             eventName: 'activityBackPressed',
             object: Application.android,
             activity,
             cancel: false
-        } as AndroidActivityBackPressedEventData;
+        };
         Application.android.notify(args);
         if (args.cancel) {
             return;
@@ -245,12 +249,12 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
         if (view instanceof Frame) {
             callSuper = !view.goBack();
         } else {
-            const viewArgs = {
+            const viewArgs: AndroidActivityBackPressedEventData = {
                 eventName: 'activityBackPressed',
                 object: view,
                 activity,
                 cancel: false
-            } as AndroidActivityBackPressedEventData;
+            };
             view.notify(viewArgs);
 
             if (!viewArgs.cancel && !view.onBackPressed()) {
@@ -268,14 +272,15 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
             Trace.write('WidgetConfActivity.onRequestPermissionsResult;', Trace.categories.NativeLifecycle);
         }
 
-        Application.android.notify({
+        const eventData: AndroidActivityRequestPermissionsEventData = {
             eventName: 'activityRequestPermissions',
             object: Application.android,
             activity,
             requestCode,
             permissions,
             grantResults
-        } as AndroidActivityRequestPermissionsEventData);
+        };
+        Application.android.notify(eventData);
     }
 
     public onActivityResult(activity: any, requestCode: number, resultCode: number, data: android.content.Intent, superFunc: Function): void {
@@ -284,14 +289,15 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
             Trace.write(`WidgetConfActivity.onActivityResult(${requestCode}, ${resultCode}, ${data})`, Trace.categories.NativeLifecycle);
         }
 
-        Application.android.notify({
+        const eventData: AndroidActivityResultEventData = {
             eventName: 'activityResult',
             object: Application.android,
             activity,
             requestCode,
             resultCode,
             intent: data
-        } as AndroidActivityResultEventData);
+        };
+        Application.android.notify(eventData);
     }
 
     public resetActivityContent(activity: androidx.appcompat.app.AppCompatActivity): void {
@@ -314,7 +320,7 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
 
             activityRootViewsMap.set(rootView._domId, new WeakRef(rootView));
             const rootViewCssClasses = CSSUtils.getSystemCssClasses();
-            rootViewCssClasses.forEach((c) => this._rootView.cssClasses.add(c));
+            rootViewCssClasses.forEach((cssClass) => this._rootView.cssClasses.add(cssClass));
         }
 
         // setup view as styleScopeHost
@@ -353,7 +359,9 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
             });
 
             const configView = this.componentInstanceInfo.element.nativeView;
-            (rootView as GridLayout).addChild(configView);
+            if (rootView instanceof GridLayout) {
+                rootView.addChild(configView);
+            }
             DEV_LOG && console.log('rootView', rootView);
 
             // Listen for back button to finish activity with result

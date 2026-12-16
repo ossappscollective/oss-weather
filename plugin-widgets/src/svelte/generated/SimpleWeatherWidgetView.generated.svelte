@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts">
     // Auto-generated Svelte Native component for widget "SimpleWeatherWidget"
     import { Template } from '@nativescript-community/svelte-native/components';
     import { formatDate, l, lc } from '~/helpers/locale';
@@ -8,18 +8,21 @@
     import { colors } from '~/variables';
     import WidgetChips from 'plugin-widgets/svelte/WidgetChips.svelte';
     import type { WeatherWidgetData, WidgetConfig } from 'plugin-widgets/WidgetTypes';
-</script>
-<script lang="ts">
-    export let config: WidgetConfig;
-    export let data: WeatherWidgetData;
-    export let size: { width: number; height: number };
 
-    $: fontScaleFactor = (config?.settings?.fontScale ?? 100) / 100;
-    $: ({ colorOnSurface, colorSurfaceVariant } = $colors);
-    $: widgetColor = config.settings.color === null ? colorOnSurface : config.settings.color;
+    interface Props {
+        config: WidgetConfig;
+        data: WeatherWidgetData;
+        size: { width: number; height: number };
+        [key: string]: any;
+    }
+    const { config, data, size, ...rest }: Props = $props();
+
+    const fontScaleFactor = $derived((config?.settings?.fontScale ?? 100) / 100);
+    const { colorOnSurface, colorSurfaceVariant } = $derived($colors);
+    const widgetColor = $derived(config.settings.color === null ? colorOnSurface : config.settings.color);
 </script>
 
-<gridlayout width={size.width} height={size.height} {...$$restProps} class="widget-container">
+<gridlayout width={size.width} height={size.height} {...rest} class="widget-container">
     {#if size.width < 110}
         <stacklayout orientation="vertical">
             <image src={(typeof data.iconPath === 'string' && data.iconPath.startsWith('/') ? data.iconPath : iconService.getIconPath(data.iconPath, true, false, config.iconSet))} width={(Math.min((size.width * 0.5), Math.min((size.height * 0.4), 56)) * 1.3)} height={(Math.min((size.width * 0.5), Math.min((size.height * 0.4), 56)) * 1.3)} visibility={(data.iconPath != null) ? 'visible' : 'collapsed'} horizontalAlignment="center" verticalAlignment="center"></image>
@@ -54,7 +57,7 @@
                 {/if}
                 <absolutelayout height={10}></absolutelayout>
                 <stacklayout orientation="vertical">
-                    {#each (data.dailyData?.slice(0, size.height >= 438 ? 6 : size.height >= 395 ? 5 : size.height >= 352 ? 4 : size.height >= 309 ? 3 : size.height >= 266 ? 2 : 1) ?? []) as item, index}
+                    {#each (data.dailyData?.slice(0, size.height >= 438 ? 6 : size.height >= 395 ? 5 : size.height >= 352 ? 4 : size.height >= 309 ? 3 : size.height >= 266 ? 2 : 1) ?? []) as item, index (index)}
                     {#if size.width < 250}
                         <gridlayout paddingTop={3} paddingBottom={3} columns="auto,6,auto,4,*,auto" rows="auto">
                             <image src={(typeof item.iconPath === 'string' && item.iconPath.startsWith('/') ? item.iconPath : iconService.getIconPath(item.iconPath, true, false, config.iconSet))} width={22} height={22} col={0} verticalAlignment="center"></image>

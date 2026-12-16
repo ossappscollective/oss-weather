@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts" module>
     import { Align, Canvas, Cap, Paint, Path, Style } from '@nativescript-community/ui-canvas';
     import { Color } from '@nativescript/core';
 
@@ -21,10 +21,14 @@
     import type { HourlyData } from '../WidgetTypes';
     const toColor = (value: string | Color) => (value instanceof Color ? value : new Color(value));
 
-    export let hours: HourlyData[] = [];
-    export let limit = 6;
-    export let color: string | Color = '#1C1C1E';
-    export let fontSize = 13;
+    interface Props {
+        hours?: HourlyData[];
+        limit?: number;
+        color?: string | Color;
+        fontSize?: number;
+        [key: string]: any;
+    }
+    const { hours = [], limit = 6, color = '#1C1C1E', fontSize = 13, ...rest }: Props = $props();
 
     function onDraw({ canvas }: { canvas: Canvas }) {
         const shown = (hours ?? []).slice(0, limit);
@@ -84,4 +88,4 @@
     }
 </script>
 
-<canvasview {...$$restProps} on:draw={onDraw} />
+<canvasview {...rest} ondraw={onDraw} />
