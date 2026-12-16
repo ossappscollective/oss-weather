@@ -12,8 +12,7 @@ import {
 } from '@nativescript/core';
 import { CSSUtils } from '@nativescript/core/css/system-classes';
 import { WidgetConfigManager } from '../WidgetConfigManager';
-import { ComponentInstanceInfo } from '@nativescript-community/svelte-native/dom';
-import type ConfigWidget__SvelteComponent_ from '~/components/settings/ConfigWidget.svelte';
+import type { ComponentInstanceInfo } from '@shared/utils/ui';
 import { start as startThemeHelper } from '~/helpers/theme';
 import { onInitRootView } from '~/variables';
 import { SDK_VERSION } from '@nativescript/core/utils';
@@ -201,7 +200,7 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
             Trace.write('WidgetConfActivity.onPostResume();', Trace.categories.NativeLifecycle);
         }
     }
-    componentInstanceInfo: ComponentInstanceInfo<GridLayout, ConfigWidget__SvelteComponent_>;
+    componentInstanceInfo: ComponentInstanceInfo<GridLayout>;
     public onDestroy(activity: any, superFunc: Function): void {
         try {
             if (Trace.isEnabled()) {
@@ -351,7 +350,7 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
                 widgetId: String(this.widgetId),
                 modalMode: true,
                 onMenuIcon: finishSuccess
-            }) as ComponentInstanceInfo<GridLayout, ConfigWidget__SvelteComponent_>;
+            });
 
             const configView = this.componentInstanceInfo.element.nativeView;
             (rootView as GridLayout).addChild(configView);
