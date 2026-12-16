@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { Align, FontMetrics, Paint } from '@nativescript-community/ui-canvas';
     import { Application, ApplicationSettings, Color, ObservableArray, OrientationChangedEventData } from '@nativescript/core';
     import { showError } from '@shared/utils/showError';
@@ -18,7 +18,7 @@
     ];
 
     import { NavigatedData, Page } from '@nativescript/core';
-    import { onDestroy, onMount } from 'svelte';
+    import { untrack } from 'svelte';
     import CActionBar from '~/components/common/CActionBar.svelte';
     import { CHARTS_LANDSCAPE, CHARTS_PORTRAIT_FULLSCREEN } from '~/helpers/constants';
     import { FavoriteLocation } from '~/helpers/favorites';
@@ -33,43 +33,50 @@
     labelPaint.setTextAlign(Align.CENTER);
 
     const mFontMetricsBuffer = new FontMetrics();
-</script>
 
-<script lang="ts">
-    let { colorOnSurface, colorOutline } = $colors;
-    $: ({ colorOnSurface, colorOutline } = $colors);
-    $: modern = $designStyle === 'modern';
-    let zoomHours = 48;
-    export let weatherLocation: FavoriteLocation;
-    export let weatherData: WeatherData;
-    export let forecast = 'hourly';
+    const { colorOnSurface, colorOutline } = $derived($colors);
+    const modern = $derived($designStyle === 'modern');
+    let zoomHours = $state(48);
     const currentData = weatherDataService.currentWeatherData;
-    export let dataToShow = [
-        ...new Set(
-            [WeatherProps.windSpeed, WeatherProps.precipAccumulation, WeatherProps.cloudCover]
-                .filter((s) => currentData.includes(s))
-                .concat([WeatherProps.windSpeed, WeatherProps.windBearing, WeatherProps.iconId, WeatherProps.temperature])
-        )
-    ];
+    interface Props {
+        weatherLocation: FavoriteLocation;
+        weatherData: WeatherData;
+        forecast?: string;
+        dataToShow?: WeatherProps[];
+        [key: string]: any;
+    }
+    const {
+        weatherLocation,
+        weatherData,
+        forecast = 'hourly',
+        dataToShow = [
+            ...new Set(
+                [WeatherProps.windSpeed, WeatherProps.precipAccumulation, WeatherProps.cloudCover]
+                    .filter((prop) => currentData.includes(prop))
+                    .concat([WeatherProps.windSpeed, WeatherProps.windBearing, WeatherProps.iconId, WeatherProps.temperature])
+            )
+        ],
+        ...rest
+    }: Props = $props();
 
     let page: NativeViewElementNode<Page>;
     // let pullRefresh: NativeViewElementNode<PullToRefresh>;
-    let networkConnected = networkService.connected;
+    let networkConnected = $state(networkService.connected);
     const loading = false;
     const screenOrientation = ApplicationSettings.getBoolean('charts_landscape', CHARTS_LANDSCAPE) ? 'landscape' : undefined;
-    let chartHeight = !screenOrientation && !ApplicationSettings.getBoolean('charts_portrait_fullscreen', CHARTS_PORTRAIT_FULLSCREEN) ? screenWidthDips : undefined;
-    let chartView: ReturnType<typeof HourlyChartView>;
+    let chartHeight = $state(!screenOrientation && !ApplicationSettings.getBoolean('charts_portrait_fullscreen', CHARTS_PORTRAIT_FULLSCREEN) ? screenWidthDips : undefined);
+    let chartView = $state.raw<ReturnType<typeof HourlyChartView>>();
 
     const hidden: string[] = [];
     const legends = new ObservableArray<any>([]);
     // modern legend chips: a plain array copy for {#each}, with the data icons
-    let legendItems = [];
+    let legendItems = $state.raw([]);
     const updateLegendItems = () => (legendItems = Array.from({ length: legends.length }, (unused, index) => legends.getItem(index)));
-    $: if (legends) {
-        legends.off(ObservableArray.changeEvent, updateLegendItems);
+    $effect(() => {
         legends.on(ObservableArray.changeEvent, updateLegendItems);
         updateLegendItems();
-    }
+        return () => legends.off(ObservableArray.changeEvent, updateLegendItems);
+    });
     function legendIcon(key: string) {
         return styledDataIcon($designStyle, getWeatherDataIcon(key)) ?? { fontFamily: 'mdi', icon: '' };
     }
@@ -79,22 +86,23 @@
         chartHeight = !landscape && !ApplicationSettings.getBoolean('charts_portrait_fullscreen', CHARTS_PORTRAIT_FULLSCREEN) ? screenWidthDips : undefined;
     }
 
-    onMount(async () => {
-        Application.on(Application.orientationChangedEvent, onOrientationChanged);
-
-        networkService.on(NetworkConnectionStateEvent, (event: NetworkConnectionStateEventData) => {
-            try {
-                if (networkConnected !== event.data.connected) {
-                    networkConnected = event.data.connected;
-                }
-            } catch (error) {
-                showError(error);
+    function onConnectionChanged(event: NetworkConnectionStateEventData) {
+        try {
+            if (networkConnected !== event.data.connected) {
+                networkConnected = event.data.connected;
             }
-        });
+        } catch (error) {
+            showError(error);
+        }
+    }
+    $effect(() => {
+        Application.on(Application.orientationChangedEvent, onOrientationChanged);
+        networkService.on(NetworkConnectionStateEvent, onConnectionChanged);
         networkConnected = networkService.connected;
-    });
-    onDestroy(() => {
-        Application.off(Application.orientationChangedEvent, onOrientationChanged);
+        return () => {
+            Application.off(Application.orientationChangedEvent, onOrientationChanged);
+            networkService.off(NetworkConnectionStateEvent, onConnectionChanged);
+        };
     });
 
     function onNavigatedTo(args: NavigatedData): void {
@@ -107,12 +115,15 @@
         labelPaint.getFontMetrics(mFontMetricsBuffer);
         chartView?.getChart()?.invalidate();
     }
-    fontScale.subscribe(updatePaint);
+    $effect(() => {
+        void $fontScale;
+        untrack(updatePaint);
+    });
 
     function toggleLegend(legendItem, event) {
         try {
             legendItem.enabled = !legendItem.enabled;
-            const index = legends.findIndex((l) => l.id === legendItem.id);
+            const index = legends.findIndex((legend) => legend.id === legendItem.id);
             const hiddenIndex = hidden.indexOf(legendItem.id);
             if (hiddenIndex >= 0 && legendItem.enabled) {
                 hidden.splice(hiddenIndex, 1);
@@ -150,10 +161,10 @@
             <label horizontalAlignment="center" row={1} text={l('no_network').toUpperCase()} verticalAlignment="middle" />
         {:else}
             <!-- modern: zoom switch, the chart filling the page. Then the legend chips (wrapped) under the chart -->
-            <gridlayout row={1} rows="auto,*,auto" {...$$restProps}>
+            <gridlayout row={1} rows="auto,*,auto" {...rest}>
                 {#if modern}
                     <gridlayout class="modernSegmented modernSegmentedOnPage" columns="auto,auto,auto,auto" horizontalAlignment="left" margin="4 14 8 14">
-                        {#each ZOOM_PRESETS as preset, index}
+                        {#each ZOOM_PRESETS as preset, index (preset.hours)}
                             <label
                                 class={zoomHours === preset.hours ? 'modernSegment modernSegmentCompact modernSegmentSelected' : 'modernSegment modernSegmentCompact'}
                                 col={index}

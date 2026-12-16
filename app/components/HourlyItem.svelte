@@ -1,86 +1,58 @@
-<script context="module" lang="ts">
-    import { Align, LayoutAlignment, LinearGradient, Paint, Path, StaticLayout, Style } from '@nativescript-community/ui-canvas';
-    import { ApplicationSettings, Color } from '@nativescript/core';
+<script lang="ts">
+    import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
+    import { Align, type CanvasView, LayoutAlignment, StaticLayout, Style } from '@nativescript-community/ui-canvas';
     import { showError } from '@shared/utils/showError';
     import WeatherIcon from '~/components/WeatherIcon.svelte';
-    import { DEFAULT_HOURLY_ODD_COLORS, SETTINGS_HOURLY_ODD_COLORS } from '~/helpers/constants';
     import { formatDate, formatTime, getEndOfDay, getLocalTime, lc } from '~/helpers/locale';
     import { getEInkShader } from '~/helpers/einkShader';
     import { getCanvas } from '~/helpers/sveltehelpers';
-    import { isEInk, theme } from '~/helpers/theme';
-    import { prefs } from '~/services/preferences';
+    import { isEInk } from '~/helpers/theme';
     import type { Hourly } from '~/services/providers/weather';
     import { WeatherProps, formatWeatherValue, showHourlyPopover, weatherDataService } from '~/services/weatherData';
-    import { generateGradient } from '~/utils/utils.common';
     import { accentFontWeight, alwaysShowPrecipProb, colors, designStyle, fontScale, rainColor, snowColor } from '~/variables';
     import { modernDataColor, precipKind, precipitationFill, splitTimePeriod, textFontFamily, windSpeedColor } from '~/utils/design/designStyle';
     import { splitValueUnit } from '~/utils/weather/valueUnit';
+    import { curvePath, getOddColor, getTemperatureGradient, paint, pathPaint, textPaint, whitePaint } from './HourlyItemStyle';
 
     const MODERN_BAR_INSET = 3;
     const MODERN_BAR_RADIUS = 4;
     const MODERN_GUST_COLOR = '#E24B4A';
 
-    const textPaint = new Paint();
-    textPaint.setTextAlign(Align.CENTER);
-    const paint = new Paint();
-    paint.setTextAlign(Align.CENTER);
-    const whitePaint = new Paint();
-    const pathPaint = new Paint();
-
-    pathPaint.setStrokeWidth(5);
-    pathPaint.setStyle(Style.STROKE);
-    const curvePath = new Path();
-
-    let lastGradient: { min; max; gradient: LinearGradient };
-    let useOddColors = ApplicationSettings.getBoolean(SETTINGS_HOURLY_ODD_COLORS, DEFAULT_HOURLY_ODD_COLORS);
-    let oddColor = useOddColors ? new Color((theme === 'black' ? 0.2 : 0.05) * 255, 120, 120, 120) : null;
-    prefs.on(`key:${SETTINGS_HOURLY_ODD_COLORS}`, () => {
-        useOddColors = ApplicationSettings.getBoolean(SETTINGS_HOURLY_ODD_COLORS, DEFAULT_HOURLY_ODD_COLORS);
-        oddColor = useOddColors ? new Color((theme === 'black' ? 0.2 : 0.05) * 255, 120, 120, 120) : null;
+    interface Props {
+        item: Hourly & {
+            index: number;
+            min: number;
+            max: number;
+            tempDelta: number;
+            curveTempPoints: number[];
+            odd: boolean;
+        };
+        animated?: boolean;
+    }
+    const { item, animated = false }: Props = $props();
+    const { colorOnSurface, colorOnSurfaceVariant } = $derived($colors);
+    $effect.pre(() => {
+        textPaint.setFontFamily(textFontFamily($designStyle));
     });
-</script>
+    let canvasView = $state.raw<NativeViewElementNode<CanvasView>>();
 
-<script lang="ts">
-    $: ({ colorOnSurface, colorOnSurfaceVariant } = $colors);
-    $: textPaint.setFontFamily(textFontFamily($designStyle));
-
-    export let item: Hourly & {
-        index: number;
-        min: number;
-        max: number;
-        tempDelta: number;
-        curveTempPoints: number[];
-        odd: boolean;
-    };
-    export let animated: boolean = false;
-    let canvasView;
-    let precipitationHeight = 0;
-
-    function redraw() {
-        canvasView && canvasView.nativeView.invalidate();
-    }
-    if (isEInk) {
-        whitePaint.setColor('#ffffff');
-        pathPaint.setColor('#7f7f7f');
-    }
-    $: {
-        if (item.precipShowSnow) {
-            precipitationHeight = item.snowfall > 1 ? Math.sqrt(item.snowfall) : item.snowfall;
-        } else {
-            precipitationHeight = item.precipAccumulation > 1 ? Math.sqrt(item.precipAccumulation) : item.precipAccumulation;
-        }
-        if ($designStyle && $accentFontWeight) {
-            redraw();
-        }
-    }
+    const precipitationHeight = $derived(
+        item.precipShowSnow ? (item.snowfall > 1 ? Math.sqrt(item.snowfall) : item.snowfall) : item.precipAccumulation > 1 ? Math.sqrt(item.precipAccumulation) : item.precipAccumulation
+    );
+    $effect(() => {
+        void item;
+        void $designStyle;
+        void $accentFontWeight;
+        canvasView?.nativeView.invalidate();
+    });
     const weatherIconSize = 40;
 
-    function drawEInkText(canvas, text, x, y) {
+    function drawEInkText(canvas, text, posX, posY) {
         canvas.save();
         const staticLayout = new StaticLayout(text, textPaint, canvas.getWidth(), LayoutAlignment.ALIGN_NORMAL, 1, 0, true);
         const width = staticLayout.getLineWidth(0);
         const height = staticLayout.getHeight();
-        canvas.translate(x, y - height);
+        canvas.translate(posX, posY - height);
         canvas.drawRoundRect(-width / 2 - 2, -1, width / 2 + 4, height - 0, 4, 4, whitePaint);
         staticLayout.draw(canvas);
         canvas.restore();
@@ -89,24 +61,24 @@
         try {
             const endDay = getEndOfDay(undefined, item.timezone).valueOf();
             const canvas = getCanvas(event.canvas); // simple trick to get typings
-            const w = canvas.getWidth();
-            const w2 = w / 2;
-            const h = canvas.getHeight();
+            const canvasWidth = canvas.getWidth();
+            const w2 = canvasWidth / 2;
+            const canvasHeight = canvas.getHeight();
             const bottomInset = isEInk ? 0 : 10;
             textPaint.setFontWeight('normal');
             const modern = $designStyle === 'modern' && !isEInk;
             // modern bars: inset and rounded, down near the bottom edge (no color band below)
             const drawBar = (left: number, top: number, right: number) => {
                 if (modern) {
-                    const radius = Math.min(MODERN_BAR_RADIUS * $fontScale, (h - MODERN_BAR_INSET - top) / 2);
-                    canvas.drawRoundRect(left + MODERN_BAR_INSET, top, right - MODERN_BAR_INSET, h - MODERN_BAR_INSET, radius, radius, paint);
+                    const radius = Math.min(MODERN_BAR_RADIUS * $fontScale, (canvasHeight - MODERN_BAR_INSET - top) / 2);
+                    canvas.drawRoundRect(left + MODERN_BAR_INSET, top, right - MODERN_BAR_INSET, canvasHeight - MODERN_BAR_INSET, radius, radius, paint);
                 } else {
-                    canvas.drawRect(left, top, right, h - bottomInset, paint);
+                    canvas.drawRect(left, top, right, canvasHeight - bottomInset, paint);
                 }
             };
 
-            if (!isEInk && !modern && item.odd && oddColor) {
-                canvas.drawColor(oddColor);
+            if (!isEInk && !modern && item.odd && getOddColor()) {
+                canvas.drawColor(getOddColor());
             }
             let color;
             const precipProbability = item.precipProbability;
@@ -115,42 +87,42 @@
                 const snowfall = item.snowfall;
                 if (item.mixedRainSnow && rain >= 0.1 && snowfall >= 0.1) {
                     let height = item.rain > 1 ? Math.sqrt(item.rain) : item.rain;
-                    let precipTop = (0.5 + (1 - height / 5) / 2) * (h - bottomInset);
+                    let precipTop = (0.5 + (1 - height / 5) / 2) * (canvasHeight - bottomInset);
                     const rainFill = precipitationFill($designStyle, 'rain', rainColor.hex, precipProbability);
                     paint.setColor(rainFill.color);
                     paint.setAlpha(rainFill.alpha);
                     if (isEInk) {
                         paint.setShader(getEInkShader());
-                        canvas.drawRect(0, precipTop, w / 2, h - bottomInset, paint);
+                        canvas.drawRect(0, precipTop, canvasWidth / 2, canvasHeight - bottomInset, paint);
                         paint.setShader(null);
                         paint.setStyle(Style.STROKE);
                     }
-                    drawBar(0, precipTop, w / 2);
+                    drawBar(0, precipTop, canvasWidth / 2);
 
                     height = item.snowfall > 1 ? Math.sqrt(item.snowfall) : item.snowfall;
-                    precipTop = (0.5 + (1 - height / 5) / 2) * (h - bottomInset);
+                    precipTop = (0.5 + (1 - height / 5) / 2) * (canvasHeight - bottomInset);
                     const snowFill = precipitationFill($designStyle, 'snow', snowColor.hex, precipProbability);
                     paint.setColor(snowFill.color);
                     paint.setAlpha(snowFill.alpha);
                     if (isEInk) {
                         paint.setShader(getEInkShader());
-                        canvas.drawRect(w / 2, precipTop, w, h - bottomInset, paint);
+                        canvas.drawRect(canvasWidth / 2, precipTop, canvasWidth, canvasHeight - bottomInset, paint);
                         paint.setShader(null);
                         paint.setStyle(Style.STROKE);
                     }
-                    drawBar(w / 2, precipTop, w);
+                    drawBar(canvasWidth / 2, precipTop, canvasWidth);
                 } else {
-                    const precipTop = (0.5 + (1 - precipitationHeight / 5) / 2) * (h - bottomInset);
+                    const precipTop = (0.5 + (1 - precipitationHeight / 5) / 2) * (canvasHeight - bottomInset);
                     const precipFill = precipitationFill($designStyle, precipKind(item), item.precipColor, precipProbability);
                     paint.setColor(precipFill.color);
                     paint.setAlpha(precipFill.alpha);
                     if (isEInk) {
                         paint.setShader(getEInkShader());
-                        canvas.drawRect(0, precipTop, w, h - bottomInset, paint);
+                        canvas.drawRect(0, precipTop, canvasWidth, canvasHeight - bottomInset, paint);
                         paint.setShader(null);
                         paint.setStyle(Style.STROKE);
                     }
-                    drawBar(0, precipTop, w);
+                    drawBar(0, precipTop, canvasWidth);
                 }
 
                 if (isEInk) {
@@ -171,13 +143,13 @@
 
                 if (item.precipAccumulation >= 0.1) {
                     if (isEInk) {
-                        drawEInkText(canvas, formatWeatherValue(item, WeatherProps.precipAccumulation), w2, h);
+                        drawEInkText(canvas, formatWeatherValue(item, WeatherProps.precipAccumulation), w2, canvasHeight);
                     } else if (modern) {
                         textPaint.setFontWeight($accentFontWeight);
-                        canvas.drawText(splitValueUnit(formatWeatherValue(item, WeatherProps.precipAccumulation)).amount, w2, h - deltaY * $fontScale - 2, textPaint);
+                        canvas.drawText(splitValueUnit(formatWeatherValue(item, WeatherProps.precipAccumulation)).amount, w2, canvasHeight - deltaY * $fontScale - 2, textPaint);
                         textPaint.setFontWeight('normal');
                     } else {
-                        canvas.drawText(formatWeatherValue(item, WeatherProps.precipAccumulation), w2, h - deltaY * $fontScale, textPaint);
+                        canvas.drawText(formatWeatherValue(item, WeatherProps.precipAccumulation), w2, canvasHeight - deltaY * $fontScale, textPaint);
                     }
                     deltaY += modern ? 13 : 10;
                 }
@@ -186,24 +158,21 @@
                         textPaint.setColor(colorOnSurfaceVariant);
                     }
                     if (isEInk) {
-                        drawEInkText(canvas, formatWeatherValue(item, WeatherProps.precipProbability), w2, h - deltaY * $fontScale);
+                        drawEInkText(canvas, formatWeatherValue(item, WeatherProps.precipProbability), w2, canvasHeight - deltaY * $fontScale);
                     } else {
-                        canvas.drawText(formatWeatherValue(item, WeatherProps.precipProbability), w2, h - deltaY * $fontScale, textPaint);
+                        canvas.drawText(formatWeatherValue(item, WeatherProps.precipProbability), w2, canvasHeight - deltaY * $fontScale, textPaint);
                     }
                 }
             }
             canvas.save();
             const iconDecale = 27 * $fontScale + weatherIconSize * $fontScale + 11 * $fontScale;
             const lineOffset = iconDecale + 11 * $fontScale + 13 * $fontScale + (11 * $fontScale + 4);
-            const pHeight = h - lineOffset - (22 * $fontScale + 10 * $fontScale);
+            const pHeight = canvasHeight - lineOffset - (22 * $fontScale + 10 * $fontScale);
 
             canvas.translate(0, lineOffset);
             if (item.curveTempPoints) {
                 if (!isEInk) {
-                    if (!lastGradient || lastGradient.min !== item.min || lastGradient.max !== item.max) {
-                        lastGradient = generateGradient(5, item.min, item.max, pHeight + 33, 0);
-                    }
-                    pathPaint.setShader(lastGradient.gradient);
+                    pathPaint.setShader(getTemperatureGradient(item.min, item.max, pHeight + 33));
                 }
                 const points: number[] = item.curveTempPoints.slice();
                 if (item.index === 0) {
@@ -220,26 +189,26 @@
                     points.push(points[points.length - 1], points[points.length - 1], points[points.length - 1]);
                 }
                 curvePath.reset();
-                const pWidth = w;
-                const startX = (-5 * w) / 2;
+                const pWidth = canvasWidth;
+                const startX = (-5 * canvasWidth) / 2;
                 let lastPoint;
                 const intensity = 0.2;
-                points.forEach((p, i) => {
-                    const curXVal = startX + pWidth * i;
-                    const prevXVal = startX + pWidth * Math.max(i - 1, 0);
-                    const nextXVal = startX + pWidth * Math.min(i + 1, points.length - 1);
-                    const prevPrevXVal = startX + pWidth * Math.max(i - 2, 0);
-                    if (i === 0) {
-                        curvePath.moveTo(startX, pHeight * (1 - p));
+                points.forEach((point, pointIndex) => {
+                    const curXVal = startX + pWidth * pointIndex;
+                    const prevXVal = startX + pWidth * Math.max(pointIndex - 1, 0);
+                    const nextXVal = startX + pWidth * Math.min(pointIndex + 1, points.length - 1);
+                    const prevPrevXVal = startX + pWidth * Math.max(pointIndex - 2, 0);
+                    if (pointIndex === 0) {
+                        curvePath.moveTo(startX, pHeight * (1 - point));
                     } else {
                         const prevDx = (curXVal - prevPrevXVal) * intensity;
-                        const prevDy = (pHeight * (1 - p) - pHeight * (1 - points[Math.max(i - 2, 0)])) * intensity;
+                        const prevDy = (pHeight * (1 - point) - pHeight * (1 - points[Math.max(pointIndex - 2, 0)])) * intensity;
                         const curDx = (nextXVal - prevXVal) * intensity;
-                        const curDy = (pHeight * (1 - points[Math.min(i + 1, points.length - 1)]) - pHeight * (1 - lastPoint)) * intensity;
+                        const curDy = (pHeight * (1 - points[Math.min(pointIndex + 1, points.length - 1)]) - pHeight * (1 - lastPoint)) * intensity;
 
-                        curvePath.cubicTo(prevXVal + prevDx, pHeight * (1 - lastPoint) + prevDy, curXVal - curDx, pHeight * (1 - p) - curDy, curXVal, pHeight * (1 - p));
+                        curvePath.cubicTo(prevXVal + prevDx, pHeight * (1 - lastPoint) + prevDy, curXVal - curDx, pHeight * (1 - point) - curDy, curXVal, pHeight * (1 - point));
                     }
-                    lastPoint = p;
+                    lastPoint = point;
                 });
                 canvas.drawPath(curvePath, pathPaint);
             }
@@ -253,10 +222,10 @@
 
             if (item.cloudCeiling > 0) {
                 const heightProb = 1 - item.cloudCeiling / 6000;
-                const top = 0.3 * (h - 30) * heightProb + 13;
+                const top = 0.3 * (canvasHeight - 30) * heightProb + 13;
                 paint.setColor(item.cloudColor);
                 paint.setAlpha((item.cloudCover / 100) * heightProb * 150);
-                canvas.drawRect(0, 0, w, top, paint);
+                canvas.drawRect(0, 0, canvasWidth, top, paint);
                 textPaint.setColor(color);
                 textPaint.setTextSize(10 * $fontScale);
                 textPaint.setAlpha((item.cloudCover / 100) * heightProb * 255);
@@ -266,7 +235,7 @@
             }
             // if (item.iso > 0) {
             //     const heightProb = 1 - item.iso / 8000;
-            //     const top = 0.8 * (h - 30) * heightProb + 13;
+            //     const top = 0.8 * (canvasHeight - 30) * heightProb + 13;
             //     paint.setAlpha(128);
             //     paint.setColor(snowColor);
             //     paint.setStrokeWidth(2);
@@ -282,14 +251,14 @@
             // }
             if (!isEInk && item.aqi && item.aqiColor) {
                 paint.setColor(item.aqiColor);
-                canvas.drawRect(0, 0, w, 3, paint);
+                canvas.drawRect(0, 0, canvasWidth, 3, paint);
                 // paint.setColor(item.color);
-                // canvas.drawRect(0, h - 5, w, h, paint);
+                // canvas.drawRect(0, canvasHeight - 5, canvasWidth, canvasHeight, paint);
                 // } else {
             }
             paint.setColor(item.color);
             if (!isEInk && !modern) {
-                canvas.drawRect(0, h - bottomInset, w, h, paint);
+                canvas.drawRect(0, canvasHeight - bottomInset, canvasWidth, canvasHeight, paint);
             }
 
             // modern: "now" stands out, the other hours are muted
@@ -314,7 +283,7 @@
                 if (getLocalTime(item.time, item.timezone).hour() === 0) {
                     paint.setColor(colorOnSurfaceVariant);
                     paint.setAlpha(80);
-                    canvas.drawLine(0, 0, 0, h, paint);
+                    canvas.drawLine(0, 0, 0, canvasHeight, paint);
                 }
             } else {
                 canvas.drawText(formatTime(item.time, undefined, item.timezone), w2, 16 * $fontScale, textPaint);

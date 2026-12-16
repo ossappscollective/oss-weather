@@ -960,8 +960,8 @@ export const weatherDataService = new DataService();
 
 export async function showHourlyPopover(
     item: CommonWeatherData,
-    props?: Partial<ComponentProps<HourlyPopover__SvelteComponent_>>,
-    options?: Partial<PopoverOptions<ComponentProps<HourlyPopover__SvelteComponent_>>>,
+    props?: Partial<ComponentProps<typeof HourlyPopover__SvelteComponent_>>,
+    options?: Partial<PopoverOptions<ComponentProps<typeof HourlyPopover__SvelteComponent_>>>,
     onCreated?
 ) {
     const HourlyPopover = (await import('~/components/HourlyPopover.svelte')).default;

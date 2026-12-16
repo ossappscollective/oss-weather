@@ -5,7 +5,7 @@
     import { Application } from '@nativescript/core';
     import DailyView from '~/components/DailyView.svelte';
     import TopWeatherView from '~/components/TopWeatherView.svelte';
-    import { computeWindyViewMinHeight } from '~/components/WindyView.svelte';
+    import { computeWindyViewMinHeight } from '~/components/WindyChart';
     import { onThemeChanged } from '~/helpers/theme';
     import { WeatherLocation } from '~/services/api';
     import { iconService, onIconAnimationsChanged } from '~/services/icon';
@@ -66,7 +66,7 @@
         if (!isLayedout) {
             isLayedout = true;
             try {
-                (Application.android.foregroundActivity as android.app.Activity).reportFullyDrawn();
+                Application.android.foregroundActivity.reportFullyDrawn();
             } catch (err) {}
         }
     }

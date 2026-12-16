@@ -6,7 +6,8 @@
     import { ApplicationSettings, Color, Page, StackLayout } from '@nativescript/core';
     import dayjs, { Dayjs } from 'dayjs';
     import AstronomyView from '~/components/astronomy/AstronomyView.svelte';
-    import WindyView, { computeWindyViewMinHeight } from '~/components/WindyView.svelte';
+    import { computeWindyViewMinHeight } from '~/components/WindyChart';
+    import WindyView from '~/components/WindyView.svelte';
     import { SETTINGS_DAILY_PAGE_HOURLY_MODE, SETTINGS_SHOW_CURRENT_DAY_DAILY, SHOW_CURRENT_DAY_DAILY } from '~/helpers/constants';
     import { formatDate, isSameDay, lc } from '~/helpers/locale';
     import { POLLENS_POLLUTANTS_TITLES, Pollutants, getPollutantIndex } from '~/services/airQualityData';
