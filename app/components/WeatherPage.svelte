@@ -56,7 +56,7 @@
     import { gadgetbridgeService } from '~/services/gadgetbridge';
     import { findLocationAction, getLocationActions } from '~/modules/registry';
     import { onIconPackChanged } from '~/services/icon';
-    import { OpenMeteoModels, getOMPreferredModel } from '~/modules/providers/openmeteo/om';
+    import { OpenMeteoModels, type OpenMeteoModel, getOMPreferredModel, isOpenMeteoModel } from '~/modules/providers/openmeteo/om';
     import type { AirQualityData, AqiProviderType, DailyData, Hourly, MarineProviderType, ProviderType, WeatherData } from '~/services/providers/weather';
     import {
         getAirQuality,
@@ -839,8 +839,10 @@
         }
     }
     async function selectOMProviderModel(location: WeatherLocation) {
-        const value = await selectValue<OpenMeteoModels>(
-            Object.keys(OpenMeteoModels).map((key) => ({ data: key as OpenMeteoModels, title: OpenMeteoModels[key] })),
+        const value = await selectValue<OpenMeteoModel>(
+            Object.keys(OpenMeteoModels)
+                .filter(isOpenMeteoModel)
+                .map((key) => ({ data: key, title: OpenMeteoModels[key] })),
             location.omModel || getOMPreferredModel(),
             { title: lc('open_meteo_model') }
         );
@@ -921,7 +923,7 @@
             refreshWeather();
         }
     }
-    function setWeatherLocationOMProviderModel(model: OpenMeteoModels, location: WeatherLocation = weatherLocation) {
+    function setWeatherLocationOMProviderModel(model: OpenMeteoModel, location: WeatherLocation = weatherLocation) {
         DEV_LOG && console.log('setWeatherLocationOMProviderModel', JSON.stringify(location), provider, isFavorite(location));
         location.omModel = model;
         saveWeatherLocation();

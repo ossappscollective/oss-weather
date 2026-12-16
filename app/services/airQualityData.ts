@@ -85,7 +85,7 @@ export function getPollutantIndex(pollutant: Pollutants, cp: number) {
 }
 
 export function getAqiFromPollutants(pollutants: { [k in Pollutants]?: { value: number } }) {
-    return Math.max(...[Pollutants.O3, Pollutants.NO2, Pollutants.PM10, Pollutants.PM25].map((p) => getPollutantIndex(p, pollutants[p].value)));
+    return Math.max(...[Pollutants.O3, Pollutants.NO2, Pollutants.PM10, Pollutants.PM25].map((pollutant) => getPollutantIndex(pollutant, pollutants[pollutant].value)));
 }
 
 export function colorForAqi(value) {
@@ -125,12 +125,12 @@ export function colorForPollen(value) {
     // return '#ff3b30';
 }
 
-export function prepareAirQualityData<T extends CommonAirQualityData>(d: T, lastDay?) {
-    d.aqi = getAqiFromPollutants(d.pollutants);
+export function prepareAirQualityData<T extends CommonAirQualityData>(data: T, lastDay?) {
+    data.aqi = getAqiFromPollutants(data.pollutants);
     if (lastDay) {
         lastDay.tempDatas.aqi = lastDay.tempDatas.aqi || { sum: 0, count: 0 };
-        lastDay.tempDatas.aqi.sum += d.aqi;
+        lastDay.tempDatas.aqi.sum += data.aqi;
         lastDay.tempDatas.aqi.count += 1;
     }
-    return aqiDataIconColors(d);
+    return aqiDataIconColors(data);
 }

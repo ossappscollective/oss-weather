@@ -7,6 +7,7 @@ import { DailyData, Hourly } from '~/services/providers/weather';
 import { MarineWeatherProvider } from '~/services/providers/marineweatherprovider';
 import { GetWeatherOptions } from '~/services/providers/weatherprovider';
 import { startOfDay } from '~/utils/time/dayBounds';
+import { blank } from '~/utils/blank';
 
 const BASE_URL = 'https://ws.meteoconsult.fr/meteoconsultmarine';
 const SEARCH_URL = `${BASE_URL}/android/100/fr/v30/recherche.php`;
@@ -147,15 +148,14 @@ export class MeteoConsultProvider extends MarineWeatherProvider {
         const tidesByTime: Record<number, Tide[]> = {};
         // Parse tides (marees)
         if (response.marees?.length) {
-            for (const t of response.marees) {
-                tidesByTime[localDayStart(t.datetime, weatherLocation.timezone)] = t.etales.map(
-                    (m) =>
-                        ({
-                            time: dayjs.utc(m.datetime).valueOf(),
-                            height: m.hauteur,
-                            type: m.type_etale === 'PM' ? 'high' : 'low',
-                            coef: m.coef ?? undefined
-                        }) as Tide
+            for (const maree of response.marees) {
+                tidesByTime[localDayStart(maree.datetime, weatherLocation.timezone)] = maree.etales.map(
+                    (etale): Tide => ({
+                        time: dayjs.utc(etale.datetime).valueOf(),
+                        height: etale.hauteur,
+                        type: etale.type_etale === 'PM' ? 'high' : 'low',
+                        coef: etale.coef ?? undefined
+                    })
                 );
             }
         }
@@ -165,20 +165,20 @@ export class MeteoConsultProvider extends MarineWeatherProvider {
 
         // Build a lookup of hourly detail data by timestamp
         const hourlyByTime: Record<number, MeteoConsultDetailPrevis> = {};
-        for (const h of detail) {
-            hourlyByTime[parseDateTime(weatherLocation, h.datetime)] = h;
+        for (const detailItem of detail) {
+            hourlyByTime[parseDateTime(weatherLocation, detailItem.datetime)] = detailItem;
         }
 
         // Helper to compute average of non-null hourly values for a daily period
-        function avgFromHourly(field: keyof MeteoConsultDetailPrevis, startTs: number, endTs: number): number | null {
+        function avgFromHourly(field: keyof SeaHour, startTs: number, endTs: number): number | null {
             let total = 0;
             let count = 0;
-            for (const [tsStr, h] of Object.entries(hourlyByTime)) {
+            for (const [tsStr, detailItem] of Object.entries(hourlyByTime)) {
                 const ts = Number(tsStr);
                 if (ts >= startTs && ts < endTs) {
-                    const v = h[field] as number | null;
-                    if (v != null) {
-                        total += v;
+                    const value = detailItem[field];
+                    if (value != null) {
+                        total += value;
                         count++;
                     }
                 }
@@ -232,49 +232,49 @@ export class MeteoConsultProvider extends MarineWeatherProvider {
         // }
 
         const simpleByDate: Record<string, MeteoConsultSimplePrevis> = {};
-        for (const s of simple) {
-            simpleByDate[localDayStart(s.datetime, weatherLocation.timezone)] = s;
+        for (const simpleItem of simple) {
+            simpleByDate[localDayStart(simpleItem.datetime, weatherLocation.timezone)] = simpleItem;
         }
         // DEV_LOG && console.log('simpleByDate', JSON.stringify(simpleByDate));
-        const hourlyData = Object.entries(hourlyByTime).map(([time, h]) => {
-            const d = {} as Hourly;
-            d.time = parseInt(time, 10);
-            if (h.teau != null) d.seaTemperature = h.teau;
-            if (h.hauteurvague != null) d.waveHeight = h.hauteurvague;
-            if (h.hauteurvaguemax != null) d.waveHeightMax = h.hauteurvaguemax;
-            if (h.hauteurhoule != null) d.swellHeight = h.hauteurhoule;
+        const hourlyData = Object.entries(hourlyByTime).map(([time, detailItem]) => {
+            const hour = blank<Hourly>();
+            hour.time = parseInt(time, 10);
+            if (detailItem.teau != null) hour.seaTemperature = detailItem.teau;
+            if (detailItem.hauteurvague != null) hour.waveHeight = detailItem.hauteurvague;
+            if (detailItem.hauteurvaguemax != null) hour.waveHeightMax = detailItem.hauteurvaguemax;
+            if (detailItem.hauteurhoule != null) hour.swellHeight = detailItem.hauteurhoule;
 
-            return d;
+            return hour;
         });
 
-        const r = {
+        const marine = {
             time: Date.now(),
             daily: {
-                data: Object.entries(simpleByDate).map(([time, day]) => {
-                    const d = {} as DailyData;
-                    d.time = parseInt(time, 10);
-                    if (tidesByTime[d.time]) {
-                        d.tides = tidesByTime[d.time];
+                data: Object.entries(simpleByDate).map(([time, simpleDay]) => {
+                    const day = blank<DailyData>();
+                    day.time = parseInt(time, 10);
+                    if (tidesByTime[day.time]) {
+                        day.tides = tidesByTime[day.time];
                     }
-                    const startTs = d.time;
+                    const startTs = day.time;
                     const endTs = startTs + 24 * 60 * 60 * 1000;
 
-                    const seaTemperature = day.teau ?? avgFromHourly('teau', startTs, endTs);
-                    const waveHeight = day.hauteurvague ?? avgFromHourly('hauteurvague', startTs, endTs);
-                    const waveHeightMax = day.hauteurvaguemax ?? avgFromHourly('hauteurvaguemax', startTs, endTs);
-                    const swellHeight = day.hauteurhoule ?? avgFromHourly('hauteurhoule', startTs, endTs);
+                    const seaTemperature = simpleDay.teau ?? avgFromHourly('teau', startTs, endTs);
+                    const waveHeight = simpleDay.hauteurvague ?? avgFromHourly('hauteurvague', startTs, endTs);
+                    const waveHeightMax = simpleDay.hauteurvaguemax ?? avgFromHourly('hauteurvaguemax', startTs, endTs);
+                    const swellHeight = simpleDay.hauteurhoule ?? avgFromHourly('hauteurhoule', startTs, endTs);
 
-                    if (seaTemperature != null) d.seaTemperature = seaTemperature;
-                    if (waveHeight != null && waveHeight > 0) d.waveHeight = waveHeight;
-                    if (waveHeightMax != null && waveHeightMax > 0) d.waveHeightMax = waveHeightMax;
-                    if (swellHeight != null && swellHeight > 0) d.swellHeight = swellHeight;
-                    return d;
+                    if (seaTemperature != null) day.seaTemperature = seaTemperature;
+                    if (waveHeight != null && waveHeight > 0) day.waveHeight = waveHeight;
+                    if (waveHeightMax != null && waveHeightMax > 0) day.waveHeightMax = waveHeightMax;
+                    if (swellHeight != null && swellHeight > 0) day.swellHeight = swellHeight;
+                    return day;
                 })
             },
             hourly: hourlyData
         };
-        r.hourly = hourlyData;
-        return r;
+        marine.hourly = hourlyData;
+        return marine;
     }
 }
 
@@ -306,8 +306,8 @@ function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
     const earthRadiusKm = 6371;
     const dLat = ((lat2 - lat1) * Math.PI) / 180;
     const dLon = ((lon2 - lon1) * Math.PI) / 180;
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
-    return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const haversine = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+    return earthRadiusKm * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
 }
 
 export function pickMarineLocation<T extends MarineSearchLocation>(locations: T[] | undefined, coord: { lat: number; lon: number }, maxDistanceKm: number): T | null {

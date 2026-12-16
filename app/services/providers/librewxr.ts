@@ -90,6 +90,7 @@ export function getWeatherMapSourceSetting() {
 }
 
 export function getLibreWXRSettings() {
+    const textFieldProperties: TextFieldProperties = { keyboardType: 'url', autocapitalizationType: 'none', autocorrect: false };
     return [
         {
             type: 'prompt',
@@ -100,11 +101,7 @@ export function getLibreWXRSettings() {
             default: () => ApplicationSettings.getString(SETTINGS_LIBREWXR_URL, LIBREWXR_URL),
             description: () => ApplicationSettings.getString(SETTINGS_LIBREWXR_URL, LIBREWXR_URL),
             title: lc('librewxr_server'),
-            textFieldProperties: {
-                keyboardType: 'url',
-                autocapitalizationType: 'none',
-                autocorrect: false
-            } as TextFieldProperties
+            textFieldProperties
         },
         {
             key: SETTINGS_LIBREWXR_COLORS,

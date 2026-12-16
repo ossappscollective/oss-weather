@@ -17,7 +17,7 @@ vi.mock('./mf', () => ({ MFProvider: {} }));
 import type { WeatherLocation } from '~/services/api';
 import { braAction } from './bra';
 
-const location = (lon: number, lat: number, timezone = 'Europe/Paris') => ({ coord: { lon, lat }, timezone }) as WeatherLocation;
+const location = (lon: number, lat: number, timezone = 'Europe/Paris'): WeatherLocation => ({ name: 'test', coord: { lon, lat }, timezone });
 
 describe('braAction.isAvailable', () => {
     it('is available in a massif', () => {
