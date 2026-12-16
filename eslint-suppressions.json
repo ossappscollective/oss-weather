@@ -77,26 +77,6 @@
       "count": 1
     }
   },
-  "app/components/HourlyChartView.svelte": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 11
-    },
-    "id-length": {
-      "count": 17
-    },
-    "svelte-native/no-export-let": {
-      "count": 13
-    },
-    "svelte-native/no-module-context": {
-      "count": 1
-    },
-    "svelte-native/no-props-globals": {
-      "count": 1
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 3
-    }
-  },
   "app/components/HourlyItem.svelte": {
     "id-length": {
       "count": 6
@@ -256,20 +236,6 @@
     },
     "svelte-native/no-export-let": {
       "count": 5
-    },
-    "svelte-native/no-module-context": {
-      "count": 1
-    },
-    "svelte-native/no-props-globals": {
-      "count": 1
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 7
-    }
-  },
-  "app/components/common/BaseChart.svelte": {
-    "svelte-native/no-export-let": {
-      "count": 19
     },
     "svelte-native/no-module-context": {
       "count": 1

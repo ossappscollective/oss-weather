@@ -58,11 +58,10 @@
     const loading = false;
     const screenOrientation = ApplicationSettings.getBoolean('charts_landscape', CHARTS_LANDSCAPE) ? 'landscape' : undefined;
     let chartHeight = !screenOrientation && !ApplicationSettings.getBoolean('charts_portrait_fullscreen', CHARTS_PORTRAIT_FULLSCREEN) ? screenWidthDips : undefined;
-    let chartView: HourlyChartView;
+    let chartView: ReturnType<typeof HourlyChartView>;
 
-    let chartInitialized;
     const hidden: string[] = [];
-    let legends: ObservableArray<any>;
+    const legends = new ObservableArray<any>([]);
     // modern legend chips: a plain array copy for {#each}, with the data icons
     let legendItems = [];
     const updateLegendItems = () => (legendItems = Array.from({ length: legends.length }, (unused, index) => legends.getItem(index)));
@@ -106,7 +105,7 @@
     function updatePaint() {
         labelPaint.textSize = 10 * $fontScale;
         labelPaint.getFontMetrics(mFontMetricsBuffer);
-        chartView?.nativeView?.invalidate();
+        chartView?.getChart()?.invalidate();
     }
     fontScale.subscribe(updatePaint);
 
@@ -171,8 +170,7 @@
                     row={1}
                     verticalAlignment={chartHeight && !modern ? 'center' : 'stretch'}
                     visibleHours={modern ? zoomHours : null}
-                    bind:legends
-                    bind:chartInitialized />
+                    {legends} />
                 <wraplayout padding="4 11 8 11" row={2}>
                     {#each legendItems as legend (legend.id)}
                         <label
