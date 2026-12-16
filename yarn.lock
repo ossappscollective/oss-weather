@@ -8047,6 +8047,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"devalue@npm:^6.0.4":
+  version: 6.0.4
+  resolution: "devalue@npm:6.0.4"
+  checksum: 10/a577f71cfdbb8ca8b19cbbc8f92d77a6d2397cf1297f61036ecc17a83c5a2fb426f57b2b13b09fdd4d22220a60596194acc29a0c18657665f5478b72c2c3294b
+  languageName: node
+  linkType: hard
+
 "diff@npm:^4.0.1":
   version: 4.0.4
   resolution: "diff@npm:4.0.4"
@@ -11006,7 +11013,7 @@ __metadata:
     html-webpack-plugin: "npm:^5.6.0"
     maplibre-gl: "npm:^4.5.0"
     mini-css-extract-plugin: "npm:^2.9.0"
-    svelte: "npm:5.59.0"
+    svelte: "npm:5.61.1"
     svelte-range-slider-pips: "npm:^2.3.1"
     tsconfig-paths-webpack-plugin: "npm:^4.1.0"
     webpack: "npm:5.93.0"
@@ -13711,7 +13718,7 @@ __metadata:
     plugin-widgets: "portal:plugin-widgets"
     polygon-lookup: "npm:2.7.0"
     suncalc: "npm:1.9.0"
-    svelte: "npm:5.59.0"
+    svelte: "npm:5.61.1"
     svelte-check: "npm:4.3.5"
     svelte-loader: "npm:3.2.4"
     svelte-preprocess: "npm:6.0.3"
@@ -14728,6 +14735,29 @@ __metadata:
     magic-string: "npm:^0.30.11"
     zimmerframe: "npm:^1.1.2"
   checksum: 10/112a21a3722f136a7df6448a5a37bdad490b6f75b9927593c64dd468eb41d89e760fda0e4dbe6d5b3990dcb59ffbf7e958f6e8715416af6263641ea5fd2b38cf
+  languageName: node
+  linkType: hard
+
+"svelte@npm:5.61.1":
+  version: 5.61.1
+  resolution: "svelte@npm:5.61.1"
+  dependencies:
+    "@jridgewell/remapping": "npm:^2.3.5"
+    "@jridgewell/sourcemap-codec": "npm:^1.6.0"
+    "@sveltejs/acorn-typescript": "npm:^1.0.13"
+    "@types/estree": "npm:^1.0.9"
+    acorn: "npm:^8.18.0"
+    aria-query: "npm:5.3.1"
+    axobject-query: "npm:^4.1.0"
+    clsx: "npm:^2.1.1"
+    devalue: "npm:^6.0.4"
+    esm-env: "npm:^1.2.1"
+    esrap: "npm:^2.4.2"
+    is-reference: "npm:^3.0.3"
+    locate-character: "npm:^3.0.0"
+    magic-string: "npm:^0.30.11"
+    zimmerframe: "npm:^1.1.2"
+  checksum: 10/1d3f997410a2921f84b6a23a2c3d2756f9256db1ba33fb3ec97d9374e30bd586af419c5ddc8d3fbe8cfd94db7aa238d9f298c01156d0523955451aafcd4deaa7
   languageName: node
   linkType: hard
 
