@@ -34,14 +34,14 @@ export async function showAlertOptionSelect<T>(props?: ComponentProps<typeof Opt
             onClose: (result) => {
                 view.bindingContext.closeCallback(result);
             },
-            onCheckBox(item, value, e) {
+            onCheckBox(item) {
                 view.bindingContext.closeCallback(item);
             },
             trackingScrollView: 'collectionView',
             titleFontWeight: __IOS__ ? 'bold' : null,
             ...props,
             height: dialogListHeight(props?.height ?? null, Screen.mainScreen.heightDIPs)
-        }) as ComponentInstanceInfo<GridLayout>;
+        });
         const view: View = componentInstanceInfo.element.nativeView;
         const result = await alert({
             view,
@@ -132,7 +132,7 @@ export function createView<T extends View>(claz: new () => T, props: Partial<Pic
     const view: T = new claz();
     Object.assign(view, props);
     if (events) {
-        Object.keys(events).forEach((k) => view.on(k, events[k]));
+        Object.keys(events).forEach((eventName) => view.on(eventName, events[eventName]));
     }
     return view;
 }
@@ -226,8 +226,8 @@ export async function selectValue<T = any>(
 ) {
     // return tryCatch(async () => {
     let selectedIndex = -1;
-    options = options.map((d, index) => {
-        const selected = currentValue === d.data;
+    options = options.map((option, index) => {
+        const selected = currentValue === option.data;
         if (selected) {
             selectedIndex = index;
         }
@@ -235,7 +235,7 @@ export async function selectValue<T = any>(
             boxType: 'circle',
             type: 'checkbox',
             value: selected,
-            ...d
+            ...option
         };
     });
     const result = await showAlertOptionSelect(
@@ -249,7 +249,7 @@ export async function selectValue<T = any>(
         },
         alertOptions
     );
-    return result?.data as T;
+    return result?.data;
     // });
 }
 

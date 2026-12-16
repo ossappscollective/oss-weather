@@ -38,20 +38,20 @@ export function drawProbabilityBar(canvas: Canvas, left: number, right: number, 
 }
 
 // a value centered on x: amount in the accent weight, its unit regular
-export function drawCenteredValue(canvas: Canvas, paint: Paint, value: string | number, x: number, y: number, fontScale: number) {
+export function drawCenteredValue(canvas: Canvas, paint: Paint, value: string | number, centerX: number, baselineY: number, fontScale: number) {
     const { amount, unit } = splitValueUnit(value);
     paint.setFontWeight(get(accentFontWeight));
     const amountWidth = paint.measureText(amount);
     paint.setFontWeight('normal');
     const unitLeft = amountWidth + (unit ? 2 * fontScale : 0);
-    const left = x - (unitLeft + (unit ? paint.measureText(unit) : 0)) / 2;
+    const left = centerX - (unitLeft + (unit ? paint.measureText(unit) : 0)) / 2;
     const align = paint.getTextAlign();
     paint.setTextAlign(Align.LEFT);
     if (unit) {
-        canvas.drawText(unit, left + unitLeft, y, paint);
+        canvas.drawText(unit, left + unitLeft, baselineY, paint);
     }
     paint.setFontWeight(get(accentFontWeight));
-    canvas.drawText(amount, left, y, paint);
+    canvas.drawText(amount, left, baselineY, paint);
     paint.setFontWeight('normal');
     paint.setTextAlign(align);
 }
