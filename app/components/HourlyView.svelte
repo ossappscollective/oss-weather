@@ -10,19 +10,20 @@
     import { iconService } from '~/services/icon';
     import { accentFontWeight, colors, designStyle, fontScale, onUnitsChanged } from '~/variables';
 
-    let { colorBackground, colorOnSurface, colorOutline } = $colors;
-    $: ({ colorBackground, colorOnSurface, colorOutline } = $colors);
+    const { items, ...rest }: { items: any[]; [key: string]: any } = $props();
+    const { colorBackground, colorOnSurface, colorOutline } = $derived($colors);
     // modern: the hourly views sit in cards, the edges fade into the card color
-    $: edgeColor = $designStyle === 'modern' ? $modernColors.colorModernCard : colorBackground;
+    const edgeColor = $derived($designStyle === 'modern' ? $modernColors.colorModernCard : colorBackground);
 
-    export let items: any[];
-    let collectionView: NativeViewElementNode<CollectionView>;
-    let showLeftShadowOpacity = 0;
-    let showRightShadowOpacity = 1;
+    let collectionView = $state.raw<NativeViewElementNode<CollectionView>>();
+    let showLeftShadowOpacity = $state(0);
+    let showRightShadowOpacity = $state(1);
     // modern: a chip on the left names the day of the first visible hour, once scrolled
-    let firstVisibleIndex = 0;
-    $: columnWidth = 68 * $fontScale;
-    $: dayChipText = $designStyle === 'modern' && firstVisibleIndex > 0 && items?.[firstVisibleIndex] ? formatDate(items[firstVisibleIndex].time, 'ddd', items[firstVisibleIndex].timezoneOffset) : '';
+    let firstVisibleIndex = $state(0);
+    const columnWidth = $derived(68 * $fontScale);
+    const dayChipText = $derived(
+        $designStyle === 'modern' && firstVisibleIndex > 0 && items?.[firstVisibleIndex] ? formatDate(items[firstVisibleIndex].time, 'ddd', items[firstVisibleIndex].timezoneOffset) : ''
+    );
 
     function onDataPopulated() {
         showLeftShadowOpacity = 0;
@@ -52,7 +53,7 @@
     }
 </script>
 
-<gridlayout borderBottomColor={colorOutline} borderBottomWidth={$isEInkStore ? 1 : 0} {...$$restProps}>
+<gridlayout borderBottomColor={colorOutline} borderBottomWidth={$isEInkStore ? 1 : 0} {...rest}>
     <CollectionViewList
         bind:element={collectionView}
         id="hourly"

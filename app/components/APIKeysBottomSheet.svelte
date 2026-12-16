@@ -1,16 +1,17 @@
 <script lang="ts">
     import { closeBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
     import { debounce } from '@nativescript/core/utils';
+    import { untrack } from 'svelte';
     import { l, lc } from '~/helpers/locale';
     import { MaptilerProvider } from '~/services/providers/maptiler';
     import type { ProviderType } from '~/services/providers/weather';
     import { getProviderClass } from '~/services/providers/weatherproviderfactory';
     import { openLink } from '~/utils/ui';
 
-    let canClose = false;
-    export let provider: ProviderType;
-    const providerClass = provider === 'maptiler' ? MaptilerProvider : getProviderClass(provider);
-    let apiKey = providerClass.getApiKey();
+    const { provider }: { provider: ProviderType } = $props();
+    const providerClass = $derived(provider === 'maptiler' ? MaptilerProvider : getProviderClass(provider));
+    let apiKey = $state(untrack(() => providerClass.getApiKey()));
+    const canClose = $derived(!!apiKey && apiKey.length > 0);
 
     function openWebsite() {
         openLink(providerClass.getUrl());
@@ -21,13 +22,9 @@
         closeBottomSheet(true);
     }
 
-    const onKeyChange = debounce((e) => {
-        apiKey = e.value;
+    const onKeyChange = debounce((event: { value: string }) => {
+        apiKey = event.value;
     }, 1000);
-
-    $: {
-        canClose = !!apiKey && apiKey.length > 0;
-    }
 </script>
 
 <gesturerootview rows="auto">

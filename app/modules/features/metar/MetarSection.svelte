@@ -8,22 +8,26 @@
     import { fetchMetarReports } from './metar';
     import { MetarReport, MetarSeriesProp, metarSeries } from './report';
 
-    export let weatherLocation: WeatherLocation;
-    export let timezone: TimezoneInput;
-    export let isCurrentDay: boolean;
+    import { untrack } from 'svelte';
+
+    const { weatherLocation, timezone, isCurrentDay }: { weatherLocation: WeatherLocation; timezone: TimezoneInput; isCurrentDay: boolean } = $props();
 
     const METAR_CHARTS: { series: MetarSeriesProp; weatherProp: WeatherProps }[] = [
         { series: 'temperature', weatherProp: WeatherProps.temperature },
         { series: 'windSpeed', weatherProp: WeatherProps.windSpeed },
         { series: 'sealevelPressure', weatherProp: WeatherProps.sealevelPressure }
     ];
-    let metarReports: MetarReport[] = [];
-    $: modern = $designStyle === 'modern';
-    $: metarCharts = METAR_CHARTS.map((chart) => ({ ...chart, points: metarSeries(metarReports, chart.series) })).filter((chart) => chart.points.length > 1);
-    $: metarTitle = `METAR ${weatherLocation?.metarStation?.icao}`;
+    let metarReports = $state.raw<MetarReport[]>([]);
+    const modern = $derived($designStyle === 'modern');
+    const metarCharts = $derived(METAR_CHARTS.map((chart) => ({ ...chart, points: metarSeries(metarReports, chart.series) })).filter((chart) => chart.points.length > 1));
+    const metarTitle = $derived(`METAR ${weatherLocation?.metarStation?.icao}`);
 
     // the page changes day in place: the reports follow the day shown
-    $: loadReports(weatherLocation?.metarStation, isCurrentDay);
+    $effect(() => {
+        const station = weatherLocation?.metarStation;
+        const isToday = isCurrentDay;
+        untrack(() => loadReports(station, isToday));
+    });
 
     async function loadReports(station: WeatherLocation['metarStation'], isToday: boolean) {
         metarReports = [];

@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { AWebView } from '@nativescript-community/ui-webview';
     import { ApplicationSettings } from '@nativescript/core';
     import { showError } from '@shared/utils/showError';
@@ -11,15 +11,14 @@
     import { openLink } from '~/utils/ui';
     import { accentFontWeight, designStyle, fontScale, fonts, windowInset } from '~/variables';
     import { SETTINGS_WEATHER_MAP_CUSTOM_TILE_SOURCE } from '~/services/providers/maptiler';
-</script>
+    import { untrack } from 'svelte';
 
-<script lang="ts">
-    export let focusPos: { lat: number; lon: number } = { lat: 45, lon: 5 };
+    const { focusPos = { lat: 45, lon: 5 } }: { focusPos?: { lat: number; lon: number } } = $props();
     let webView: NativeViewElementNode<AWebView>;
-    let url = '~/assets/map/index.html';
+    let url = $state('~/assets/map/index.html');
     let zoom = 8;
     const customSource = ApplicationSettings.getString(SETTINGS_WEATHER_MAP_CUSTOM_TILE_SOURCE, undefined);
-    let mapCenter = focusPos;
+    let mapCenter = untrack(() => focusPos);
     let animated = false;
 
     function updateUrl() {
@@ -32,13 +31,13 @@
     const consoleEnabled = !PRODUCTION;
 
     function callJSFunction<T>(method: string, ...args) {
-        // DEV_LOG && console.log('callJSFunction', method, `${method}(${args ? args.map((s) => (typeof s === 'string' ? `"${s}"` : s)).join(',') : ''})`);
+        // DEV_LOG && console.log('callJSFunction', method, `${method}(${args ? args.map((arg) => (typeof arg === 'string' ? `"${arg}"` : arg)).join(',') : ''})`);
         const nView = webView?.nativeView;
         if (!nView) {
             return;
         }
         try {
-            return nView.executeJavaScript<T>(`${method}(${args ? args.map((s) => (typeof s === 'string' ? `"${s}"` : s)).join(',') : ''})`);
+            return nView.executeJavaScript<T>(`${method}(${args ? args.map((arg) => (typeof arg === 'string' ? `"${arg}"` : arg)).join(',') : ''})`);
         } catch (err) {
             showError(err);
         }
@@ -54,14 +53,14 @@
         }
     }
 
-    function shouldOverrideUrlLoading(e: { cancel; url }) {
-        if (/http(s):\/\//.test(e.url)) {
-            e.cancel = true;
-            openLink(e.url);
+    function shouldOverrideUrlLoading(event: { cancel; url }) {
+        if (/http(s):\/\//.test(event.url)) {
+            event.cancel = true;
+            openLink(event.url);
         }
     }
 
-    let selectedLocation;
+    let selectedLocation = $state<{ lat: number; lng: number }>();
     function onPositionChanged(event) {
         selectedLocation = event.data;
     }

@@ -3,7 +3,7 @@ import type { AirQualityProvider } from '~/services/providers/airqualityprovider
 import type { MarineWeatherProvider } from '~/services/providers/marineweatherprovider';
 import type { Currently, WeatherData } from '~/services/providers/weather';
 import type { WeatherProvider } from '~/services/providers/weatherprovider';
-import type { SvelteComponent } from 'svelte';
+import type { Component } from 'svelte';
 
 export type ProviderKind = 'weather' | 'aqi' | 'marine';
 
@@ -47,7 +47,7 @@ export interface WeatherOverlay {
 export interface DailySection {
     id: string;
     /** lazy: the component only loads when the page shows */
-    component: () => Promise<{ default: new (options: any) => SvelteComponent<any> }>;
+    component: () => Promise<{ default: Component<any> }>;
 }
 
 /** an icon the current conditions show when `isShown` */

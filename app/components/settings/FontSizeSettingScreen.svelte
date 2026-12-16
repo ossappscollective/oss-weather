@@ -13,8 +13,8 @@
     import CActionBar from '../common/CActionBar.svelte';
     import { SETTINGS_FONTSCALE } from '~/helpers/constants';
 
-    $: ({ colorOutline } = $colors);
-    $: modern = $designStyle === 'modern';
+    const { colorOutline } = $derived($colors);
+    const modern = $derived($designStyle === 'modern');
 
     const weatherLocation: WeatherLocation = JSON.parse(
         '{"name":"Grenoble","sys":{"osm_id":80348,"osm_type":"R","extent":[5.6776059,45.2140762,5.7531176,45.1541442],"country":"France","osm_key":"place","osm_value":"city","name":"Grenoble","state":"Auvergne-Rhône-Alpes"},"coord":{"lat":45.1875602,"lon":5.7357819},"timezone":"Europe/Paris","timezoneOffset":1}'
@@ -25,7 +25,7 @@
 
     const fakeNow = weatherData.currently.time;
     const items = prepareItems(weatherLocation, weatherData, weatherData.time, dayjs.utc(fakeNow));
-    let fontScale = ApplicationSettings.getNumber(SETTINGS_FONTSCALE, 1);
+    let fontScale = $state(ApplicationSettings.getNumber(SETTINGS_FONTSCALE, 1));
     let resetCursorPosition = false;
     function setFontScale(value) {
         if (value !== fontScale) {
@@ -58,7 +58,7 @@
             <gridlayout class="modernCard" columns="*,auto" padding="14" row={1} rows="auto,auto,auto">
                 <label class="modernSubtitle" text={lc('font_scale')} verticalAlignment="bottom" />
                 <label col={1} fontSize={22} fontWeight={$accentFontWeight} text={fontScale.toFixed(2)} />
-                <slider colSpan={2} maxValue={2} minValue={0.5} row={1} value={fontScale} onloaded={styleModernSlider} onvalueChange={(e) => setFontScale(e.value)} />
+                <slider colSpan={2} maxValue={2} minValue={0.5} row={1} value={fontScale} onloaded={styleModernSlider} onvalueChange={(event) => setFontScale(event.value)} />
                 <!-- 1 is at a third of the 0.5 - 2 range -->
                 <gridlayout colSpan={2} columns="*,2*" padding="0 12" row={2}>
                     <label class="modernSubtitle" text="0.5" />
@@ -80,7 +80,7 @@
                 <WeatherComponent {fakeNow} fullRefresh={false} {items} {weatherLocation} />
             </gridlayout>
             <gridlayout columns="*,auto,auto" row={1}>
-                <slider maxValue={2} minValue={0.5} value={fontScale} onvalueChange={(e) => setFontScale(e.value)} />
+                <slider maxValue={2} minValue={0.5} value={fontScale} onvalueChange={(event) => setFontScale(event.value)} />
 
                 <textfield col={1} keyboardType="number" padding="4" text={fontScale.toFixed(2)} variant="outline" verticalTextAlignment="middle" width={70} ontextChange={onTextChange} />
                 <mdbutton col={2} text={lc('reset')} variant="text" verticalAlignment="middle" ontap={() => setFontScale(1)} />

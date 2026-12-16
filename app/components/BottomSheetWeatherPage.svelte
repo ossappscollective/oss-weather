@@ -7,18 +7,17 @@
     import { SETTINGS_WEATHER_LOCATION } from '~/helpers/constants';
     import { FavoriteLocation, favoriteIcon, favoriteIconColor, queryTimezone, toggleFavorite } from '~/helpers/favorites';
     import { l, lc } from '~/helpers/locale';
+    import type { AirQualityData, WeatherData } from '~/services/providers/weather';
     import { WeatherLocation, getTimezone, networkService, prepareItems } from '~/services/api';
     import { getAqiProvider, getMarineProvider, getProviderType, getWeather, getWeatherProvider, getWeatherProviderKeys, onProviderChanged } from '~/services/providers/weatherproviderfactory';
     import { WeatherProps, mergeWeatherData, weatherDataService } from '~/services/weatherData';
     import { actionBarButtonHeight, colors } from '~/variables';
 
-    let { colorBackground } = $colors;
-    $: ({ colorBackground } = $colors);
+    const { colorBackground } = $derived($colors);
 
-    let items = [];
-    let loading = false;
-    export let weatherLocation: WeatherLocation;
-    export let name;
+    let items = $state.raw([]);
+    let loading = $state(false);
+    let { weatherLocation, name }: { weatherLocation: WeatherLocation; name?: string } = $props();
     networkService.start(); // ensure it is started
     DEV_LOG && console.log('BottomSheetWeatherPage');
 
@@ -39,36 +38,36 @@
             }
             let applyNewWeatherDataTimeout;
             const usedWeatherData = weatherDataService.allWeatherData;
-            const [weatherData, timezoneData, ...others] = await Promise.all(
-                (
-                    [
-                        await Promise.all([
-                            getWeather(weatherLocation, { model: weatherLocation.omModel }, getProviderType()),
-                            !!weatherLocation.timezone ? Promise.resolve(undefined) : getTimezone(weatherLocation).catch((err) => console.error(err))
-                        ]).then(([weatherData, timezoneData]) => {
-                            // we update as soon as possible in case other requests are slow
-                            if (timezoneData) {
-                                Object.assign(weatherLocation, timezoneData);
-                                ApplicationSettings.setString(SETTINGS_WEATHER_LOCATION, JSON.stringify(weatherLocation));
-                            }
-                            if (weatherData) {
-                                applyNewWeatherDataTimeout = setTimeout(() => updateView(weatherData), 100);
-                            }
-                            return weatherData;
-                        })
-                    ] as any
-                )
-                    .concat(usedWeatherData.indexOf(WeatherProps.aqi) !== -1 ? [getAqiProvider(weatherLocation.providerAqi).getAirQuality(weatherLocation)] : [])
-                    .concat(weatherLocation.providerMarine ? [getMarineProvider(weatherLocation.providerMarine).getMarineWeather(weatherLocation)] : [])
-            );
+            const weatherRequest = Promise.all([
+                getWeather(weatherLocation, { model: weatherLocation.omModel }, getProviderType()),
+                !!weatherLocation.timezone ? Promise.resolve(undefined) : getTimezone(weatherLocation).catch((err) => console.error(err))
+            ]).then(([newData, timezoneData]) => {
+                // we update as soon as possible in case other requests are slow
+                if (timezoneData) {
+                    Object.assign(weatherLocation, timezoneData);
+                    ApplicationSettings.setString(SETTINGS_WEATHER_LOCATION, JSON.stringify(weatherLocation));
+                }
+                if (newData) {
+                    applyNewWeatherDataTimeout = setTimeout(() => updateView(newData), 100);
+                }
+                return newData;
+            });
+            const extraRequests: Promise<Partial<WeatherData> | AirQualityData>[] = [];
+            if (usedWeatherData.indexOf(WeatherProps.aqi) !== -1) {
+                extraRequests.push(getAqiProvider(weatherLocation.providerAqi).getAirQuality(weatherLocation));
+            }
+            if (weatherLocation.providerMarine) {
+                extraRequests.push(getMarineProvider(weatherLocation.providerMarine).getMarineWeather(weatherLocation));
+            }
+            const [weatherData, others] = await Promise.all([weatherRequest, Promise.all(extraRequests)]);
 
             if (weatherData) {
-                const dataToMerge = others.filter((r) => !!r);
+                const dataToMerge = others.filter((added) => !!added);
                 if (dataToMerge.length) {
                     if (applyNewWeatherDataTimeout) {
                         clearTimeout(applyNewWeatherDataTimeout);
                     }
-                    dataToMerge.forEach((r) => mergeWeatherData(weatherData, r));
+                    dataToMerge.forEach((added) => mergeWeatherData(weatherData, added));
                     await updateView(weatherData);
                 }
             }
@@ -83,7 +82,7 @@
             loading = false;
         }
     }
-    let provider = getProviderType();
+    let provider = $state(getProviderType());
 
     onMount(() => {
         DEV_LOG && console.log('BottomSheet', 'onMount`');
@@ -96,10 +95,10 @@
         refresh();
     });
 
-    function onSwipe(e) {
+    function onSwipe(event: { direction: number }) {
         const providers = getWeatherProviderKeys();
         const currentProviderIndex = providers.indexOf(provider);
-        let newIndex = currentProviderIndex + (e.direction === 1 ? -1 : 1);
+        let newIndex = currentProviderIndex + (event.direction === 1 ? -1 : 1);
         if (newIndex < 0) {
             newIndex += providers.length;
         }
