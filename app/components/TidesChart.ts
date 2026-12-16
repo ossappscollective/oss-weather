@@ -60,8 +60,8 @@ export function tideChartData(tides: Tide[], dayStart: number) {
 }
 
 // the tide at the touched x, within 15 minutes
-export function tideAtX(tides: Tide[], dayStart: number, x: number) {
-    return tides.find((tide) => Math.abs(tideX(tide, dayStart) - x) <= 1.5);
+export function tideAtX(tides: Tide[], dayStart: number, positionX: number) {
+    return tides.find((tide) => Math.abs(tideX(tide, dayStart) - positionX) <= 1.5);
 }
 
 // a label centered on its tide, against the edge of the chart when it would go out of it (a tide at the start or the end of the day)

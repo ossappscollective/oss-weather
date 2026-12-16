@@ -16,7 +16,7 @@ import DrawerElement from '@nativescript-community/ui-drawer/svelte';
 import { ImageViewTraceCategory, initialize } from '@nativescript-community/ui-image';
 import { Label } from '@nativescript-community/ui-label';
 import { install as installBottomSheets } from '@nativescript-community/ui-bottomsheet';
-import { installMixins, themer } from '@nativescript-community/ui-core';
+import { CornerFamily, installMixins, themer } from '@nativescript-community/ui-core';
 import PagerElement from '@nativescript-community/ui-pager/svelte5';
 import { Application, ApplicationSettings, Trace, Utils } from '@nativescript/core';
 import { init as sharedInit } from '@shared/index';
@@ -62,7 +62,8 @@ try {
     installMixins();
     installUIMixins();
     installBottomSheets();
-    initialize({ isDownsampleEnabled: true, useOkhttp: true } as any);
+    const imagePipelineOptions: any = { isDownsampleEnabled: true, useOkhttp: true };
+    initialize(imagePipelineOptions);
 
     registerElement('Frame', () => new FrameElement());
     registerElement('Page', () => new PageElement());
@@ -83,7 +84,7 @@ try {
     registerNativeViewElement('mdbutton', () => require('@nativescript-community/ui-button').Button);
     registerNativeViewElement('progress', () => require('@nativescript-community/ui-progress').Progress);
     registerNativeViewElement('Switch', () => require('@nativescript-community/ui-switch').Switch);
-    registerNativeViewElement('label', () => Label as any, null, {}, { override: true });
+    registerNativeViewElement('label', (): any => Label, null, {}, { override: true });
     registerNativeViewElement('activityIndicator', () => require('@nativescript-community/ui-activityindicator').ActivityIndicator);
     registerNativeViewElement('linechart', () => require('@nativescript-community/ui-chart/charts/LineChart').LineChart);
     registerNativeViewElement('scatterchart', () => require('@nativescript-community/ui-chart/charts/ScatterChart').ScatterChart);
@@ -105,7 +106,7 @@ try {
     registerNativeViewElement('segmentedbar', () => require('@nativescript-community/ui-segmentedbar').SegmentedBar, null, { items: NativeElementPropType.Array });
     registerNativeViewElement('segmentedbaritem', () => require('@nativescript-community/ui-segmentedbar').SegmentedBarItem, 'items');
     if (__IOS__ && PLAY_STORE_BUILD) {
-        import('@shared/utils/inapp-purchase').then((r) => r.init());
+        import('@shared/utils/inapp-purchase').then((inapp) => inapp.init());
     }
 
     // Trace.addCategories(DomTraceCategory);
@@ -130,14 +131,14 @@ try {
         }
     });
     themer.createShape('round', {
-        cornerFamily: 'rounded' as any,
+        cornerFamily: CornerFamily.ROUNDED,
         cornerSize: {
             value: 0.5,
             unit: '%'
         }
     });
     themer.createShape('none', {
-        cornerFamily: 'rounded' as any,
+        cornerFamily: CornerFamily.ROUNDED,
         cornerSize: {
             value: 0,
             unit: '%'

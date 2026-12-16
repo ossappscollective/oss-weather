@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { Color, GridLayout } from '@akylas/nativescript';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { textAttributedString } from '~/utils/ui/attributedString';
@@ -36,140 +36,26 @@
     const PI_DIV2 = PI / 2;
     const TO_DEG = 180 / PI;
     const TO_RAD = PI / 180;
-    interface CompassInfo {
-        exact: string;
-        rough: string;
-        bearing: number;
+    import { untrack } from 'svelte';
+    import { type CompassInfo, getCompassInfo } from './AstronomyCompass';
+
+    interface Props {
+        location: WeatherLocation;
+        selectableDate?: boolean;
+        timezone: string;
+        startTime?: Dayjs;
+        isCurrentDay?: boolean;
+        [key: string]: any;
     }
-
-    function getCompassInfo(bearing) {
-        if (bearing < 0) {
-            bearing += 360;
-        }
-        let result;
-        switch (Math.round(bearing / 22.5)) {
-            case 1:
-                result = {
-                    exact: l('NNE'),
-                    rough: l('N')
-                };
-                break;
-            case 2:
-                result = {
-                    exact: l('NE'),
-                    rough: l('N')
-                };
-                break;
-            case 3:
-                result = {
-                    exact: l('ENE'),
-                    rough: l('E')
-                };
-                break;
-            case 4:
-                result = {
-                    exact: l('E'),
-                    rough: l('E')
-                };
-                break;
-            case 5:
-                result = {
-                    exact: l('ESE'),
-                    rough: l('E')
-                };
-                break;
-            case 6:
-                result = {
-                    exact: l('SE'),
-                    rough: l('E')
-                };
-                break;
-            case 7:
-                result = {
-                    exact: l('SSE'),
-                    rough: l('S')
-                };
-                break;
-            case 8:
-                result = {
-                    exact: l('S'),
-                    rough: l('S')
-                };
-                break;
-            case 9:
-                result = {
-                    exact: l('SSW'),
-                    rough: l('S')
-                };
-                break;
-            case 10:
-                result = {
-                    exact: l('SW'),
-                    rough: l('S')
-                };
-                break;
-            case 11:
-                result = {
-                    exact: l('WSW'),
-                    rough: l('W')
-                };
-                break;
-            case 12:
-                result = {
-                    exact: l('W'),
-                    rough: l('W')
-                };
-                break;
-            case 13:
-                result = {
-                    exact: l('WNW'),
-                    rough: l('W')
-                };
-                break;
-            case 14:
-                result = {
-                    exact: l('NW'),
-                    rough: l('W')
-                };
-                break;
-            case 15:
-                result = {
-                    exact: l('NNW'),
-                    rough: l('N')
-                };
-                break;
-            default:
-                result = {
-                    exact: l('N'),
-                    rough: l('N')
-                };
-        }
-
-        result['bearing'] = bearing;
-        return result as CompassInfo;
-    }
-</script>
-
-<script lang="ts">
-    let { colorBackground, colorOnSurface, colorOnSurfaceVariant } = $colors;
-    $: ({ colorBackground, colorOnSurface, colorOnSurfaceVariant } = $colors);
-    let chartView: NativeViewElementNode<CombinedChart>;
+    // startTime follows the day buttons of the view: it is replaced locally
+    let { location, selectableDate = true, timezone, startTime = getLocalTime(undefined, timezone), isCurrentDay = false, ...rest }: Props = $props();
+    const { colorOnSurface } = $derived($colors);
+    let chartView = $state.raw<NativeViewElementNode<CombinedChart>>();
     let gridLayout: NativeViewElementNode<GridLayout>;
     let bottomLabel: NativeViewElementNode<CanvasLabel>;
 
     let chartInitialized = false;
-    export let location: WeatherLocation;
-    export let selectableDate = true;
-    export let timezone;
-    export let startTime = getLocalTime(undefined, timezone);
-    export let isCurrentDay = false;
     // let limitLine: LimitLine;
-    let moonPhase: number; // MoonPhase;
-    let sunTimes: GetTimesResult; // SunTimes;
-    let sunAzimuth: CompassInfo; // SunTimes;
-    let sunriseEnd: number;
-    let sunsetStart: number;
-    let moonAzimuth: CompassInfo;
     let sunPoses: any[]; // SunPosition[];
     let moonPoses: any[]; // MoonPosition[];
 
@@ -179,17 +65,22 @@
 
     // let canvasView;
     function redraw() {
-        gridLayout?.nativeView.eachChild((d) => {
+        gridLayout?.nativeView.eachChild((child) => {
             bottomLabel?.nativeView?.redraw();
-            if (typeof d['invalidate'] === 'function') {
-                d['invalidate']();
+            if (typeof child['invalidate'] === 'function') {
+                child['invalidate']();
             }
             return true;
         });
     }
-    $: if (isCurrentDay !== undefined) redraw();
+    $effect(() => {
+        void isCurrentDay;
+        untrack(redraw);
+    });
 
-    let selectedTime;
+    // the hour and minute picked on the chart, kept when the day changes
+    let selectedClock = $state.raw<{ hour: number; minute: number }>(null);
+    const selectedTime = $derived(selectedClock ? startTime.set('h', selectedClock.hour).set('m', selectedClock.minute) : startTime);
 
     const moonPaint = new Paint();
     moonPaint.strokeWidth = 1.5;
@@ -197,7 +88,7 @@
     // modern: light neutral night shading and line, palette sun (amber) and moon (violet) curves
     const MODERN_SUN_COLOR = '#EF9F27';
     const MODERN_MOON_COLOR = '#7F77DD';
-    $: modern = $designStyle === 'modern';
+    const modern = $derived($designStyle === 'modern');
     function updateTheme() {
         const modernStyle = $designStyle === 'modern';
         // modern: below the horizon is mostly covered by the card color, leaving the sun arc above it
@@ -219,9 +110,9 @@
             }
             const dataSets = chart.data?.dataSets;
             if (dataSets) {
-                dataSets.forEach((d) => {
-                    if (d.drawValuesEnabled) {
-                        d.valueTextColor = newColor;
+                dataSets.forEach((dataSet) => {
+                    if (dataSet.drawValuesEnabled) {
+                        dataSet.valueTextColor = newColor;
                     }
                 });
                 chart.invalidate();
@@ -265,6 +156,8 @@
             leftAxis.axisMaximum = PI_DIV2;
             xAxis.position = XAxisPosition.BOTTOM_INSIDE;
             xAxis.forcedInterval = 24;
+            xAxis.axisMinimum = 0;
+            xAxis.axisMaximum = (24 * 60) / 10;
             xAxis.drawAxisLine = false;
             xAxis.drawGridLines = false;
             xAxis.ensureVisible = true;
@@ -316,12 +209,12 @@
             if (startTime && isCurrentDay) {
                 const nowMinutes = startTime.diff(getStartOfDay(startTime, timezone), 'minutes');
                 // DEV_LOG && console.log('highlight current day', isCurrentDay, startTime, dayjs(startTime), nowMinutes);
-                const h = chart.getHighlightByXValue(nowMinutes / 10);
-                chart.highlight(h[0]);
+                const highlights = chart.getHighlightByXValue(nowMinutes / 10);
+                chart.highlight(highlights[0]);
             } else if (!modern) {
                 // modern: no time cursor on other days (it would sit at midnight)
-                const h = chart.getHighlightByXValue(0);
-                chart.highlight(h[0]);
+                const highlights = chart.getHighlightByXValue(0);
+                chart.highlight(highlights[0]);
             }
         } else {
             chartData.getDataSetByIndex(1).values = sunPoses;
@@ -334,12 +227,13 @@
         }
     }
 
-    function timeAt(x: number) {
-        return startTime.set('h', Math.min(Math.floor(x / 6), 23)).set('m', (x * 10) % 60);
+    function timeAt(position: number) {
+        return startTime.set('h', Math.min(Math.floor(position / 6), 23)).set('m', (position * 10) % 60);
     }
     function onHighlight(highlight: Highlight) {
         if (highlight) {
-            selectedTime = timeAt(highlight.x);
+            const time = timeAt(highlight.x);
+            selectedClock = { hour: time.get('h'), minute: time.get('m') };
             bottomLabel?.nativeView?.redraw();
         }
     }
@@ -370,50 +264,56 @@
         }
     }
 
-    $: {
-        try {
-            if (chartView) {
-                updateChartData();
+    $effect(() => {
+        if (chartView) {
+            void startTime;
+            void location;
+            try {
+                untrack(updateChartData);
+            } catch (err) {
+                showError(err);
             }
-        } catch (err) {
-            showError(err);
         }
-    }
+    });
 
     function updateStartTime(time: Dayjs) {
         startTime = time;
     }
-    $: if (selectedTime) {
-        selectedTime = startTime.set('h', selectedTime.get('h')).set('m', selectedTime.get('m'));
-    } else {
-        selectedTime = startTime;
-    }
-
-    $: {
+    const sun = $derived.by(() => {
         try {
             const date = startTime.add(startTime.get('h') === 0 ? 1 : 0, 'h').toDate();
             //   const date = getStartOfDay(startTime, 0).toDate();
-            moonPhase = getMoonPhase(date);
-            sunTimes = getTimes(date, location.coord.lat, location.coord.lon);
-            sunriseEnd = dayjs.utc(sunTimes.sunriseEnd.valueOf()).valueOf();
-            sunsetStart = dayjs.utc(sunTimes.sunsetStart.valueOf()).valueOf();
+            const times: GetTimesResult = getTimes(date, location.coord.lat, location.coord.lon);
+            return {
+                moonPhase: getMoonPhase(date),
+                times,
+                sunriseEnd: dayjs.utc(times.sunriseEnd.valueOf()).valueOf(),
+                sunsetStart: dayjs.utc(times.sunsetStart.valueOf()).valueOf()
+            };
             // DEV_LOG && console.log('sunsetStart', sunsetStart, startTime, date, date.valueOf(), Date.now(), Date.now() - sunsetStart);
-            updateChartData();
             // sunriseEndAzimuth = getCompassInfo(getPosition(sunTimes.sunriseEnd, location.coord.lat, location.coord.lon).azimuth * TO_DEG + 180);
             // sunsetStartAzimuth = getCompassInfo(getPosition(sunTimes.sunsetStart, location.coord.lat, location.coord.lon).azimuth * TO_DEG + 180);
         } catch (err) {
             console.error(err);
+            return null;
         }
-    }
-    $: {
+    });
+    const moonPhase = $derived(sun?.moonPhase);
+    const sunTimes = $derived(sun?.times);
+    const sunriseEnd = $derived(sun?.sunriseEnd);
+    const sunsetStart = $derived(sun?.sunsetStart);
+    const azimuths = $derived.by(() => {
         try {
             const date = selectedTime.toDate();
-            sunAzimuth = getCompassInfo(getPosition(date, location.coord.lat, location.coord.lon).azimuth * TO_DEG + 180);
-            moonAzimuth = getCompassInfo(getMoonPosition(date, location.coord.lat, location.coord.lon).azimuth * TO_DEG + 180);
+            return {
+                sun: getCompassInfo(getPosition(date, location.coord.lat, location.coord.lon).azimuth * TO_DEG + 180),
+                moon: getCompassInfo(getMoonPosition(date, location.coord.lat, location.coord.lon).azimuth * TO_DEG + 180)
+            };
         } catch (err) {
             console.error(err);
+            return null;
         }
-    }
+    });
 
     // async function setDateTime() {
     //     try {
@@ -452,13 +352,16 @@
     // }
 
     function drawMoonPosition({ canvas }: { canvas: Canvas }) {
-        const w = canvas.getWidth();
-        const h = canvas.getHeight();
+        const canvasWidth = canvas.getWidth();
+        const canvasHeight = canvas.getHeight();
 
+        if (!azimuths) {
+            return;
+        }
         moonPaint.setColor(colorOnSurface);
 
-        const cx = w - 60;
-        const cy = h / 2;
+        const cx = canvasWidth - 60;
+        const cy = canvasHeight / 2;
         const cr = 14;
 
         function getCenter(bearing, altitude?) {
@@ -473,15 +376,15 @@
         canvas.drawCircle(cx, cy, cr, moonPaint);
         moonPaint.style = Style.FILL;
         moonPaint.setColor('gray');
-        let center = getCenter(moonAzimuth.bearing);
+        let center = getCenter(azimuths.moon.bearing);
         canvas.drawCircle(center[0], center[1], 5, moonPaint);
         moonPaint.setColor('#ffdd55');
-        center = getCenter(sunAzimuth.bearing);
+        center = getCenter(azimuths.sun.bearing);
         canvas.drawCircle(center[0], center[1], 5, moonPaint);
     }
 
     function onSubCanvasDraw({ canvas }: { canvas: Canvas }) {
-        const w = canvas.getWidth();
+        const canvasWidth = canvas.getWidth();
         const padding = 10;
 
         subCanvasTextPaint.setTextAlign(Align.LEFT);
@@ -491,7 +394,7 @@
             const nString = textAttributedString({
                 spans
             });
-            const staticLayout = new StaticLayout(nString, subCanvasTextPaint, w, alignment, 1, 0, true);
+            const staticLayout = new StaticLayout(nString, subCanvasTextPaint, canvasWidth, alignment, 1, 0, true);
             canvas.translate(leftPadding, 2 * padding + paddingTop);
             staticLayout.draw(canvas);
         }
@@ -536,8 +439,7 @@
         // canvas.drawText(formatTime(sunsetStart, undefined, timezone), w - 2 * padding, 13, subCanvasTextPaint);
         // canvas.restore();
         const now = Date.now();
-        (
-            [
+        const rows: [string | object[], string | object[]][] = [
                 [
                     [
                         {
@@ -579,41 +481,42 @@
                     ]
                 ],
                 [lc('daylight_duration'), dayjs.duration({ milliseconds: sunsetStart - sunriseEnd }).humanize()]
-            ] as [any, string][]
-        )
-            .concat(isCurrentDay && now >= sunriseEnd && now < sunsetStart ? [[lc('daylight_left'), dayjs.duration({ milliseconds: sunsetStart - now }).humanize()]] : [])
-            .concat([[lc('moon_phase'), getMoonPhaseName(moonPhase)]] as [any, string][])
-            .forEach((e, index) => {
-                const y = (30 + 30 * index) * $fontScale;
+        ];
+        if (isCurrentDay && now >= sunriseEnd && now < sunsetStart) {
+            rows.push([lc('daylight_left'), dayjs.duration({ milliseconds: sunsetStart - now }).humanize()]);
+        }
+        rows.push([lc('moon_phase'), getMoonPhaseName(moonPhase)]);
+        rows.forEach(([label, value], index) => {
+            const rowY = (30 + 30 * index) * $fontScale;
+            subCanvasTextPaint.setTextAlign(Align.LEFT);
+            if (Array.isArray(label)) {
+                canvas.save();
+                drawOnSubCanvas(label, rowY - 35 * $fontScale);
+                canvas.restore();
+            } else {
+                canvas.drawText(label + ':', padding, rowY, subCanvasTextPaint);
+            }
+            if (Array.isArray(value)) {
+                canvas.save();
                 subCanvasTextPaint.setTextAlign(Align.LEFT);
-                if (Array.isArray(e[0])) {
-                    canvas.save();
-                    drawOnSubCanvas(e[0], y - 35 * $fontScale);
-                    canvas.restore();
-                } else {
-                    canvas.drawText(e[0] + ':', padding, y, subCanvasTextPaint);
-                }
-                if (Array.isArray(e[1])) {
-                    canvas.save();
-                    subCanvasTextPaint.setTextAlign(Align.LEFT);
-                    drawOnSubCanvas(e[1], y - 35 * $fontScale, -10, LayoutAlignment.ALIGN_OPPOSITE);
-                    canvas.restore();
-                } else {
-                    subCanvasTextPaint.setTextAlign(Align.RIGHT);
-                    canvas.drawText(e[1], w - padding, y, subCanvasTextPaint);
-                }
-            });
+                drawOnSubCanvas(value, rowY - 35 * $fontScale, -10, LayoutAlignment.ALIGN_OPPOSITE);
+                canvas.restore();
+            } else {
+                subCanvasTextPaint.setTextAlign(Align.RIGHT);
+                canvas.drawText(value, canvasWidth - padding, rowY, subCanvasTextPaint);
+            }
+        });
     }
 </script>
 
-<gesturerootview bind:this={gridLayout} columns="*,*" rows={`${selectableDate ? 50 : 0},200,${modern ? 'auto,auto' : '50,250'}`} {...$$restProps}>
+<gesturerootview bind:this={gridLayout} columns="*,*" rows={`${selectableDate ? 50 : 0},200,${modern ? 'auto,auto' : '50,250'}`} {...rest}>
     <mdbutton
         class="icon-btn"
         horizontalAlignment="left"
         text="mdi-chevron-left"
         variant="text"
         visibility={selectableDate ? 'visible' : 'hidden'}
-        on:tap={() => updateStartTime(startTime.subtract(1, 'd'))} />
+        ontap={() => updateStartTime(startTime.subtract(1, 'd'))} />
     <label
         colSpan={2}
         fontSize={17}
@@ -623,7 +526,7 @@
         textAlignment="center"
         verticalTextAlignment="center"
         visibility={selectableDate ? 'visible' : 'hidden'}
-        on:tap={selectDate} />
+        ontap={selectDate} />
     <mdbutton
         class="icon-btn"
         col={1}
@@ -631,7 +534,7 @@
         text="mdi-chevron-right"
         variant="text"
         visibility={selectableDate ? 'visible' : 'hidden'}
-        on:tap={() => updateStartTime(startTime.add(1, 'd'))} />
+        ontap={() => updateStartTime(startTime.add(1, 'd'))} />
     <BaseChart colSpan={3} {highlightCard} highlightPerDrag={true} onDrawn={drawNightOverlay} {onHighlight} row={1} styleAxes={false} timeGrid={false} {timezone} bind:chartView />
     {#if sunTimes && modern}
         <!-- sunrise, daylight (and what is left today), sunset and moon on one line, then the moon phase -->
@@ -669,7 +572,7 @@
             </gridlayout>
         </stacklayout>
     {:else if sunTimes}
-        <canvaslabel bind:this={bottomLabel} colSpan={3} padding="0 10 0 10" row={2} on:draw={drawMoonPosition}>
+        <canvaslabel bind:this={bottomLabel} colSpan={3} padding="0 10 0 10" row={2} ondraw={drawMoonPosition}>
             <cgroup color="#ffa500" fontSize={18 * $fontScale} verticalAlignment="middle">
                 <cspan fontFamily={$fonts.mdi} text="mdi-weather-sunset-up" />
                 <cspan fontWeight={$accentFontWeight} text={' ' + formatTime(sunriseEnd, undefined, timezone)} />
@@ -684,7 +587,7 @@
             </cgroup>
         </canvaslabel>
     {/if}
-    <canvasview colSpan={2} padding={10} row={3} visibility={modern ? 'collapse' : 'visible'} on:draw={onSubCanvasDraw}>
+    <canvasview colSpan={2} padding={10} row={3} visibility={modern ? 'collapse' : 'visible'} ondraw={onSubCanvasDraw}>
         <!-- <CompassView row={3} {location} updateWithSensor={false} date={startTime} /> -->
         <!-- <canvaslabel row={3} col={1} fontSize={13} padding={10} height={200}>
         <cgroup paddingTop={10}>

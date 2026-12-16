@@ -54,11 +54,11 @@ async function selectAndOpenBRA() {
     const geoJSON = getFranceGeoJSON();
     const options = geoJSON.features
         .map((feature) => ({
-            name: feature.properties.title as string,
+            name: feature.properties.title,
             subtitle: `${feature.properties.Departemen} (${feature.properties.mountain})`,
             id: feature.properties.code
         }))
-        .sort((a, b) => a.name.localeCompare(b.name));
+        .sort((first, second) => first.name.localeCompare(second.name));
     const OptionSelect = (await import('~/components/common/OptionSelect.svelte')).default;
     // iOS drops a sheet shown while the popover is still dismissing
     await closePopover();

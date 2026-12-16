@@ -1,6 +1,5 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { share } from '@akylas/nativescript-app-utils/share';
-    import { Template } from '@nativescript-community/svelte-native/components';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { CheckBox } from '@nativescript-community/ui-checkbox';
     import { CollectionView } from '@nativescript-community/ui-collectionview';
@@ -9,15 +8,15 @@
     import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
     import { confirm, prompt } from '~/utils/ui/dialogs';
     import { showSnack } from '~/utils/ui/snack';
-    import { TextField, TextFieldProperties } from '@nativescript-community/ui-textfield';
+    import { TextField } from '@nativescript-community/ui-textfield';
     import { TextView } from '@nativescript-community/ui-textview';
-    import { Application, ApplicationSettings, File, ObservableArray, Page, ScrollView, StackLayout, TouchGestureEventData, Utils, View } from '@nativescript/core';
+    import { Application, ApplicationSettings, Color, File, ObservableArray, Page, ScrollView, StackLayout, TouchGestureEventData, Utils, View } from '@nativescript/core';
     import { inappItems, presentInAppSponsorBottomsheet } from '@shared/utils/inapp-purchase';
     import { Sentry, startSentry, stopSentry } from '@shared/utils/sentry';
     import { showError } from '@shared/utils/showError';
     import { navigate } from '@shared/utils/svelte/ui';
     import dayjs from 'dayjs';
-    import { onDestroy, onMount } from 'svelte';
+    import { untrack } from 'svelte';
     import CActionBar from '~/components/common/CActionBar.svelte';
     import ListItemAutoSize from '~/components/common/ListItemAutoSize.svelte';
     import SettingsRowIcon from '~/components/settings/SettingsRowIcon.svelte';
@@ -192,43 +191,53 @@
     };
     const MODERN_DONATE_COLOR = '#D4537E';
     const storeSettings = {};
-</script>
+    type SettingsItem = Record<string, any>;
 
-<script lang="ts">
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     // technique for only specific properties to get updated on store change
-    let { colorOnBackground, colorOnSurfaceVariant, colorPrimary } = $colors;
-    $: ({ colorOnBackground, colorOnSurfaceVariant, colorPrimary } = $colors);
-    $: modern = $designStyle === 'modern';
+    const { colorOnBackground, colorOnSurfaceVariant, colorPrimary } = $derived($colors);
+    const modern = $derived($designStyle === 'modern');
     // the default radar widget background: the section color
-    $: defaultSectionColor = modern ? $modernColors.colorModernCard : $colors.colorSurfaceContainer;
+    const defaultSectionColor = $derived(modern ? $modernColors.colorModernCard : $colors.colorSurfaceContainer);
     // the rows depend on the style (segmented theme, section headers): rebuild them when it changes
     let shownModern = get(designStyle) === 'modern';
-    $: if (modern !== shownModern) {
-        shownModern = modern;
-        refresh();
-    }
+    $effect(() => {
+        if (modern !== shownModern) {
+            shownModern = modern;
+            untrack(refresh);
+        }
+    });
     // modern: light tint behind the rows (cards) and the section icons
-    $: ({ bottom: windowInsetBottom } = $windowInset);
+    const { bottom: windowInsetBottom } = $derived($windowInset);
 
-    let collectionView: NativeViewElementNode<CollectionView>;
+    let collectionView = $state.raw<NativeViewElementNode<CollectionView>>();
     let page: NativeViewElementNode<Page>;
 
-    let items: ObservableArray<any>;
+    let items = $state.raw<ObservableArray<any>>();
 
     const inAppAvailable = PLAY_STORE_BUILD && inappItems?.length > 0;
 
-    export let title = null;
-    export let reorderEnabled = false;
-    export let onReordered: (items) => void = null;
-    export let actionBarButtons = [
-        { icon: 'mdi-share-variant', id: 'share' },
-        { icon: 'mdi-github', id: 'github' }
-    ];
-    export let subSettingsOptions: string = null;
-    export let options: (page, updateItem) => Promise<any[]> = null;
-    if (!options && subSettingsOptions) {
-        options = getSubSettings(subSettingsOptions);
+    interface Props {
+        title?: string;
+        reorderEnabled?: boolean;
+        onReordered?: (items) => void;
+        actionBarButtons?: { icon: string; id: string }[];
+        subSettingsOptions?: string;
+        options?: (page, updateItem) => Promise<any[]>;
     }
+    const {
+        title = null,
+        reorderEnabled = false,
+        onReordered = null,
+        actionBarButtons = [
+            { icon: 'mdi-share-variant', id: 'share' },
+            { icon: 'mdi-github', id: 'github' }
+        ],
+        subSettingsOptions = null,
+        options = null
+    }: Props = $props();
+    // built from subSettingsOptions when the page is not given its own
+    const settingsOptions = $derived(options ?? (subSettingsOptions ? getSubSettings(subSettingsOptions) : null));
     // a widget config screen runs in another activity: rebuilding the list while this one is stopped crashes on resume
     let refreshWidgetsOnLoad = false;
     function refreshWidgets() {
@@ -244,16 +253,16 @@
             refresh();
         }
     }
-    if (subSettingsOptions === 'widgets') {
-        onMount(() => {
+    $effect(() => {
+        if (subSettingsOptions === 'widgets') {
             Application.on('widgetAdded', refreshWidgets);
             Application.on('widgetRemoved', refreshWidgets);
-        });
-        onDestroy(() => {
-            Application.off('widgetAdded', refreshWidgets);
-            Application.off('widgetRemoved', refreshWidgets);
-        });
-    }
+            return () => {
+                Application.off('widgetAdded', refreshWidgets);
+                Application.off('widgetRemoved', refreshWidgets);
+            };
+        }
+    });
 
     function getTitle(item) {
         switch (item.id) {
@@ -267,17 +276,17 @@
         return typeof item.description === 'function' ? item.description(item) : item.description;
     }
 
-    function getStoreSetting(k: string, defaultValue) {
-        if (!storeSettings[k]) {
-            storeSettings[k] = JSON.parse(ApplicationSettings.getString(k, defaultValue));
+    function getStoreSetting(key: string, defaultValue) {
+        if (!storeSettings[key]) {
+            storeSettings[key] = JSON.parse(ApplicationSettings.getString(key, defaultValue));
         }
-        return storeSettings[k];
+        return storeSettings[key];
     }
     function saveReorderedSection(items: any[], enabledId: string, disabledId: string, settingsKey: string) {
-        const enabledPosition = items.findIndex((d) => d.id === enabledId);
-        const disabledPosition = items.findIndex((d) => d.id === disabledId);
+        const enabledPosition = items.findIndex((entry) => entry.id === enabledId);
+        const disabledPosition = items.findIndex((entry) => entry.id === disabledId);
         if (enabledPosition !== -1 && disabledPosition !== -1) {
-            const newData = [...items.slice(enabledPosition + 1, disabledPosition)].map((d) => d.id);
+            const newData = [...items.slice(enabledPosition + 1, disabledPosition)].map((entry) => entry.id);
             ApplicationSettings.setString(settingsKey, JSON.stringify(newData));
         }
     }
@@ -460,7 +469,7 @@
                         textFieldProperties: {
                             autocapitalizationType: 'none',
                             autocorrect: false
-                        } as TextFieldProperties
+                        }
                     }
                 ];
             case 'charts':
@@ -518,7 +527,7 @@
                         icon: 'mdi-thermometer',
                         title: lc('temperature'),
                         rightValue: () => unitsSettings[UNIT_FAMILIES.Temperature],
-                        values: AVAILABLE_UINTS[UNIT_FAMILIES.Temperature].map((u) => ({ title: u, value: u }))
+                        values: AVAILABLE_UINTS[UNIT_FAMILIES.Temperature].map((unit) => ({ title: unit, value: unit }))
                     },
                     {
                         id: 'store_setting',
@@ -529,7 +538,7 @@
                         icon: 'mdi-ruler',
                         title: lc('distance'),
                         rightValue: () => unitsSettings[UNIT_FAMILIES.Distance],
-                        values: AVAILABLE_UINTS[UNIT_FAMILIES.Distance].map((u) => ({ title: u, value: u }))
+                        values: AVAILABLE_UINTS[UNIT_FAMILIES.Distance].map((unit) => ({ title: unit, value: unit }))
                     },
                     {
                         id: 'store_setting',
@@ -540,7 +549,7 @@
                         icon: 'mdi-umbrella-outline',
                         title: lc('precipitation'),
                         rightValue: () => unitsSettings[UNIT_FAMILIES.Precipitation],
-                        values: AVAILABLE_UINTS[UNIT_FAMILIES.Precipitation].map((u) => ({ title: u, value: u }))
+                        values: AVAILABLE_UINTS[UNIT_FAMILIES.Precipitation].map((unit) => ({ title: unit, value: unit }))
                     },
                     {
                         id: 'store_setting',
@@ -551,7 +560,7 @@
                         icon: 'mdi-snowflake',
                         title: lc('snow'),
                         rightValue: () => unitsSettings[UNIT_FAMILIES.DistanceSmall],
-                        values: AVAILABLE_UINTS[UNIT_FAMILIES.DistanceSmall].map((u) => ({ title: u, value: u }))
+                        values: AVAILABLE_UINTS[UNIT_FAMILIES.DistanceSmall].map((unit) => ({ title: unit, value: unit }))
                     },
                     {
                         id: 'store_setting',
@@ -562,7 +571,7 @@
                         icon: 'mdi-weather-windy',
                         title: lc('speed'),
                         rightValue: () => unitsSettings[UNIT_FAMILIES.Speed],
-                        values: AVAILABLE_UINTS[UNIT_FAMILIES.Speed].map((u) => ({ title: u, value: u }))
+                        values: AVAILABLE_UINTS[UNIT_FAMILIES.Speed].map((unit) => ({ title: unit, value: unit }))
                     },
                     {
                         id: 'store_setting',
@@ -573,7 +582,7 @@
                         icon: 'mdi-gauge',
                         title: lc('pressure'),
                         rightValue: () => unitsSettings[UNIT_FAMILIES.Pressure],
-                        values: AVAILABLE_UINTS[UNIT_FAMILIES.Pressure].map((u) => ({ title: u, value: u }))
+                        values: AVAILABLE_UINTS[UNIT_FAMILIES.Pressure].map((unit) => ({ title: unit, value: unit }))
                     }
                 ];
             case 'icons':
@@ -593,14 +602,14 @@
                         description: () => iconService.getPackName(),
                         image: () => iconService.getPackIcon(),
                         async onTap(item) {
-                            const values = (await iconService.getAvailableThemes()).map((k) => ({
-                                title: k.name,
-                                subtitle: k.description,
-                                data: k.id,
+                            const values = (await iconService.getAvailableThemes()).map((iconTheme) => ({
+                                title: iconTheme.name,
+                                subtitle: iconTheme.description,
+                                data: iconTheme.id,
                                 type: 'checkbox_image',
-                                image: k.icon,
-                                imageWidth: k.imageWidth,
-                                imageMargin: k.imageMargin
+                                image: iconTheme.icon,
+                                imageWidth: iconTheme.imageWidth,
+                                imageMargin: iconTheme.imageMargin
                             }));
                             const data = await selectValue<string>(
                                 values,
@@ -621,7 +630,7 @@
                 ];
             case 'providers':
                 return async () => {
-                    const options = [
+                    const options: SettingsItem[] = [
                         {
                             key: SETTINGS_PROVIDER,
                             id: 'setting',
@@ -631,7 +640,7 @@
                             icon: 'mdi-cloud-circle',
                             title: lc('provider.title'),
                             currentValue: getProviderType,
-                            values: getWeatherProviderKeys().map((t) => ({ value: t, title: lc('provider.' + t) }))
+                            values: getWeatherProviderKeys().map((key) => ({ value: key, title: lc('provider.' + key) }))
                         },
                         {
                             key: SETTINGS_PROVIDER_AQI,
@@ -642,7 +651,7 @@
                             icon: 'mdi-leaf',
                             title: lc('provider_aqi.title'),
                             currentValue: getAqiProviderType,
-                            values: getAqiProviderKeys().map((t) => ({ value: t, title: lc('provider_aqi.' + t) }))
+                            values: getAqiProviderKeys().map((key) => ({ value: key, title: lc('provider_aqi.' + key) }))
                         },
                         {
                             key: 'forecast_nb_days',
@@ -677,7 +686,7 @@
                             value: ApplicationSettings.getBoolean(SETTINGS_SWIPE_ACTION_BAR_PROVIDER, SWIPE_ACTION_BAR_PROVIDER)
                         },
                         ...getModuleSettings()
-                    ] as any[];
+                    ];
                     [...getWeatherProviderKeys()].sort().forEach((provider) => {
                         const providerSettings = getProviderSettins(provider);
                         if (providerSettings?.length) {
@@ -698,8 +707,8 @@
                     const currentData = weatherDataService.currentWeatherData;
                     const currentSmallData = weatherDataService.currentSmallWeatherData;
                     const allData = currentData.concat(currentSmallData);
-                    const disabledData = AVAILABLE_WEATHER_DATA.filter((d) => allData.indexOf(d) === -1);
-                    return [
+                    const disabledData = AVAILABLE_WEATHER_DATA.filter((entry) => allData.indexOf(entry) === -1);
+                    const head: SettingsItem[] = [
                         {
                             type: 'switch',
                             id: SETTINGS_SHOW_CURRENT_DAY_DAILY,
@@ -742,8 +751,9 @@
                             id: 'enabled',
                             title: lc('enabled_weather_data')
                         }
-                    ]
-                        .concat(currentData.map(weatherDataRow) as any)
+                    ];
+                    return head
+                        .concat(currentData.map(weatherDataRow))
                         .concat([
                             {
                                 type: 'sectionheader',
@@ -751,8 +761,8 @@
                                 reorder: true,
                                 title: lc('enabled_small_weather_data')
                             }
-                        ] as any)
-                        .concat(currentSmallData.map(weatherDataRow) as any)
+                        ])
+                        .concat(currentSmallData.map(weatherDataRow))
                         .concat([
                             {
                                 type: 'sectionheader',
@@ -760,8 +770,8 @@
                                 reorder: true,
                                 title: lc('disabled_weather_data')
                             }
-                        ] as any)
-                        .concat(disabledData.map(weatherDataRow) as any);
+                        ])
+                        .concat(disabledData.map(weatherDataRow));
                 };
             case 'map':
                 return async () => [
@@ -802,8 +812,8 @@
             case 'hourly':
                 return async () => {
                     const currentData = JSON.parse(ApplicationSettings.getString(SETTINGS_HOURLY_MAIN_DATA, DEFAULT_HOURLYMAIN_DATA));
-                    const disabledData = AVAILABLE_WEATHER_DATA_MAIN_HOURLY.filter((d) => currentData.indexOf(d) === -1);
-                    return [
+                    const disabledData = AVAILABLE_WEATHER_DATA_MAIN_HOURLY.filter((entry) => currentData.indexOf(entry) === -1);
+                    const head: SettingsItem[] = [
                         {
                             type: 'switch',
                             id: SETTINGS_HOURLY_ODD_COLORS,
@@ -847,7 +857,8 @@
                             id: 'enabled',
                             title: lc('weather_data_to_show_on_main')
                         }
-                    ]
+                    ];
+                    return head
                         .concat(currentData.map(weatherDataRow))
                         .concat([
                             {
@@ -856,8 +867,8 @@
                                 reorder: true,
                                 title: lc('available_weather_data')
                             }
-                        ] as any)
-                        .concat(disabledData.map(weatherDataRow) as any);
+                        ])
+                        .concat(disabledData.map(weatherDataRow));
                 };
             case 'widgets':
                 return async (page, updateItem) => {
@@ -968,9 +979,11 @@
     }
 
     async function refresh() {
-        const newItems: any[] =
-            (await options?.(page, updateItem)) ||
-            [
+        const newItems: SettingsItem[] = (await settingsOptions?.(page, updateItem)) || getDefaultItems();
+        items = new ObservableArray(newItems);
+    }
+    function getDefaultItems() {
+        const head: SettingsItem[] = [
                 {
                     type: 'header',
                     title: lc('donate')
@@ -993,7 +1006,8 @@
                     description: () => lc('language_locale_settings'),
                     title: lc('language_locale')
                 }
-            ]
+            ];
+        return head
                 .concat([
                     {
                         id: 'sub_settings',
@@ -1027,12 +1041,12 @@
                         description: lc('weather_data_settings'),
                         reorderEnabled: true,
                         onReordered: (items) => {
-                            const disabledPosition = items.findIndex((d) => d.id === 'disabled');
-                            const enabledSmallPosition = items.findIndex((d) => d.id === 'enabled_small');
-                            const enabledPosition = items.findIndex((d) => d.id === 'enabled');
+                            const disabledPosition = items.findIndex((entry) => entry.id === 'disabled');
+                            const enabledSmallPosition = items.findIndex((entry) => entry.id === 'enabled_small');
+                            const enabledPosition = items.findIndex((entry) => entry.id === 'enabled');
                             weatherDataService.updateCurrentWeatherData(
-                                [...items.slice(enabledPosition + 1, enabledSmallPosition)].map((d) => d.id),
-                                [...items.slice(enabledSmallPosition + 1, disabledPosition)].map((d) => d.id)
+                                [...items.slice(enabledPosition + 1, enabledSmallPosition)].map((entry) => entry.id),
+                                [...items.slice(enabledSmallPosition + 1, disabledPosition)].map((entry) => entry.id)
                             );
                         },
                         icon: 'mdi-gauge',
@@ -1071,7 +1085,7 @@
                         icon: 'mdi-map-marker-circle',
                         options: getSubSettings('geolocation')
                     }
-                ] as any)
+                ])
                 .concat(
                     WIDGETS
                         ? [
@@ -1084,7 +1098,7 @@
                                   options: getSubSettings('widgets')
                               }
                           ]
-                        : ([] as any)
+                        : []
                 )
                 .concat(
                     __ANDROID__
@@ -1097,12 +1111,12 @@
                                   options: getSubSettings('integrations')
                               }
                           ]
-                        : ([] as any)
+                        : []
                 )
-                .concat(modern ? [{ type: 'sectionheader', title: lc('about') }] : ([] as any))
+                .concat(modern ? [{ type: 'sectionheader', title: lc('about') }] : [])
                 .concat(
                     PLAY_STORE_BUILD || (WIDGETS && !PRODUCTION)
-                        ? ([
+                        ? [
                               {
                                   id: 'sub_settings',
                                   icon: 'mdi-bug-outline',
@@ -1110,7 +1124,7 @@
                                   description: lc('debugging_settings_desc'),
                                   options: getSubSettings('debugging')
                               }
-                          ] as any[])
+                          ]
                         : []
                 )
                 .concat([
@@ -1121,7 +1135,7 @@
                         title: lc('third_parties'),
                         description: lc('list_used_third_parties')
                     }
-                ] as any)
+                ])
                 .concat(
                     SENTRY_ENABLED || !PRODUCTION
                         ? [
@@ -1131,7 +1145,7 @@
                                   title: lc('send_feedback')
                               }
                           ]
-                        : ([] as any)
+                        : []
                 )
                 .concat(
                     PLAY_STORE_BUILD
@@ -1151,7 +1165,7 @@
                                   title: lc('review_application')
                               }
                           ]
-                        : ([] as any)
+                        : []
                 )
 
                 .concat([
@@ -1173,9 +1187,7 @@
                         description: lc('import_settings_desc')
                         // rightBtnIcon: 'mdi-chevron-right'
                     }
-                ] as any);
-
-        items = new ObservableArray(newItems);
+                ]);
     }
     refresh();
 
@@ -1222,7 +1234,8 @@
         try {
             if (item.type === 'checkbox' || item.type === 'switch') {
                 // we dont want duplicate events so let s timeout and see if we clicking diretly on the checkbox
-                const checkboxView: CheckBox = ((event.object as View).parent as View).getViewById('checkbox');
+                const row = event.object instanceof View ? event.object.parent : null;
+                const checkboxView: CheckBox = row instanceof View ? row.getViewById('checkbox') : null;
                 clearCheckboxTimer();
                 checkboxTapTimer = setTimeout(() => {
                     checkboxView.checked = !checkboxView.checked;
@@ -1234,9 +1247,9 @@
                     return;
                 }
                 const position = items.indexOf(item);
-                const disabledPosition = items.findIndex((d) => d.id === 'disabled');
-                const enabledSmallPosition = items.findIndex((d) => d.id === 'enabled_small');
-                const enabledPosition = items.findIndex((d) => d.id === 'enabled');
+                const disabledPosition = items.findIndex((entry) => entry.id === 'disabled');
+                const enabledSmallPosition = items.findIndex((entry) => entry.id === 'enabled_small');
+                const enabledPosition = items.findIndex((entry) => entry.id === 'enabled');
                 if (position > disabledPosition) {
                     items.splice(position, 1);
                     if (enabledSmallPosition > -1) {
@@ -1512,46 +1525,46 @@
                         const json = JSON.parse(text);
                         const nativePref = ApplicationSettings.getNative();
                         if (__ANDROID__) {
-                            const editor = (nativePref as android.content.SharedPreferences).edit();
+                            const editor = nativePref.edit();
                             editor.clear();
-                            Object.keys(json).forEach((k) => {
-                                if (k.startsWith('_')) {
+                            Object.keys(json).forEach((key) => {
+                                if (key.startsWith('_')) {
                                     return;
                                 }
-                                const value = json[k];
+                                const value = json[key];
                                 const type = typeof value;
                                 switch (type) {
                                     case 'boolean':
-                                        editor.putBoolean(k, value);
+                                        editor.putBoolean(key, value);
                                         break;
                                     case 'number':
-                                        editor.putLong(k, java.lang.Double.doubleToRawLongBits(double(value)));
+                                        editor.putLong(key, java.lang.Double.doubleToRawLongBits(double(value)));
                                         break;
                                     case 'string':
-                                        editor.putString(k, value);
+                                        editor.putString(key, value);
                                         break;
                                 }
                             });
                             editor.apply();
                         } else {
-                            const userDefaults = nativePref as NSUserDefaults;
+                            const userDefaults: NSUserDefaults = nativePref;
                             const domain = NSBundle.mainBundle.bundleIdentifier;
                             userDefaults.removePersistentDomainForName(domain);
-                            Object.keys(json).forEach((k) => {
-                                if (k.startsWith('_')) {
+                            Object.keys(json).forEach((key) => {
+                                if (key.startsWith('_')) {
                                     return;
                                 }
-                                const value = json[k];
+                                const value = json[key];
                                 const type = typeof value;
                                 switch (type) {
                                     case 'boolean':
-                                        userDefaults.setBoolForKey(value, k);
+                                        userDefaults.setBoolForKey(value, key);
                                         break;
                                     case 'number':
-                                        userDefaults.setDoubleForKey(value, k);
+                                        userDefaults.setDoubleForKey(value, key);
                                         break;
                                     case 'string':
-                                        userDefaults.setObjectForKey(value, k);
+                                        userDefaults.setObjectForKey(value, key);
                                         break;
                                 }
                             });
@@ -1578,7 +1591,7 @@
                                       {
                                           padding: '10 20 0 20',
                                           textWrap: true,
-                                          color: colorOnSurfaceVariant as any,
+                                          color: new Color(colorOnSurfaceVariant),
                                           html: item.full_description || item.description
                                       },
                                       item.onLinkTap
@@ -1649,10 +1662,10 @@
                         });
                     } else {
                         const result = await selectValue(
-                            item.values.map((k) => ({
-                                name: k.title || k.name,
-                                subtitle: k.subtitle,
-                                data: k.value
+                            item.values.map((option) => ({
+                                name: option.title || option.name,
+                                subtitle: option.subtitle,
+                                data: option.value
                             })),
                             (item.currentValue || item.rightValue)?.(),
                             {
@@ -1805,7 +1818,7 @@
     });
     let ignoreNextReorderTap = false;
 
-    async function onItemReordered(e) {
+    async function onItemReordered(event) {
         try {
             if (__IOS__) {
                 ignoreNextReorderTap = true;
@@ -1817,39 +1830,40 @@
             showError(error);
         }
     }
-    function onItemReorderStarting(e) {
-        e.returnValue = e.item.reorder === true && e.item.id !== 'disabled';
+    function onItemReorderStarting(event) {
+        event.returnValue = event.item.reorder === true && event.item.id !== 'disabled';
     }
-    function onItemReorderCheck(e) {
-        e.returnValue = e.item.reorder;
+    function onItemReorderCheck(event) {
+        event.returnValue = event.item.reorder;
     }
 
     function startReordering(item, event: TouchGestureEventData) {
         if (event.action === 'down') {
             ignoreNextReorderTap = false;
             const index = items.indexOf(item);
+            // the collection view is typed with the Pointer of @akylas/nativescript
             collectionView.nativeView.startDragging(index, event.getActivePointers()[0] as any);
         }
     }
 </script>
 
-<page bind:this={page} id={title || $slc('settings.title')} actionBarHidden={true} on:loaded={onPageLoaded}>
+<page bind:this={page} id={title || $slc('settings.title')} actionBarHidden={true} onloaded={onPageLoaded}>
     <gridlayout class="pageContent" rows="auto,*">
-        <collectionview
-            bind:this={collectionView}
+        <CollectionViewList
+            bind:element={collectionView}
             accessibilityValue="settingsCV"
             itemTemplateSelector={selectTemplate}
             {items}
             {reorderEnabled}
             row={1}
             android:paddingBottom={windowInsetBottom}
-            on:itemReordered={onItemReordered}
-            on:itemReorderCheck={onItemReorderCheck}
-            on:itemReorderStarting={onItemReorderStarting}>
-            <Template key="header" let:item>
+            onitemReordered={onItemReordered}
+            onitemReorderCheck={onItemReorderCheck}
+            onitemReorderStarting={onItemReorderStarting}>
+            {#snippet template_header({ item })}
                 {#if modern}
                     <stacklayout>
-                        <gridlayout class="modernCard" columns="auto,*" marginTop={10} padding="12 14" rippleColor={MODERN_DONATE_COLOR} on:tap={(event) => onTap({ id: 'sponsor' }, event)}>
+                        <gridlayout class="modernCard" columns="auto,*" marginTop={10} padding="12 14" rippleColor={MODERN_DONATE_COLOR} ontap={(event) => onTap({ id: 'sponsor' }, event)}>
                             <label class="modernTile" color={MODERN_DONATE_COLOR} text="mdi-heart" verticalAlignment="center" verticalTextAlignment="center" />
                             <label class="modernTitle" col={1} marginLeft={12} text={item.title} textWrap={true} verticalAlignment="center" />
                         </gridlayout>
@@ -1858,8 +1872,8 @@
                             horizontalAlignment="center"
                             marginTop={6}
                             text={'OSS Weather ' + version}
-                            on:longPress={(event) => onLongPress('version', event)}
-                            on:touch={(e) => onTouch(item, e)} />
+                            onlongPress={(event) => onLongPress('version', event)}
+                            ontouch={(event) => onTouch(item, event)} />
                     </stacklayout>
                 {:else}
                     <gridlayout rows="auto,auto">
@@ -1871,7 +1885,7 @@
                                 padding={10}
                                 rippleColor="white"
                                 verticalAlignment="center"
-                                on:tap={(event) => onTap({ id: 'sponsor' }, event)}>
+                                ontap={(event) => onTap({ id: 'sponsor' }, event)}>
                                 <label color="white" fontFamily={$fonts.mdi} fontSize={26} marginRight={10} text="mdi-heart" verticalAlignment="center" />
                                 <label color="white" fontSize={12 * $fontScale} text={item.title} textWrap={true} verticalAlignment="center" />
                             </stacklayout>
@@ -1884,39 +1898,39 @@
                                     rippleColor="white"
                                     src="~/assets/images/librepay.png"
                                     verticalAlignment="center"
-                                    on:tap={(event) => onTap({ id: 'sponsor', type: 'librepay' }, event)} />
+                                    ontap={(event) => onTap({ id: 'sponsor', type: 'librepay' }, event)} />
                                 <image
                                     borderRadius={6}
                                     col={2}
                                     height={40}
                                     rippleColor="#f96754"
                                     src="~/assets/images/patreon.png"
-                                    on:tap={(event) => onTap({ id: 'sponsor', type: 'patreon' }, event)} />
+                                    ontap={(event) => onTap({ id: 'sponsor', type: 'patreon' }, event)} />
                             {/if}
                         </gridlayout>
 
                         <stacklayout horizontalAlignment="center" marginBottom={0} marginTop={20} row={1} verticalAlignment="center">
                             <absolutelayout backgroundColor={iconColor} borderRadius="50%" height={50} horizontalAlignment="center" width={50} />
-                            <label fontSize={13 * $fontScale} marginTop={4} text={version} on:longPress={(event) => onLongPress('version', event)} on:touch={(e) => onTouch(item, e)} />
+                            <label fontSize={13 * $fontScale} marginTop={4} text={version} onlongPress={(event) => onLongPress('version', event)} ontouch={(event) => onTouch(item, event)} />
                         </stacklayout>
                     </gridlayout>
                 {/if}
-            </Template>
-            <Template key="sectionheader" let:item>
+            {/snippet}
+            {#snippet template_sectionheader({ item })}
                 <label class="sectionHeader" {...item.additionalProps || {}} text={item.title} />
-            </Template>
-            <Template key="switch" let:item>
-                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} on:tap={(event) => onTap(item, event)}>
-                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} verticalAlignment="center" on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckBox(item, e)} />
+            {/snippet}
+            {#snippet template_switch({ item })}
+                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} ontap={(event) => onTap(item, event)}>
+                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} verticalAlignment="center" onloaded={styleModernSwitch} oncheckedChange={(event) => onCheckBox(item, event)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="switchIcon" let:item>
-                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} on:tap={(event) => onTap(item, event)}>
+            {/snippet}
+            {#snippet template_switchIcon({ item })}
+                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} ontap={(event) => onTap(item, event)}>
                     <SettingsRowIcon col={0} color={MODERN_ICON_COLORS[item.icon]} icon={item.icon} {modern} />
-                    <switch id="checkbox" checked={item.value} col={2} marginLeft={10} verticalAlignment="center" on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckBox(item, e)} />
+                    <switch id="checkbox" checked={item.value} col={2} marginLeft={10} verticalAlignment="center" onloaded={styleModernSwitch} oncheckedChange={(event) => onCheckBox(item, event)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="color" let:item>
+            {/snippet}
+            {#snippet template_color({ item })}
                 <ListItemAutoSize
                     columns="auto,*,auto"
                     groupPosition={rowGroupPosition(item)}
@@ -1924,7 +1938,7 @@
                     mainCol={1}
                     onLongPress={() => resetColor(item)}
                     showBottomLine={false}
-                    on:tap={(event) => onTap(item, event)}>
+                    ontap={(event) => onTap(item, event)}>
                     <SettingsRowIcon col={0} color={MODERN_ICON_COLORS[item.icon]} icon={item.icon} {modern} />
                     <absolutelayout
                         col={2}
@@ -1937,25 +1951,25 @@
                         verticalAlignment="center"
                         width={26} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="checkbox" let:item>
-                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} on:tap={(event) => onTap(item, event)}>
-                    <checkbox id="checkbox" checked={item.value} col={1} on:checkedChange={(e) => onCheckBox(item, e)} />
+            {/snippet}
+            {#snippet template_checkbox({ item })}
+                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} ontap={(event) => onTap(item, event)}>
+                    <checkbox id="checkbox" checked={item.value} col={1} oncheckedChange={(event) => onCheckBox(item, event)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="checkboxIcon" let:item>
-                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} on:tap={(event) => onTap(item, event)}>
+            {/snippet}
+            {#snippet template_checkboxIcon({ item })}
+                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} ontap={(event) => onTap(item, event)}>
                     <SettingsRowIcon col={0} color={MODERN_ICON_COLORS[item.icon]} icon={item.icon} {modern} />
-                    <checkbox id="checkbox" checked={item.value} col={2} on:checkedChange={(e) => onCheckBox(item, e)} />
+                    <checkbox id="checkbox" checked={item.value} col={2} oncheckedChange={(event) => onCheckBox(item, event)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="rightIcon" let:item>
-                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
-                    <IconButton col={1} text={item.rightBtnIcon} on:tap={(event) => onRightIconTap(item, event)} />
+            {/snippet}
+            {#snippet template_rightIcon({ item })}
+                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} ontap={(event) => onTap(item, event)}>
+                    <IconButton col={1} text={item.rightBtnIcon} ontap={(event) => onRightIconTap(item, event)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="reorder" let:item>
-                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
+            {/snippet}
+            {#snippet template_reorder({ item })}
+                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} ontap={(event) => onTap(item, event)}>
                     {#if item.dataIcon}
                         <label
                             class={modern ? 'modernTile themedIcon' : 'themedIcon'}
@@ -1978,11 +1992,11 @@
                         padding={4}
                         text={modern ? 'mdi-drag-horizontal' : 'mdi-dots-grid'}
                         verticalAlignment="center"
-                        on:touch={(event) => startReordering(item, event)} />
+                        ontouch={(event) => startReordering(item, event)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="leftIcon" let:item>
-                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
+            {/snippet}
+            {#snippet template_leftIcon({ item })}
+                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} ontap={(event) => onTap(item, event)}>
                     {#if modern}
                         <label
                             class="modernTile themedIcon"
@@ -1996,43 +2010,43 @@
                         <label class="themedIcon" col={0} fontFamily={$fonts.mdi} fontSize={24} padding="0 10 0 0" text={item.icon} verticalAlignment="center" />
                     {/if}
                 </ListItemAutoSize>
-            </Template>
-            <Template key="image" let:item>
-                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
+            {/snippet}
+            {#snippet template_image({ item })}
+                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} ontap={(event) => onTap(item, event)}>
                     <image col={1} height={45} src={item.image()} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="segmented" let:item>
+            {/snippet}
+            {#snippet template_segmented({ item })}
                 <gridlayout class={groupRowClass(rowGroupPosition(item))} padding="10 14">
                     <gridlayout class="modernSegmented" columns={item.segments.map(() => '*').join(',')}>
-                        {#each item.segments as segment, index}
+                        {#each item.segments as segment, index (segment.value)}
                             <label
                                 class={segment.value === item.current() ? 'modernSegment modernSegmentSelected' : 'modernSegment'}
                                 col={index}
                                 text={segment.title}
-                                on:tap={() => {
+                                ontap={() => {
                                     ApplicationSettings.setString(item.id, segment.value);
                                     updateItem(item, 'id');
                                 }} />
                         {/each}
                     </gridlayout>
                 </gridlayout>
-            </Template>
-            <Template key="info" let:item>
+            {/snippet}
+            {#snippet template_info({ item })}
                 <label color={colorOnSurfaceVariant} fontSize={14} margin="16" text={item.title} textWrap={true} />
-            </Template>
-            <Template key="defaultIcon" let:item>
-                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} on:tap={(event) => onTap(item, event)}>
+            {/snippet}
+            {#snippet template_defaultIcon({ item })}
+                <ListItemAutoSize columns="auto,*,auto" groupPosition={rowGroupPosition(item)} item={rowItem(item)} mainCol={1} showBottomLine={false} ontap={(event) => onTap(item, event)}>
                     <SettingsRowIcon col={0} color={MODERN_ICON_COLORS[item.icon]} icon={item.icon} {modern} />
                 </ListItemAutoSize>
-            </Template>
-            <Template let:item>
-                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} on:tap={(event) => onTap(item, event)}></ListItemAutoSize>
-            </Template>
-        </collectionview>
+            {/snippet}
+            {#snippet children({ item })}
+                <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} ontap={(event) => onTap(item, event)}></ListItemAutoSize>
+            {/snippet}
+        </CollectionViewList>
         <CActionBar canGoBack title={title || $slc('settings.title')}>
             {#each actionBarButtons as button (button.id)}
-                <mdbutton class="actionBarButton" text={button.icon} variant="text" on:tap={(event) => onTap({ id: button.id }, event)} />
+                <mdbutton class="actionBarButton" text={button.icon} variant="text" ontap={(event) => onTap({ id: button.id }, event)} />
             {/each}
         </CActionBar>
     </gridlayout>

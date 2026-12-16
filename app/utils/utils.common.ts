@@ -14,10 +14,10 @@ export function loadImage(imagePath, options) {
     }
     if (imagePath.startsWith('android.resource://')) {
         //@ts-expect-error needs widgets plugin typings
-        const drawable = com.akylas.weather.widgets.DrawableUtils.tryLoadExternalDrawable(
+        const drawable: android.graphics.drawable.BitmapDrawable = com.akylas.weather.widgets.DrawableUtils.tryLoadExternalDrawable(
             Utils.android.getApplicationContext(),
             android.net.Uri.parse(imagePath)
-        ) as android.graphics.drawable.BitmapDrawable;
+        );
         return drawable ? new ImageSource(drawable.getBitmap()) : null;
     }
     const image = loadImageSync(imagePath, options);
@@ -51,23 +51,23 @@ export async function pickDate(currentDate: Dayjs) {
     }
 }
 
-export function tempColor(t, min, max) {
+export function tempColor(temperature, min, max) {
     // Map the temperature to a 0-1 range
-    let a = (t - min) / (max - min);
-    a = a < 0 ? 0 : a > 1 ? 1 : a;
+    let ratio = (temperature - min) / (max - min);
+    ratio = ratio < 0 ? 0 : ratio > 1 ? 1 : ratio;
 
     // Scrunch the green/cyan range in the middle
-    const sign = a < 0.5 ? -1 : 1;
-    a = (sign * Math.pow(2 * Math.abs(a - 0.5), 0.35)) / 2 + 0.5;
+    const sign = ratio < 0.5 ? -1 : 1;
+    ratio = (sign * Math.pow(2 * Math.abs(ratio - 0.5), 0.35)) / 2 + 0.5;
 
     // Linear interpolation between the cold and hot
     const h0 = 259;
     const h1 = 12;
-    const h = h0 * (1 - a) + h1 * a;
-    // DEV_LOG && console.log('tempColor', t, min, max, h);
-    return new Color(255, h, 75, 90, 'hsv');
+    const hue = h0 * (1 - ratio) + h1 * ratio;
+    // DEV_LOG && console.log('tempColor', temperature, min, max, hue);
+    return new Color(255, hue, 75, 90, 'hsv');
 }
-export function generateGradient(nbColor, min, max, h, posOffset) {
+export function generateGradient(nbColor, min, max, height, posOffset) {
     const tmin = -20;
     const tmax = 30;
     // const tmin = Math.min(min, -30);
@@ -83,19 +83,19 @@ export function generateGradient(nbColor, min, max, h, posOffset) {
 
     colors.push(tempColor(min, tmin, tmax));
     positions.push(posOffset + 1);
-    // console.log('generateGradient', min, max, h, posOffset, colors, positions);
+    // console.log('generateGradient', min, max, height, posOffset, colors, positions);
     return {
         min,
         max,
-        height: h,
-        gradient: new LinearGradient(0, 0, 0, h, colors, positions, TileMode.CLAMP)
+        height,
+        gradient: new LinearGradient(0, 0, 0, height, colors, positions, TileMode.CLAMP)
     };
 }
 
-export function nearest(arr: number[], n: number) {
+export function nearest(arr: number[], value: number) {
     let low = 0;
     let index = 0;
-    while (n > arr[index + 1]) {
+    while (value > arr[index + 1]) {
         low++;
         index++;
     }

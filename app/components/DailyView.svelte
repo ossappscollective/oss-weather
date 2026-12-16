@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script module lang="ts">
     import { textAttributedString } from '~/utils/ui/attributedString';
     import { Align, Canvas, LayoutAlignment, Paint, StaticLayout } from '@nativescript-community/ui-canvas';
     import { tempColor } from '~/utils/utils.common';
@@ -6,7 +6,6 @@
     import { formatDate } from '~/helpers/locale';
     import type { DailyData } from '~/services/providers/weather';
     import { CommonData, formatWeatherValue, weatherDataService, WeatherProps } from '~/services/weatherData';
-    import { createEventDispatcher } from '@shared/utils/svelte/ui';
     import { accentFontWeight, colors, dailyDataAlignment, dailyDateFormat, dataIntensity, designStyle, fontScale, showEmptyData, weatherDataLayout, windowSize } from '~/variables';
     import { isDarkTheme, isEInk } from '~/helpers/theme';
     import { cardBackgroundAlpha, dataTextStyle, headerTextStyle, textFontFamily } from '~/utils/design/designStyle';
@@ -57,15 +56,11 @@
 </script>
 
 <script lang="ts">
-    $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutline, colorOutlineVariant } = $colors);
-    $: chipsTheme = { onSurface: colorOnSurface, onSurfaceVariant: colorOnSurfaceVariant };
-
-    export let item: DailyData;
-    export let animated: boolean = false;
-    // daily page header: full day name and date
-    export let fullDate = false;
+    // `fullDate`: daily page header, full day name and date
+    const { item, animated = false, fullDate = false, ontap }: { item: DailyData; animated?: boolean; fullDate?: boolean; ontap?: (event) => void } = $props();
+    const { colorOnSurface, colorOnSurfaceVariant, colorOutline, colorOutlineVariant } = $derived($colors);
+    const chipsTheme = $derived({ onSurface: colorOnSurface, onSurfaceVariant: colorOnSurfaceVariant });
     let canvasView;
-    const dispatch = createEventDispatcher();
 
     if (!textPaint) {
         textPaint = new Paint();
@@ -80,37 +75,42 @@
         canvasView && canvasView.nativeView.invalidate();
     }
 
-    $: {
+    $effect(() => {
         if (item && $designStyle && $accentFontWeight) {
             redraw();
         }
-    }
-    $: $dataIntensity !== undefined && redraw();
+    });
+    $effect(() => {
+        if ($dataIntensity !== undefined) {
+            redraw();
+        }
+    });
 
-    $: header = headerTextStyle($designStyle, $fontScale, $accentFontWeight);
-    $: {
+    const header = $derived(headerTextStyle($designStyle, $fontScale, $accentFontWeight));
+    // before the first draw, like the `$:` it replaces
+    $effect.pre(() => {
         const fontFamily = textFontFamily($designStyle);
         textPaint.setFontFamily(fontFamily);
         textIconSubPaint.setFontFamily(fontFamily);
-    }
-    $: modern = $designStyle === 'modern';
+    });
+    const modern = $derived($designStyle === 'modern');
     // modern: only the grid sits in a card, chips already have their own background
-    $: cardPadding = modern && $weatherDataLayout === 'grid' ? MODERN_CARD_PADDING * $fontScale : 0;
-    $: chipsLeft = modern ? MODERN_PADDING + cardPadding : DATA_LEFT * $fontScale;
-    $: blockWidth = modern ? $windowSize.width - 2 * (MODERN_PADDING + cardPadding) : $windowSize.width - chipsLeft - ICON_WIDTH * $fontScale - 16;
-    $: chipsAlign = chipsAlignment($dailyDataAlignment);
+    const cardPadding = $derived(modern && $weatherDataLayout === 'grid' ? MODERN_CARD_PADDING * $fontScale : 0);
+    const chipsLeft = $derived(modern ? MODERN_PADDING + cardPadding : DATA_LEFT * $fontScale);
+    const blockWidth = $derived(modern ? $windowSize.width - 2 * (MODERN_PADDING + cardPadding) : $windowSize.width - chipsLeft - ICON_WIDTH * $fontScale - 16);
+    const chipsAlign = $derived(chipsAlignment($dailyDataAlignment));
 
-    $: iconsData = weatherDataService.getIconsData({ item, filter: [WeatherProps.windBeaufort], type: 'daily' });
+    const iconsData = $derived(weatherDataService.getIconsData({ item, filter: [WeatherProps.windBeaufort], type: 'daily' }));
     // chips and grid wrap, so the row height depends on them and must be known before drawing
     // with "show missing values", grid and chips keep a placeholder for data with no value
-    $: blockItems = $showEmptyData ? weatherDataService.getIconsSlots({ item, filter: [WeatherProps.windBeaufort], type: 'daily' }) : iconsData;
-    $: chips = $weatherDataLayout === 'chips' ? prepareChips(blockItems, blockWidth, $designStyle, chipsTheme, $fontScale, chipsAlign) : null;
-    $: grid = $weatherDataLayout === 'grid' ? prepareGrid(blockItems, blockWidth, DAILY_GRID_OPTIONS, $designStyle, chipsTheme, $fontScale) : null;
-    $: blockHeight = chips?.height ?? grid?.height;
-    $: modernDataHeight = blockHeight !== undefined ? blockHeight + 2 * cardPadding + 12 * $fontScale : iconsData.length ? MODERN_BLOCK_HEIGHT * $fontScale : 4 * $fontScale;
-    $: classicBlockHeight = blockHeight ?? (iconsData.length ? CLASSIC_DEFAULT_BLOCK_HEIGHT * $fontScale : undefined);
-    $: classicRow = classicBlockHeight !== undefined ? classicDataRow(classicBlockHeight, $fontScale) : undefined;
-    $: rowHeight = modern ? MODERN_HEADER_HEIGHT * $fontScale + modernDataHeight : (classicRow?.rowHeight ?? 100 * $fontScale);
+    const blockItems = $derived($showEmptyData ? weatherDataService.getIconsSlots({ item, filter: [WeatherProps.windBeaufort], type: 'daily' }) : iconsData);
+    const chips = $derived($weatherDataLayout === 'chips' ? prepareChips(blockItems, blockWidth, $designStyle, chipsTheme, $fontScale, chipsAlign) : null);
+    const grid = $derived($weatherDataLayout === 'grid' ? prepareGrid(blockItems, blockWidth, DAILY_GRID_OPTIONS, $designStyle, chipsTheme, $fontScale) : null);
+    const blockHeight = $derived(chips?.height ?? grid?.height);
+    const modernDataHeight = $derived(blockHeight !== undefined ? blockHeight + 2 * cardPadding + 12 * $fontScale : iconsData.length ? MODERN_BLOCK_HEIGHT * $fontScale : 4 * $fontScale);
+    const classicBlockHeight = $derived(blockHeight ?? (iconsData.length ? CLASSIC_DEFAULT_BLOCK_HEIGHT * $fontScale : undefined));
+    const classicRow = $derived(classicBlockHeight !== undefined ? classicDataRow(classicBlockHeight, $fontScale) : undefined);
+    const rowHeight = $derived(modern ? MODERN_HEADER_HEIGHT * $fontScale + modernDataHeight : (classicRow?.rowHeight ?? 100 * $fontScale));
 
     function ellipsize(text: string, maxWidth: number) {
         if (textPaint.measureText(text) <= maxWidth) {
@@ -137,10 +137,10 @@
         return count;
     }
 
-    function drawModernHeader(canvas: Canvas, w: number) {
+    function drawModernHeader(canvas: Canvas, canvasWidth: number) {
         // the weather icon (native view) is at the left: same place on every row for a quick glance
         const left = MODERN_PADDING + (MODERN_ICON_SIZE + MODERN_ICON_GAP) * $fontScale;
-        const right = w - MODERN_PADDING;
+        const right = canvasWidth - MODERN_PADDING;
         const centerY = (MODERN_HEADER_HEIGHT * $fontScale) / 2;
         // the right group: high, range bar, low
         const barRight = right - (MODERN_HIGH_TRACK + MODERN_TRACK_GAP) * $fontScale;
@@ -176,26 +176,26 @@
         const iconsLeft = left + dayWidth + 5 * $fontScale + dateWidth + 10 * $fontScale;
         const windBeaufortData = weatherDataService.getItemData(WeatherProps.windBeaufort, item);
         const smallItems = weatherDataService.getSmallIconsData({ item, type: 'daily' }).concat(windBeaufortData ? [windBeaufortData] : []);
-        const iconWidth = (c: CommonData) => {
-            if (c.customDraw) {
+        const iconWidth = (data: CommonData) => {
+            if (data.customDraw) {
                 return CUSTOM_ICON_WIDTH * $fontScale;
             }
-            const iconPaint = c.paint || textIconPaint;
-            iconPaint.setTextSize(c.iconFontSize * 0.8);
-            return c.icon ? iconPaint.measureText(c.icon) + 6 * $fontScale : 0;
+            const iconPaint = data.paint || textIconPaint;
+            iconPaint.setTextSize(data.iconFontSize * 0.8);
+            return data.icon ? iconPaint.measureText(data.icon) + 6 * $fontScale : 0;
         };
-        const drawSmallIcons = (items: CommonData[], start: number, y: number) => {
+        const drawSmallIcons = (items: CommonData[], start: number, baseline: number) => {
             let iconLeft = start;
-            for (const c of items) {
-                const iconPaint = c.paint || textIconPaint;
+            for (const data of items) {
+                const iconPaint = data.paint || textIconPaint;
                 iconPaint.setTextAlign(Align.LEFT);
-                iconPaint.setTextSize(c.iconFontSize * 0.8);
-                iconPaint.setColor(c.color || colorOnSurfaceVariant);
-                if (c.customDraw) {
-                    iconLeft += c.customDraw(canvas, $fontScale, iconPaint, c, iconLeft, y - 13 * $fontScale, false);
-                } else if (c.icon) {
-                    canvas.drawText(c.icon, iconLeft, y, iconPaint);
-                    iconLeft += iconPaint.measureText(c.icon) + 6 * $fontScale;
+                iconPaint.setTextSize(data.iconFontSize * 0.8);
+                iconPaint.setColor(data.color || colorOnSurfaceVariant);
+                if (data.customDraw) {
+                    iconLeft += data.customDraw(canvas, $fontScale, iconPaint, data, iconLeft, baseline - 13 * $fontScale, false);
+                } else if (data.icon) {
+                    canvas.drawText(data.icon, iconLeft, baseline, iconPaint);
+                    iconLeft += iconPaint.measureText(data.icon) + 6 * $fontScale;
                 }
             }
         };
@@ -243,12 +243,12 @@
         }
     }
     function drawOnCanvas({ canvas }: { canvas: Canvas }) {
-        const w = canvas.getWidth();
-        const h = canvas.getHeight();
+        const canvasWidth = canvas.getWidth();
+        const canvasHeight = canvas.getHeight();
         if (modern) {
             paint.setColor(colorOutlineVariant);
-            canvas.drawLine(0, h - 1, w, h - 1, paint);
-            drawModernHeader(canvas, w);
+            canvas.drawLine(0, canvasHeight - 1, canvasWidth, canvasHeight - 1, paint);
+            drawModernHeader(canvas, canvasWidth);
             const headerHeight = MODERN_HEADER_HEIGHT * $fontScale;
             canvas.save();
             canvas.translate(0, headerHeight);
@@ -258,26 +258,26 @@
                     const radius = MODERN_CARD_RADIUS * $fontScale;
                     paint.setColor(colorOnSurface);
                     paint.setAlpha(cardBackgroundAlpha(isDarkTheme()));
-                    canvas.drawRoundRect(MODERN_PADDING, 0, w - MODERN_PADDING, blockHeight + 2 * cardPadding, radius, radius, paint);
+                    canvas.drawRoundRect(MODERN_PADDING, 0, canvasWidth - MODERN_PADDING, blockHeight + 2 * cardPadding, radius, radius, paint);
                 }
-                drawData(canvas, w, h - headerHeight, MODERN_PADDING, w - MODERN_PADDING, cardPadding);
+                drawData(canvas, canvasWidth, canvasHeight - headerHeight, MODERN_PADDING, canvasWidth - MODERN_PADDING, cardPadding);
             } else {
-                drawData(canvas, w, h - headerHeight, MODERN_PADDING, w - MODERN_PADDING, 0);
+                drawData(canvas, canvasWidth, canvasHeight - headerHeight, MODERN_PADDING, canvasWidth - MODERN_PADDING, 0);
             }
             canvas.restore();
             return;
         }
         paint.setColor(item.color);
         if (!isEInk) {
-            canvas.drawRect(w - 5, 0, w, h, paint);
+            canvas.drawRect(canvasWidth - 5, 0, canvasWidth, canvasHeight, paint);
         }
         paint.setColor(colorOutline);
-        canvas.drawLine(0, h, w, h - 1, paint);
+        canvas.drawLine(0, canvasHeight, canvasWidth, canvasHeight - 1, paint);
 
         textPaint.setTextAlign(Align.RIGHT);
         textPaint.setTextSize(13 * $fontScale);
         textPaint.setColor(colorOnSurfaceVariant);
-        canvas.drawText(item.description, w - 10, h - 15, textPaint);
+        canvas.drawText(item.description, canvasWidth - 10, canvasHeight - 15, textPaint);
         textPaint.setTextAlign(Align.LEFT);
         // textPaint.setTextSize(header.daySize);
         // textPaint.setFontWeight(header.dayWeight);
@@ -308,7 +308,7 @@
         });
         canvas.save();
         const dayBaseline = (header.dateInline ? 26 : 26) * $fontScale;
-        let staticLayout = new StaticLayout(nString, textPaint, w - 10, LayoutAlignment.ALIGN_NORMAL, 1, 0, true);
+        let staticLayout = new StaticLayout(nString, textPaint, canvasWidth - 10, LayoutAlignment.ALIGN_NORMAL, 1, 0, true);
         canvas.translate(PADDING_LEFT, 8);
         staticLayout.draw(canvas);
         canvas.restore();
@@ -332,7 +332,7 @@
             ]
         });
         canvas.save();
-        staticLayout = new StaticLayout(nString, textPaint, w - 10, LayoutAlignment.ALIGN_OPPOSITE, 1, 0, true);
+        staticLayout = new StaticLayout(nString, textPaint, canvasWidth - 10, LayoutAlignment.ALIGN_OPPOSITE, 1, 0, true);
         canvas.translate(0, 10);
         staticLayout.draw(canvas);
         canvas.restore();
@@ -341,43 +341,43 @@
         if (windBeaufortData) {
             windBeaufortData.paint.setColor(windBeaufortData.color || colorOnSurface);
             windBeaufortData.paint.setTextSize(windBeaufortData.iconFontSize);
-            canvas.drawText(item.windBeaufortIcon, 50, h - 1.4 * windBeaufortData.iconFontSize, windBeaufortData.paint);
+            canvas.drawText(item.windBeaufortIcon, 50, canvasHeight - 1.4 * windBeaufortData.iconFontSize, windBeaufortData.paint);
         }
 
         // const moonData = weatherDataService.getItemData(WeatherProps.moon, item);
         // if (moonData) {
         //     moonData.paint.setColor(moonData.color);
         //     moonData.paint.setTextSize(moonData.iconFontSize);
-        //     canvas.drawText(moonData.icon, 18, h - 1.4 * moonData.iconFontSize, moonData.paint);
+        //     canvas.drawText(moonData.icon, 18, canvasHeight - 1.4 * moonData.iconFontSize, moonData.paint);
         // }
 
         const smallItemsToDraw = weatherDataService.getSmallIconsData({ item, type: 'daily' });
         let iconRight = PADDING_LEFT;
         for (let index = 0; index < smallItemsToDraw.length; index++) {
-            const c = smallItemsToDraw[index];
+            const smallItem = smallItemsToDraw[index];
 
-            const paint = c.paint || textIconPaint;
+            const paint = smallItem.paint || textIconPaint;
             paint.setTextAlign(Align.LEFT);
-            paint.setTextSize(c.iconFontSize);
-            paint.setColor(c.color || colorOnSurface);
-            if (c.customDraw) {
-                const result = c.customDraw(canvas, $fontScale, paint, c, iconRight, h - 7 - 15 * $fontScale, false);
+            paint.setTextSize(smallItem.iconFontSize);
+            paint.setColor(smallItem.color || colorOnSurface);
+            if (smallItem.customDraw) {
+                const result = smallItem.customDraw(canvas, $fontScale, paint, smallItem, iconRight, canvasHeight - 7 - 15 * $fontScale, false);
                 iconRight += result;
-            } else if (c.icon) {
-                canvas.drawText(c.icon, iconRight, h - 7, paint);
+            } else if (smallItem.icon) {
+                canvas.drawText(smallItem.icon, iconRight, canvasHeight - 7, paint);
                 iconRight += 24 * $fontScale;
             }
         }
 
-        drawData(canvas, w, h, blockHeight !== undefined ? chipsLeft : DATA_LEFT * $fontScale, w - ICON_WIDTH * $fontScale - 10, classicRow?.blockTop ?? h / 2);
+        drawData(canvas, canvasWidth, canvasHeight, blockHeight !== undefined ? chipsLeft : DATA_LEFT * $fontScale, canvasWidth - ICON_WIDTH * $fontScale - 10, classicRow?.blockTop ?? canvasHeight / 2);
     }
 
-    function drawData(canvas: Canvas, w: number, h: number, clipLeft: number, clipRight: number, blockTop: number) {
+    function drawData(canvas: Canvas, canvasWidth: number, canvasHeight: number, clipLeft: number, clipRight: number, blockTop: number) {
         const centeredItemsToDraw = iconsData;
         const count = centeredItemsToDraw.length;
         paint.setColor(colorOutline);
         // modern blocks are lifted a bit above the data area
-        canvas.clipRect(clipLeft, modern ? -MODERN_BLOCK_LIFT * $fontScale : 0, clipRight, h);
+        canvas.clipRect(clipLeft, modern ? -MODERN_BLOCK_LIFT * $fontScale : 0, clipRight, canvasHeight);
         switch ($weatherDataLayout) {
             case 'chips':
                 if (chips) {
@@ -394,39 +394,39 @@
                 // modern: right under the header instead of centered
                 const iconsTop = modern ? -MODERN_BLOCK_LIFT * $fontScale : blockTop;
                 for (let index = 0; index < centeredItemsToDraw.length; index++) {
-                    const c = centeredItemsToDraw[index];
+                    const entry = centeredItemsToDraw[index];
 
-                    const x =
+                    const entryX =
                         $dailyDataAlignment === 'left'
                             ? 80 * $fontScale + index * 45 * $fontScale
                             : $dailyDataAlignment === 'right'
-                              ? w - 100 * $fontScale - (count - 1 - index) * 45 * $fontScale
-                              : w / 2 - 20 / $fontScale - ((count - 1) / 2 - index) * 45 * $fontScale;
-                    const textStyle = dataTextStyle($designStyle, c, { onSurface: colorOnSurface, onSurfaceVariant: colorOnSurfaceVariant }, $fontScale);
-                    const paint = c.paint || textIconPaint;
+                              ? canvasWidth - 100 * $fontScale - (count - 1 - index) * 45 * $fontScale
+                              : canvasWidth / 2 - 20 / $fontScale - ((count - 1) / 2 - index) * 45 * $fontScale;
+                    const textStyle = dataTextStyle($designStyle, entry, { onSurface: colorOnSurface, onSurfaceVariant: colorOnSurfaceVariant }, $fontScale);
+                    const paint = entry.paint || textIconPaint;
                     paint.setTextAlign(Align.CENTER);
-                    // if (c.customDraw) {
-                    //     c.customDraw(canvas, $fontScale, paint, c, x, iconsTop + 20, 40);
+                    // if (entry.customDraw) {
+                    //     entry.customDraw(canvas, $fontScale, paint, entry, entryX, iconsTop + 20, 40);
                     // } else {
-                    paint.setTextSize(c.iconFontSize);
+                    paint.setTextSize(entry.iconFontSize);
                     paint.setColor(textStyle.iconColor);
-                    if (c.icon) {
-                        canvas.drawText(c.icon, x, iconsTop + 20, paint);
+                    if (entry.icon) {
+                        canvas.drawText(entry.icon, entryX, iconsTop + 20, paint);
                     }
-                    if (c.value) {
+                    if (entry.value) {
                         textIconSubPaint.setTextSize(textStyle.valueFontSize);
                         textIconSubPaint.setColor(textStyle.valueColor);
                         const valueY = iconsTop + 20 + 19 * $fontScale;
                         if (modern) {
-                            drawCenteredValue(canvas, textIconSubPaint, c.value, x, valueY, $fontScale);
+                            drawCenteredValue(canvas, textIconSubPaint, entry.value, entryX, valueY, $fontScale);
                         } else {
-                            canvas.drawText(c.value + '', x, valueY, textIconSubPaint);
+                            canvas.drawText(entry.value + '', entryX, valueY, textIconSubPaint);
                         }
                     }
-                    if (c.subvalue) {
+                    if (entry.subvalue) {
                         textIconSubPaint.setTextSize(textStyle.subvalueFontSize);
                         textIconSubPaint.setColor(textStyle.subvalueColor);
-                        canvas.drawText(c.subvalue + '', x, iconsTop + 20 + 30 * $fontScale, textIconSubPaint);
+                        canvas.drawText(entry.subvalue + '', entryX, iconsTop + 20 + 30 * $fontScale, textIconSubPaint);
                     }
                     // }
                 }
@@ -436,7 +436,7 @@
     }
 </script>
 
-<canvasview bind:this={canvasView} height={rowHeight} on:draw={drawOnCanvas} on:tap={(event) => dispatch('tap', event)}>
+<canvasview bind:this={canvasView} height={rowHeight} ondraw={drawOnCanvas} {ontap}>
     {#if modern}
         <WeatherIcon
             {animated}

@@ -51,7 +51,7 @@ describe('generateWidgetSvelte font scale', () => {
                 ]
             }
         });
-        expect(svelte).toContain('$: fontScaleFactor = (config?.settings?.fontScale ?? 100) / 100;');
+        expect(svelte).toContain('const fontScaleFactor = $derived((config?.settings?.fontScale ?? 100) / 100);');
         expect(svelte).toContain('fontSize={(14) * fontScaleFactor}');
         expect(svelte).toMatch(/fontSize=\{\(.*size\.width.*\) \* fontScaleFactor\}/);
     });

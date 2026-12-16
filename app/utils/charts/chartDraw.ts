@@ -112,18 +112,18 @@ export function drawNightShading(canvas: Canvas, chart: CombinedChart, ranges: {
 // getHours gives the hour of the day, in the location time, of an axis value
 export function createTimeAxisRenderer(getHours: (axisValue: number) => number, isModern: () => boolean) {
     return {
-        drawGridLine(canvas: Canvas, axis, rect: RectF, x: number, y: number, axisValue: number, paint: Paint) {
+        drawGridLine(canvas: Canvas, axis, rect: RectF, lineX: number, lineY: number, axisValue: number, paint: Paint) {
             const kind = gridLineKind(getHours(axisValue), isModern());
             if (kind) {
                 paint.setPathEffect(kind === 'solid' ? null : gridLinePathEffect);
-                canvas.drawLine(x, rect.bottom, x, rect.top, paint);
+                canvas.drawLine(lineX, rect.bottom, lineX, rect.top, paint);
             }
         },
-        drawLabel(canvas: Canvas, axis, text: string, x: number, y: number, paint: Paint) {
+        drawLabel(canvas: Canvas, axis, text: string, labelX: number, labelY: number, paint: Paint) {
             if (text) {
                 const lines = text.split('\n');
                 for (let index = 0; index < lines.length; index++) {
-                    canvas.drawText(lines[index], x, y + index * paint.textSize, paint);
+                    canvas.drawText(lines[index], labelX, labelY + index * paint.textSize, paint);
                 }
             }
         }
@@ -297,16 +297,16 @@ export function drawHighlightCard(
     });
 }
 
-function drawLegendMark(canvas: Canvas, mark: HighlightLegendMark, x: number, top: number, bottom: number, scale: number) {
+function drawLegendMark(canvas: Canvas, mark: HighlightLegendMark, markX: number, top: number, bottom: number, scale: number) {
     cardLegendPaint.setColor(mark.color);
     if (mark.kind === 'bar') {
         cardLegendPaint.setStyle(Style.FILL);
         cardLegendPaint.setAlpha(mark.alpha ?? 255);
-        canvas.drawRoundRect(x - 2 * scale, top, x + 2 * scale, bottom, 2 * scale, 2 * scale, cardLegendPaint);
+        canvas.drawRoundRect(markX - 2 * scale, top, markX + 2 * scale, bottom, 2 * scale, 2 * scale, cardLegendPaint);
         return;
     }
     cardLegendPaint.setStyle(Style.STROKE);
     cardLegendPaint.setStrokeWidth(mark.width ?? 2);
     cardLegendPaint.setPathEffect(mark.dash ? new DashPathEffect(mark.dash, 0) : null);
-    canvas.drawLine(x, top, x, bottom, cardLegendPaint);
+    canvas.drawLine(markX, top, markX, bottom, cardLegendPaint);
 }

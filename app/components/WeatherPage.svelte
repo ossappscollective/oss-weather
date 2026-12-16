@@ -1,7 +1,6 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { GPS } from '@nativescript-community/gps';
     import { isPermResultAuthorized, request } from '@nativescript-community/perms';
-    import { Template } from '@nativescript-community/svelte-native/components';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { CollectionViewWithSwipeMenu } from '@nativescript-community/ui-collectionview-swipemenu';
     import DrawerElement from '@nativescript-community/ui-drawer/svelte';
@@ -57,7 +56,7 @@
     import { gadgetbridgeService } from '~/services/gadgetbridge';
     import { findLocationAction, getLocationActions } from '~/modules/registry';
     import { onIconPackChanged } from '~/services/icon';
-    import { OpenMeteoModels, getOMPreferredModel } from '~/modules/providers/openmeteo/om';
+    import { OpenMeteoModels, type OpenMeteoModel, getOMPreferredModel, isOpenMeteoModel } from '~/modules/providers/openmeteo/om';
     import type { AirQualityData, AqiProviderType, DailyData, Hourly, MarineProviderType, ProviderType, WeatherData } from '~/services/providers/weather';
     import {
         getAirQuality,
@@ -100,19 +99,21 @@
 
     const gps: GPS = new GPS();
     const gpsAvailable = gps.hasGPS();
-</script>
+    import type { OptionType } from '~/components/common/OptionSelect.svelte';
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
+    const { colorBackground, colorError, colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary } = $derived($colors);
+    const modern = $derived($designStyle === 'modern');
 
-<script lang="ts">
-    let { colorBackground, colorError, colorOnBackground, colorOnError, colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary, colorSurface } = $colors;
-    $: ({ colorBackground, colorError, colorOnBackground, colorOnError, colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary, colorSurface } = $colors);
-    $: modern = $designStyle === 'modern';
+    let loading = $state(false);
+    // replaced as a whole, never proxied: it is shared with the favorites and the pages we navigate to
+    const initialLocation: FavoriteLocation = JSON.parse(ApplicationSettings.getString(SETTINGS_WEATHER_LOCATION, DEFAULT_LOCATION || 'null'));
+    const initialProvider: ProviderType = initialLocation?.provider || getProviderType();
+    const cachedWeatherData = getFullCachedWeather(initialProvider, initialLocation);
+    let weatherLocation = $state.raw(initialLocation);
+    let provider = $state(initialProvider);
+    let weatherData = $state.raw<WeatherData>(cachedWeatherData);
 
-    let loading = false;
-    let weatherLocation: FavoriteLocation = JSON.parse(ApplicationSettings.getString(SETTINGS_WEATHER_LOCATION, DEFAULT_LOCATION || 'null'));
-    let provider: ProviderType = weatherLocation?.provider || getProviderType();
-    let weatherData: WeatherData = getFullCachedWeather(provider, weatherLocation);
-
-    DEV_LOG && console.log('weatherData', !!weatherData);
+    DEV_LOG && console.log('weatherData', !!cachedWeatherData);
     const data_version = ApplicationSettings.getNumber('data_version', -1);
     if (data_version !== DATA_VERSION) {
         ApplicationSettings.setNumber('data_version', DATA_VERSION);
@@ -120,12 +121,12 @@
     }
     updateProvider();
 
-    let items = [];
+    let items = $state.raw([]);
     // what weatherData belongs to: a failed fetch must not leave another provider or location on screen
     function getWeatherKey() {
         return `${provider}_${weatherLocation.coord.lat}_${weatherLocation.coord.lon}_${weatherLocation.omModel}`;
     }
-    let displayedWeatherKey = weatherLocation ? getWeatherKey() : undefined;
+    let displayedWeatherKey = initialLocation ? getWeatherKey() : undefined;
     function showCachedWeather() {
         weatherData = getFullCachedWeather(provider, weatherLocation);
         items = weatherData ? prepareItems(weatherLocation, weatherData) : [];
@@ -140,8 +141,7 @@
         const now = Date.now();
         return hasEnoughForecast(data, now, getStartOfDay(now, location.timezone).valueOf(), ApplicationSettings.getNumber('forecast_nb_days', NB_DAYS_FORECAST));
     }
-    let enoughData = hasEnoughData();
-    $: enoughData = hasEnoughData(weatherData, weatherLocation);
+    const enoughData = $derived(hasEnoughData(weatherData, weatherLocation));
     // at most once in a while: a failing fetch must not retry on every resume
     let lastAutoRefresh = 0;
     function refreshIfNotEnoughData() {
@@ -155,7 +155,7 @@
     const timeout = 20000;
     const minimumUpdateTime = 1000; // Should update every 1 second according ;
     let pullRefresh: NativeViewElementNode<PullToRefresh>;
-    let networkConnected = networkService.connected;
+    let networkConnected = $state(networkService.connected);
     let page: NativeViewElementNode<Page>;
     // modern menus: provider values on the right (long ones stay under the title), colored provider
     // icons, groups separated by a line
@@ -185,21 +185,18 @@
     }
     async function showOptions(event) {
         try {
-            const options = (
-                [
-                    {
-                        icon: 'mdi-cogs',
-                        id: 'preferences',
-                        name: lc('preferences')
-                    },
-                    {
-                        icon: 'mdi-map-plus',
-                        id: 'select_map',
-                        name: lc('select_location_map')
-                    }
-                ] as any
-            ).concat(
-                gpsAvailable
+            const options: OptionType[] = [
+                {
+                    icon: 'mdi-cogs',
+                    id: 'preferences',
+                    name: lc('preferences')
+                },
+                {
+                    icon: 'mdi-map-plus',
+                    id: 'select_map',
+                    name: lc('select_location_map')
+                },
+                ...(gpsAvailable
                     ? [
                           {
                               icon: 'mdi-crosshairs-gps',
@@ -207,11 +204,11 @@
                               name: lc('gps_location')
                           }
                       ]
-                    : []
-            );
+                    : [])
+            ];
             if (weatherLocation) {
                 options.push(
-                    ...([
+                    ...[
                         {
                             icon: 'mdi-refresh',
                             id: 'refresh',
@@ -238,7 +235,7 @@
                             subtitle: lc('provider_marine.' + (weatherLocation?.providerMarine ?? 'none')),
                             name: lc('provider_marine.title')
                         }
-                    ] as any)
+                    ]
                 );
                 getLocationActions(weatherLocation).forEach((action) =>
                     options.push({
@@ -373,29 +370,28 @@
 
             // weatherData = await getWeatherProvider(provider).getWeather(weatherLocation, { model: weatherLocation.omModel });
             let applyNewWeatherDataTimeout;
-            const result = await Promise.all<Promise<WeatherData>[]>(
-                (
-                    [
-                        getWeather(weatherLocation, { model: weatherLocation.omModel }, provider).then((data) => {
-                            // we update as soon as possible in case other requests are slow
-                            if (data) {
-                                applyNewWeatherDataTimeout = setTimeout(() => applyNewWeatherData(data, requestKey), 100);
-                            }
-                            return data;
-                        })
-                    ] as any
-                )
-                    .concat(usedWeatherData.indexOf(WeatherProps.aqi) !== -1 ? [getAirQuality(weatherLocation.providerAqi, weatherLocation)] : [])
-                    .concat(weatherLocation.providerMarine ? [getMarineWeather(weatherLocation.providerMarine, weatherLocation)] : [])
-            );
-            const newData = result[0];
+            const weatherRequest = getWeather(weatherLocation, { model: weatherLocation.omModel }, provider).then((data) => {
+                // we update as soon as possible in case other requests are slow
+                if (data) {
+                    applyNewWeatherDataTimeout = setTimeout(() => applyNewWeatherData(data, requestKey), 100);
+                }
+                return data;
+            });
+            const extraRequests: Promise<Partial<WeatherData> | AirQualityData>[] = [];
+            if (usedWeatherData.indexOf(WeatherProps.aqi) !== -1) {
+                extraRequests.push(getAirQuality(weatherLocation.providerAqi, weatherLocation));
+            }
+            if (weatherLocation.providerMarine) {
+                extraRequests.push(getMarineWeather(weatherLocation.providerMarine, weatherLocation));
+            }
+            const [newData, extraData] = await Promise.all([weatherRequest, Promise.all(extraRequests)]);
             if (newData) {
-                const dataToMerge = result.slice(1).filter((r) => !!r);
+                const dataToMerge = extraData.filter((added) => !!added);
                 if (dataToMerge.length) {
                     if (applyNewWeatherDataTimeout) {
                         clearTimeout(applyNewWeatherDataTimeout);
                     }
-                    dataToMerge.forEach((r) => mergeWeatherData(newData, r));
+                    dataToMerge.forEach((added) => mergeWeatherData(newData, added));
                     await applyNewWeatherData(newData, requestKey);
                 }
             }
@@ -522,12 +518,12 @@
                 if (__IOS__) {
                     throw new Error(lc('gps_off'));
                 } else {
-                    const r = await confirm({
+                    const goToSettings = await confirm({
                         title: lc('gps_off'),
                         okButtonText: lc('settings'),
                         cancelButtonText: lc('close')
                     });
-                    if (r) {
+                    if (goToSettings) {
                         await gps.openGPSSettings();
                     }
                 }
@@ -597,7 +593,7 @@
     const onAppUrl = tryCatchFunction(
         async (link: string, intent?) => {
             if (link.startsWith('geo')) {
-                const latlong = link.split(':')[1].split(',').map(parseFloat) as [number, number];
+                const latlong = link.split(':')[1].split(',').map(parseFloat);
                 if (latlong[0] !== 0 || latlong[1] !== 0) {
                     const result = await geocodeAddress({ lat: latlong[0], lon: latlong[1] });
                     saveLocation(result);
@@ -607,9 +603,9 @@
                 const result = await geocodeAddress({ lat: parseFloat(params.lat), lon: parseFloat(params.lon) });
                 delete params.lat;
                 delete params.lon;
-                Object.keys(params).forEach((k) => {
-                    if (!result[k]) {
-                        result[k] = params[k];
+                Object.keys(params).forEach((key) => {
+                    if (!result[key]) {
+                        result[key] = params[key];
                     }
                 });
                 saveLocation(result);
@@ -724,7 +720,8 @@
                 // skipCollapsedState: isLandscape(),
                 trackingScrollView: 'scrollView',
                 props: {
-                    alerts: weatherData.alerts
+                    alerts: weatherData.alerts,
+                    timezone: weatherLocation.timezone
                 }
             });
         } catch (err) {
@@ -751,9 +748,9 @@
         const endOfDay = getEndOfDay(item.time + 60000, item.timezone)
             .add(1, 'm')
             .valueOf();
-        const hourly = items[0].hourly as Hourly[];
-        const startIndex = hourly.findIndex((h) => h.time >= startOfDay);
-        let endIndex = hourly.findIndex((h) => h.time > endOfDay);
+        const hourly: Hourly[] = items[0].hourly;
+        const startIndex = hourly.findIndex((entry) => entry.time >= startOfDay);
+        let endIndex = hourly.findIndex((entry) => entry.time > endOfDay);
         // DEV_LOG &&
         //     console.log(
         //         'getDailyPageProps',
@@ -780,9 +777,9 @@
         };
     }
 
-    const onTap = throttle(async function (event) {
+    const onTap = throttle(async function (event: DailyData) {
         try {
-            let item = event as DailyData;
+            let item: DailyData = event;
             const component = (await import('~/components/DailyPage.svelte')).default;
             const showDayDataInCurrent = ApplicationSettings.getBoolean(SETTINGS_SHOW_CURRENT_DAY_DAILY, SHOW_CURRENT_DAY_DAILY);
             if (showDayDataInCurrent && items.indexOf(item) === 0) {
@@ -798,7 +795,7 @@
     });
 
     let drawer: DrawerElement;
-    let favoriteCollectionView: NativeViewElementNode<CollectionViewWithSwipeMenu>;
+    let favoriteCollectionView = $state.raw<NativeViewElementNode<CollectionViewWithSwipeMenu>>();
     function toggleDrawer() {
         drawer?.toggle();
     }
@@ -833,7 +830,7 @@
 
     async function selectProvider(location: WeatherLocation) {
         const value = await selectValue<ProviderType>(
-            getWeatherProviderKeys().map((t) => ({ data: t, title: lc('provider.' + t) })),
+            getWeatherProviderKeys().map((key) => ({ data: key, title: lc('provider.' + key) })),
             location.provider || getProviderType(),
             { title: lc('provider.title') }
         );
@@ -842,8 +839,10 @@
         }
     }
     async function selectOMProviderModel(location: WeatherLocation) {
-        const value = await selectValue<OpenMeteoModels>(
-            Object.keys(OpenMeteoModels).map((t) => ({ data: t as OpenMeteoModels, title: OpenMeteoModels[t] })),
+        const value = await selectValue<OpenMeteoModel>(
+            Object.keys(OpenMeteoModels)
+                .filter(isOpenMeteoModel)
+                .map((key) => ({ data: key, title: OpenMeteoModels[key] })),
             location.omModel || getOMPreferredModel(),
             { title: lc('open_meteo_model') }
         );
@@ -854,7 +853,7 @@
 
     async function selectProviderAQI(location: WeatherLocation) {
         const value = await selectValue<AqiProviderType>(
-            getAqiProviderKeys().map((t) => ({ data: t, title: lc('provider_aqi.' + t) })),
+            getAqiProviderKeys().map((key) => ({ data: key, title: lc('provider_aqi.' + key) })),
             location.providerAqi || getAqiProviderType(),
             { title: lc('provider_aqi.title') }
         );
@@ -866,7 +865,7 @@
     async function selectMarineProvider(location: WeatherLocation) {
         const marineProviders: { data: MarineProviderType; title: string }[] = [
             { data: null, title: lc('provider_marine.none') },
-            ...getMarineProviderKeys().map((t) => ({ data: t, title: lc('provider_marine.' + t) }))
+            ...getMarineProviderKeys().map((key) => ({ data: key, title: lc('provider_marine.' + key) }))
         ];
         const current: MarineProviderType = location.providerMarine ?? null;
         const value = await selectValue<MarineProviderType>(marineProviders, current, { title: lc('provider_marine.title') });
@@ -924,7 +923,7 @@
             refreshWeather();
         }
     }
-    function setWeatherLocationOMProviderModel(model: OpenMeteoModels, location: WeatherLocation = weatherLocation) {
+    function setWeatherLocationOMProviderModel(model: OpenMeteoModel, location: WeatherLocation = weatherLocation) {
         DEV_LOG && console.log('setWeatherLocationOMProviderModel', JSON.stringify(location), provider, isFavorite(location));
         location.omModel = model;
         saveWeatherLocation();
@@ -955,12 +954,12 @@
         }
     }
 
-    const onSwipe = (e) => {
+    const onSwipe = (event: { direction: number }) => {
         const enabled = ApplicationSettings.getBoolean(SETTINGS_SWIPE_ACTION_BAR_PROVIDER, SWIPE_ACTION_BAR_PROVIDER);
         if (enabled && weatherLocation) {
             const providers = getWeatherProviderKeys();
             const currentProviderIndex = providers.indexOf(provider);
-            const delta = e.direction === 1 ? -1 : 1;
+            const delta = event.direction === 1 ? -1 : 1;
             let nextProviderIndex = currentProviderIndex;
             let newProvider;
             let providerClass: ReturnType<typeof getProviderClass>;
@@ -1061,7 +1060,7 @@
     }
     async function showFavMenu(favItem: FavoriteLocation, event) {
         try {
-            const options = [
+            const options: OptionType[] = [
                 {
                     icon: 'mdi-rename',
                     id: 'rename',
@@ -1118,7 +1117,7 @@
                     name: lc('duplicate')
                 }
             ];
-            options.splice(options.length - 2, 0, ...getLocationActions(favItem).map((action) => ({ icon: action.icon, id: action.id, name: lc(action.nameKey), iconColor: action.iconColor, subtitle: action.subtitle?.(favItem), onLongPress: action.runLongPress && tryCatchFunction(action.runLongPress) }) as any));
+            options.splice(options.length - 2, 0, ...getLocationActions(favItem).map((action) => ({ icon: action.icon, id: action.id, name: lc(action.nameKey), iconColor: action.iconColor, subtitle: action.subtitle?.(favItem), onLongPress: action.runLongPress && tryCatchFunction(action.runLongPress) })));
 
             await showPopoverMenu({
                 options: modernMenuOptions(options, ['provider', 'compare', options.some((option) => option.id === 'bra') ? 'bra' : 'delete']),
@@ -1211,11 +1210,16 @@
         return [item.sys.state, item.sys.country].filter((text) => !!text).join(', ');
     }
 
-    function onItemReordered(e) {
-        (e.view as ContentView).content.opacity = 1;
+    function setReorderOpacity(event: EventData, opacity: number) {
+        if ('view' in event && event.view instanceof ContentView) {
+            event.view.content.opacity = opacity;
+        }
     }
-    function onItemReorderStarting(e) {
-        (e.view as ContentView).content.opacity = 0.7;
+    function onItemReordered(event: EventData) {
+        setReorderOpacity(event, 1);
+    }
+    function onItemReorderStarting(event: EventData) {
+        setReorderOpacity(event, 0.7);
     }
 </script>
 
@@ -1229,8 +1233,8 @@
             failOffsetYEnd: 40
         }}
         leftSwipeDistance={50}
-        on:close={onDrawerClose}
-        on:start={onDrawerStart}>
+        onclose={onDrawerClose}
+        onstart={onDrawerStart}>
         <gridlayout rows="auto,*" prop:mainContent>
             {#if !networkConnected && !weatherData}
                 <label horizontalAlignment="center" row={1} text={l('no_network').toUpperCase()} verticalAlignment="middle" />
@@ -1240,7 +1244,7 @@
                         <label class="modernEmptyIcon" horizontalAlignment="center" text="mdi-clock-outline" verticalTextAlignment="center" />
                         <label class="modernEmptyTitle" text={lc('weather_outdated')} />
                         <label class="modernEmptyText" text={$sl('weather_outdated_desc', formatDate(weatherData.time, 'ddd LT', weatherLocation.timezone))} textWrap={true} />
-                        <mdbutton class="modernButton" isEnabled={!loading} margin="4 0" on:tap={manualRefreshWeather}>
+                        <mdbutton class="modernButton" isEnabled={!loading} margin="4 0" ontap={manualRefreshWeather}>
                             <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-refresh" />
                             <cspan fontWeight={$accentFontWeight} text={'  ' + $slc('refresh')} />
                         </mdbutton>
@@ -1251,15 +1255,15 @@
                             text={$sl('weather_outdated_desc', formatDate(weatherData.time, 'ddd LT', weatherLocation.timezone))}
                             textAlignment="center"
                             textWrap={true} />
-                        <mdbutton isEnabled={!loading} margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" on:tap={manualRefreshWeather}>
+                        <mdbutton isEnabled={!loading} margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" ontap={manualRefreshWeather}>
                             <cspan fontFamily={$fonts.mdi} fontSize={20 * $fontScale} text="mdi-refresh" verticalAlignment="middle" />
                             <cspan ios:fontSize={16 * $fontScale} text={' ' + $sl('refresh').toUpperCase()} verticalAlignment="middle" />
                         </mdbutton>
                     {/if}
                 </stackLayout>
             {:else if weatherLocation}
-                <pullrefresh bind:this={pullRefresh} row={1} on:refresh={onPullToRefresh}>
-                    <WeatherComponent {items} {weatherLocation} on:radar={() => goToWeatherMap()} on:tap={onTap} />
+                <pullrefresh bind:this={pullRefresh} row={1} onrefresh={onPullToRefresh}>
+                    <WeatherComponent {items} {weatherLocation} onradar={() => goToWeatherMap()} ontap={onTap} />
                 </pullrefresh>
                 <label
                     backgroundColor={new Color(colorBackground).setAlpha(100).hex}
@@ -1276,16 +1280,16 @@
                     <label class="modernEmptyTitle" text={lc('choose_location')} />
                     <label class="modernEmptyText" text={$sl('no_location_desc')} textWrap={true} />
                     {#if gpsAvailable}
-                        <mdbutton class="modernButton" margin="4 0" on:tap={getLocationAndWeather}>
+                        <mdbutton class="modernButton" margin="4 0" ontap={getLocationAndWeather}>
                             <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-crosshairs-gps" />
                             <cspan fontWeight={$accentFontWeight} text={'  ' + $slc('my_location')} />
                         </mdbutton>
                     {/if}
-                    <mdbutton class="modernButtonOutline" margin="4 0" variant="outline" on:tap={() => searchCity()}>
+                    <mdbutton class="modernButtonOutline" margin="4 0" variant="outline" ontap={() => searchCity()}>
                         <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-magnify" />
                         <cspan fontWeight={$accentFontWeight} text={'  ' + $slc('search_location')} />
                     </mdbutton>
-                    <mdbutton class="modernButtonText" margin="4 0" variant="text" on:tap={selectLocationOnMap}>
+                    <mdbutton class="modernButtonText" margin="4 0" variant="text" ontap={selectLocationOnMap}>
                         <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-map-plus" />
                         <cspan fontWeight={$accentFontWeight} text={'  ' + $slc('select_location_map')} />
                     </mdbutton>
@@ -1294,25 +1298,23 @@
                 <stackLayout id="hodler" horizontalAlignment="center" paddingLeft={20} paddingRight={20} row={1} verticalAlignment="middle">
                     <label id="test" ios:iosAccessibilityAdjustsFontSize={false} fontSize={16 * $fontScale} marginBottom={20} text={$sl('no_location_desc')} textAlignment="center" textWrap={true} />
                     {#if gpsAvailable}
-                        <mdbutton id="location" margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" on:tap={getLocationAndWeather}>
+                        <mdbutton id="location" margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" ontap={getLocationAndWeather}>
                             <cspan fontFamily={$fonts.mdi} fontSize={20 * $fontScale} text="mdi-crosshairs-gps" verticalAlignment="middle" />
                             <cspan ios:fontSize={16 * $fontScale} text={' ' + $sl('my_location').toUpperCase()} verticalAlignment="middle" />
                         </mdbutton>
                     {/if}
-                    <mdbutton id="search" margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" on:tap={() => searchCity()}>
+                    <mdbutton id="search" margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" ontap={() => searchCity()}>
                         <cspan fontFamily={$fonts.mdi} fontSize={20 * $fontScale} text="mdi-magnify" verticalAlignment="middle" />
                         <cspan ios:fontSize={16 * $fontScale} text={' ' + $sl('search_location').toUpperCase()} verticalAlignment="middle" />
                     </mdbutton>
-                    <mdbutton id="search_map" margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" on:tap={selectLocationOnMap}>
+                    <mdbutton id="search_map" margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" ontap={selectLocationOnMap}>
                         <cspan fontFamily={$fonts.mdi} fontSize={20 * $fontScale} text="mdi-map-plus" verticalAlignment="middle" />
                         <cspan ios:fontSize={16 * $fontScale} text={' ' + $sl('select_location_map').toUpperCase()} verticalAlignment="middle" />
                     </mdbutton>
                 </stackLayout>
             {/if}
-            <CActionBar onMenuIcon={toggleDrawer} showMenuIcon title={getLocationName(weatherLocation)} on:swipe={onSwipe}>
-                <mdbutton
-                    slot="left"
-                    class="actionBarButton"
+            <CActionBar onMenuIcon={toggleDrawer} showMenuIcon title={getLocationName(weatherLocation)} onswipe={onSwipe}>
+                {#snippet left()}<mdbutton class="actionBarButton"
                     col={1}
                     color={favoriteIconColor(weatherLocation)}
                     rippleColor="#EFB644"
@@ -1320,7 +1322,7 @@
                     variant="text"
                     verticalAlignment="middle"
                     visibility={weatherLocation ? 'visible' : 'collapse'}
-                    on:tap={() => toggleFavorite(weatherLocation, true)} />
+                    ontap={() => toggleFavorite(weatherLocation, true)} />{/snippet}
                 <mdbutton
                     class="actionBarButton"
                     color="#EFB644"
@@ -1329,10 +1331,10 @@
                     variant="text"
                     verticalAlignment="middle"
                     visibility={!loading && weatherData?.alerts?.length > 0 ? 'visible' : 'collapse'}
-                    on:tap={() => showAlerts()} />
-                <mdbutton class="actionBarButton" text="mdi-magnify" variant="text" verticalAlignment="middle" on:tap={() => searchCity()} />
+                    ontap={() => showAlerts()} />
+                <mdbutton class="actionBarButton" text="mdi-magnify" variant="text" verticalAlignment="middle" ontap={() => searchCity()} />
 
-                <mdbutton id="menu_button" class="actionBarButton" text="mdi-dots-vertical" variant="text" verticalAlignment="middle" on:tap={showOptions} />
+                <mdbutton id="menu_button" class="actionBarButton" text="mdi-dots-vertical" variant="text" verticalAlignment="middle" ontap={showOptions} />
             </CActionBar>
             <progress backgroundColor="transparent" busy={loading} indeterminate={true} row={1} verticalAlignment="top" />
         </gridlayout>
@@ -1340,27 +1342,27 @@
             {#if modern}
                 <gridlayout columns="*,auto" padding="10 6 4 22">
                     <label class="actionBarTitle" text={$slc('favorites')} verticalTextAlignment="center" />
-                    <mdbutton class="actionBarButton" col={1} text="mdi-magnify" variant="text" on:tap={() => searchCity()} />
+                    <mdbutton class="actionBarButton" col={1} text="mdi-magnify" variant="text" ontap={() => searchCity()} />
                 </gridlayout>
             {:else}
                 <label class="actionBarTitle" margin="20 20 20 20" text={$slc('favorites')} />
             {/if}
             <!-- the cells keep a frozen slot scope: rebuild them to follow the design style -->
             {#key modern}
-                <collectionview
-                    bind:this={favoriteCollectionView}
+                <CollectionViewList
+                    bind:element={favoriteCollectionView}
                     id="favorite"
                     items={favorites}
                     reorderEnabled={true}
                     reorderLongPressEnabled={true}
                     android:paddingBottom={$windowInset.bottom}
                     row={1}
-                    on:itemReorderStarting={onItemReorderStarting}
-                    on:itemReordered={onItemReordered}>
-                    <Template let:item>
+                    onitemReorderStarting={onItemReorderStarting}
+                    onitemReordered={onItemReordered}>
+                    {#snippet children({ item })}
                         {#if modern}
                             <!-- one card, selected row highlighted, local time and time difference on the right -->
-                            <gridlayout class={favoriteRowClass(item, weatherLocation)} columns="auto,*,auto,auto" padding="10 2 10 12" rippleColor={colorOnSurface} on:tap={() => saveLocation(item)}>
+                            <gridlayout class={favoriteRowClass(item, weatherLocation)} columns="auto,*,auto,auto" padding="10 2 10 12" rippleColor={colorOnSurface} ontap={() => saveLocation(item)}>
                                 <label
                                     class="modernTile modernTileRound"
                                     color={isCurrentLocation(item, weatherLocation) ? '#EF9F27' : '#888780'}
@@ -1383,7 +1385,7 @@
                                             textAlignment="right" />
                                     </gridlayout>
                                 </stacklayout>
-                                <IconButton col={3} gray={true} size={36} text="mdi-dots-vertical" verticalAlignment="center" on:tap={(event) => showFavMenu(item, event)} />
+                                <IconButton col={3} gray={true} size={36} text="mdi-dots-vertical" verticalAlignment="center" ontap={(event) => showFavMenu(item, event)} />
                             </gridlayout>
                         {:else}
                             <gridlayout
@@ -1394,7 +1396,7 @@
                                 columns="*,auto"
                                 padding={10}
                                 rippleColor={colorOnSurface}
-                                on:tap={() => saveLocation(item)}>
+                                ontap={() => saveLocation(item)}>
                                 <stacklayout marginRight={30}>
                                     <label
                                         color={colorOnSurface}
@@ -1417,14 +1419,14 @@
                                     textWrap={true}
                                     verticalAlignment="top"
                                     visibility={item.timezone ? 'visible' : 'hidden'} />
-                                <IconButton col={1} gray={true} horizontalAlignment="right" size={40} text="mdi-dots-vertical" verticalAlignment="bottom" on:tap={(event) => showFavMenu(item, event)} />
+                                <IconButton col={1} gray={true} horizontalAlignment="right" size={40} text="mdi-dots-vertical" verticalAlignment="bottom" ontap={(event) => showFavMenu(item, event)} />
                             </gridlayout>
                         {/if}
-                    </Template>
-                </collectionview>
+                    {/snippet}
+                </CollectionViewList>
             {/key}
             {#if modern}
-                <mdbutton class="modernButtonOutline" margin="8 18 12 18" android:marginBottom={12 + $windowInset.bottom} row={2} variant="outline" on:tap={() => searchCity()}>
+                <mdbutton class="modernButtonOutline" margin="8 18 12 18" android:marginBottom={12 + $windowInset.bottom} row={2} variant="outline" ontap={() => searchCity()}>
                     <!-- spans do not inherit the button css weight: the accent (emphasis) weight -->
                     <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-plus" />
                     <cspan fontWeight={$accentFontWeight} text={'  ' + lc('add_location')} />

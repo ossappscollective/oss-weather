@@ -1,47 +1,70 @@
-<script context="module" lang="ts">
+<script module lang="ts">
     import { Canvas, CanvasView } from '@nativescript-community/ui-canvas';
     import { conditionalEvent } from '@shared/utils/svelte/ui';
     import { Color } from '@nativescript/core';
+    import type { Snippet } from 'svelte';
     import { colors, designStyle, fontScale, fonts } from '~/variables';
-    import { IListItem } from './OptionSelect.svelte';
+    import type { IListItem } from './OptionSelect.svelte';
     import { textFontFamily } from '~/utils/design/designStyle';
 </script>
 
 <script lang="ts">
-    $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary } = $colors);
+    interface Props {
+        showBottomLine?: boolean;
+        extraPaddingLeft?: number;
+        iconFontSize?: number;
+        fontSize?: number;
+        fontWeight?: string | number;
+        subtitleFontSize?: number;
+        columns?: string;
+        mainCol?: number;
+        onLongPress?: (item, event) => void;
+        leftIconFonFamily?: string;
+        color?: string | Color;
+        subtitleColor?: string | Color;
+        item: IListItem;
+        onDraw?: (event: { canvas: Canvas; object: CanvasView }) => void;
+        children?: Snippet;
+        [key: string]: any;
+    }
+    const {
+        children,
+        color = null,
+        columns = '*',
+        extraPaddingLeft = 0,
+        fontSize = 17,
+        fontWeight = 500,
+        iconFontSize = 24,
+        item,
+        leftIconFonFamily = null,
+        mainCol = 0,
+        onDraw = null,
+        onLongPress = null,
+        showBottomLine = false,
+        subtitleColor = null,
+        subtitleFontSize = 14,
+        ...rest
+    }: Props = $props();
+
     // technique for only specific properties to get updated on store change
-    export let showBottomLine: boolean = false;
-    export let extraPaddingLeft: number = 0;
-    export let iconFontSize: number = 24;
-    export let fontSize: number = 17;
-    export let fontWeight: string | number = 500;
-    export let subtitleFontSize: number = 14;
-    export let columns: string = '*';
-    export let mainCol = 0;
-    export let onLongPress: (item, e) => void = null;
-    export let leftIconFonFamily: string = $fonts.mdi;
-    export let color: string | Color = colorOnSurface;
-    export let subtitleColor: string | Color = null;
-    export let item: IListItem;
-    export let onDraw: (event: { canvas: Canvas; object: CanvasView }) => void = null;
+    const { colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary } = $derived($colors);
     // modern: popovers do not inherit the root font, set it; a group starts with a light full width line
-    $: modern = $designStyle === 'modern';
-    $: fontFamily = textFontFamily($designStyle);
-    $: groupLineColor = new Color(colorOnSurface).setAlpha(30).hex;
+    const modern = $derived($designStyle === 'modern');
+    const fontFamily = $derived(textFontFamily($designStyle));
+    const groupLineColor = $derived(new Color(colorOnSurface).setAlpha(30).hex);
 </script>
 
 <canvasview
     {columns}
     padding="0 16 0 16"
     rippleColor={colorPrimary}
-    on:tap
     use:conditionalEvent={{ condition: !!(item.onLongPress || onLongPress), event: 'longPress', callback: item.onLongPress || onLongPress }}
-    {...$$restProps}>
-    <canvaslabel col={mainCol} color={item.color || color || colorOnSurface} {fontFamily} on:draw={onDraw}>
+    {...rest}>
+    <canvaslabel col={mainCol} color={item.color || color || colorOnSurface} {fontFamily} ondraw={onDraw}>
         <cgroup paddingBottom={item.subtitle ? 10 : 0} verticalAlignment="middle">
             <cspan
                 color={item.iconColor}
-                fontFamily={leftIconFonFamily}
+                fontFamily={leftIconFonFamily || $fonts.mdi}
                 fontSize={iconFontSize * $fontScale}
                 paddingLeft="8"
                 text={item.icon}
@@ -65,7 +88,7 @@
                 verticalAlignment="middle" />
         {/if}
     </canvaslabel>
-    <slot />
+    {@render children?.()}
     {#if modern && item.groupStart}
         <line color={groupLineColor} height="1" startX="0" startY="0" stopX="100%" stopY="0" strokeWidth="1" verticalAlignment="top" />
     {/if}

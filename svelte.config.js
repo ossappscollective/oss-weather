@@ -20,6 +20,8 @@ const webpack_env = process.env['NATIVESCRIPT_WEBPACK_ENV']
 
 module.exports = {
     compilerOptions: {
+        // `ios:` / `android:` prefixed attributes are how the platform specific ones are written; the svelte language server reads this too
+        warningFilter: (warning) => warning.code !== 'attribute_illegal_colon',
         css: 'external',
         experimental: {
             customRenderer: '@nativescript-community/svelte-native/dom/renderer'
@@ -33,6 +35,8 @@ module.exports = {
                 [/__IOS__/g, !!webpack_env.ios]
             ].concat(customPreprocess?.replace || []),
             typescript: {
+                // components shipped by plugins (node_modules/.../svelte5) have no tsconfig of their own
+                tsconfigFile: resolve('./tsconfig.json'),
                 compilerOptions: {
                     verbatimModuleSyntax: true,
                     target: 'es2020'

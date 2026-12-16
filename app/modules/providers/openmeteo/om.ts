@@ -13,6 +13,7 @@ import { AirQualityCurrently, AirQualityData, CommonAirQualityData, Currently, D
 import type { MarineWeatherProvider } from '~/services/providers/marineweatherprovider';
 import { WeatherProvider } from '~/services/providers/weatherprovider';
 import { startOfDay } from '~/utils/time/dayBounds';
+import { blank } from '~/utils/blank';
 
 // number of daily aggregates to keep from hourly counts: only the trailing days with too few hours
 // are dropped (the first day is the rest of today, partial by design)
@@ -159,8 +160,15 @@ export const API_MAX_VALUES = {
     }
 };
 
-export function getOMPreferredModel() {
-    return ApplicationSettings.getString(SETTINGS_OM_PREFERED_MODEL, DEFAULT_OM_PREFERED_MODEL) as OpenMeteoModels;
+// the models are stored by their key (`best_match`), the enum values are their titles
+export type OpenMeteoModel = keyof typeof OpenMeteoModels;
+export function isOpenMeteoModel(key: string): key is OpenMeteoModel {
+    return key in OpenMeteoModels;
+}
+
+export function getOMPreferredModel(): OpenMeteoModel {
+    const stored = ApplicationSettings.getString(SETTINGS_OM_PREFERED_MODEL, DEFAULT_OM_PREFERED_MODEL);
+    return isOpenMeteoModel(stored) ? stored : 'best_match';
 }
 
 export class OMProvider extends WeatherProvider implements AirQualityProvider, MarineWeatherProvider {
@@ -186,7 +194,7 @@ export class OMProvider extends WeatherProvider implements AirQualityProvider, M
                 description: () => OpenMeteoModels[getOMPreferredModel()],
                 title: lc('open_meteo_prefered_model'),
                 currentValue: getOMPreferredModel,
-                values: Object.keys(OpenMeteoModels).map((t) => ({ value: t, title: OpenMeteoModels[t] }))
+                values: Object.keys(OpenMeteoModels).map((model) => ({ value: model, title: OpenMeteoModels[model] }))
             },
             {
                 type: 'switch',
@@ -352,83 +360,83 @@ export class OMProvider extends WeatherProvider implements AirQualityProvider, M
         const hourly = forecast.hourly;
         // console.log('hourly', JSON.stringify(hourly));
         const hourly_weathercodes = this.getMixedDataArray(hourly, 'weather_code', model);
-        const hourly_times = hourly.time.filter((d, index) => hourly_weathercodes[index] !== null);
+        const hourly_times = hourly.time.filter((_, index) => hourly_weathercodes[index] !== null);
         const hourlyData = hourly_times.map((time, index) => {
-            const d = {} as Hourly;
-            d.time = time * 1000;
+            const hour = blank<Hourly>();
+            hour.time = time * 1000;
             const code = hourly_weathercodes[index];
-            d.isDay = !!this.getDataArrayValue(hourly, 'is_day', model, index);
-            d.iconId = convertWeatherCodeToIcon(code);
-            d.description = OMProvider.getWeatherCodeDescription(code);
+            hour.isDay = !!this.getDataArrayValue(hourly, 'is_day', model, index);
+            hour.iconId = convertWeatherCodeToIcon(code);
+            hour.description = OMProvider.getWeatherCodeDescription(code);
             const apparentTemperature = this.getDataArrayValue(hourly, 'apparent_temperature', model, index);
             if (apparentTemperature !== undefined) {
-                d.apparentTemperature = apparentTemperature;
+                hour.apparentTemperature = apparentTemperature;
             }
-            d.temperature = this.getDataArrayValue(hourly, feelsLikeTemperatures ? 'apparent_temperature' : 'temperature_2m', model, index);
-            d.uvIndex = this.getDataArrayValue(hourly, 'uv_index', model, index);
+            hour.temperature = this.getDataArrayValue(hourly, feelsLikeTemperatures ? 'apparent_temperature' : 'temperature_2m', model, index);
+            hour.uvIndex = this.getDataArrayValue(hourly, 'uv_index', model, index);
 
-            d.usingFeelsLike = feelsLikeTemperatures;
+            hour.usingFeelsLike = feelsLikeTemperatures;
             const windBearing = this.getDataArrayValue(hourly, 'winddirection_10m', model, index);
             if (windBearing !== undefined) {
-                d.windBearing = windBearing;
+                hour.windBearing = windBearing;
             }
             const precipitation_probability = this.getDataArrayValue(hourly, 'precipitation_probability', model, index);
-            d.precipProbability = precipitation_probability ?? -1;
+            hour.precipProbability = precipitation_probability ?? -1;
 
             const snowfall = this.getDataArrayValue(hourly, 'snowfall', model, index);
             if (snowfall !== undefined) {
                 //we want it in mm
-                d.snowfall = snowfall * 10;
+                hour.snowfall = snowfall * 10;
             }
             const rain = this.getDataArrayValue(hourly, 'rain', model, index);
             const showers = this.getDataArrayValue(hourly, 'showers', model, index);
             if (rain !== undefined || snowfall !== undefined) {
-                d.rain = (rain ?? 0) + (showers ?? 0);
+                hour.rain = (rain ?? 0) + (showers ?? 0);
             }
 
-            d.precipAccumulation = d.rain + d.snowfall;
+            hour.precipAccumulation = hour.rain + hour.snowfall;
             // const precipitation = this.getDataArray(hourly, 'precipitation', model);
             // if (hasNext && precipitation) {
-            //     d.precipAccumulation = precipitation[index + 1] ?? 0;
+            //     hour.precipAccumulation = precipitation[index + 1] ?? 0;
             // }
             // }
 
             const cloudcover = this.getDataArrayValue(hourly, 'cloudcover', model, index);
             if (cloudcover !== undefined) {
-                d.cloudCover = cloudcover;
+                hour.cloudCover = cloudcover;
             }
             const windspeed_10m = this.getDataArrayValue(hourly, 'windspeed_10m', model, index);
             if (windspeed_10m !== undefined) {
-                d.windSpeed = windspeed_10m;
+                hour.windSpeed = windspeed_10m;
             }
 
             const windgusts_10m = this.getDataArrayValue(hourly, 'windgusts_10m', model, index);
             if (windgusts_10m !== undefined) {
-                d.windGust = windgusts_10m;
+                hour.windGust = windgusts_10m;
             }
             const snow_depth = this.getDataArrayValue(hourly, 'snow_depth', model, index);
             if (snow_depth !== undefined) {
-                d.snowDepth = snow_depth;
+                hour.snowDepth = snow_depth;
             }
             const freezinglevel_height = this.getDataArrayValue(hourly, 'freezinglevel_height', model, index);
             if (freezinglevel_height !== undefined) {
-                d.iso = freezinglevel_height;
+                hour.iso = freezinglevel_height;
             }
             const dew_point_2m = this.getDataArrayValue(hourly, 'dew_point_2m', model, index);
             if (dew_point_2m !== undefined) {
-                d.dewpoint = dew_point_2m;
+                hour.dewpoint = dew_point_2m;
             }
             const pressure_msl = this.getDataArrayValue(hourly, 'pressure_msl', model, index);
             if (pressure_msl !== undefined) {
-                d.sealevelPressure = pressure_msl;
+                hour.sealevelPressure = pressure_msl;
             }
             const relative_humidity_2m = this.getDataArrayValue(hourly, 'relative_humidity_2m', model, index);
             if (relative_humidity_2m !== undefined) {
-                d.relativeHumidity = relative_humidity_2m;
+                hour.relativeHumidity = relative_humidity_2m;
             }
-            // d.pressure = data.pressure;
-            // DEV_LOG && console.log('test', (d.time), code, d);
-            return weatherDataIconColors(d, WeatherDataType.HOURLY, weatherLocation.coord, d.rain, d.snowfall);
+            // hour.pressure = data.pressure;
+            // DEV_LOG && console.log('test', (hour.time), code, hour);
+            return weatherDataIconColors(hour, WeatherDataType.HOURLY, weatherLocation.coord, hour.rain, hour.snowfall);
         });
 
         const minutely_15 = forecast.minutely_15;
@@ -437,26 +445,24 @@ export class OMProvider extends WeatherProvider implements AirQualityProvider, M
         const minutelyData = minutelyPrecipitation
             ? minutely_15.time.map((time, index) => {
                   const hasNext = index < minutely_15.time.length;
-                  const d = {} as MinutelyData;
-                  d.time = time * 1000;
                   // for now we only handle precipitation
                   //   if (hasNext) {
                   const precipitation = minutelyPrecipitation[index] || -1;
-                  d.intensity = precipitation >= 1.5 ? 3 : precipitation >= 0.7 ? 2 : precipitation > 0 ? 1 : 0;
+                  const minute: MinutelyData = { time: time * 1000, intensity: precipitation >= 1.5 ? 3 : precipitation >= 0.7 ? 2 : precipitation > 0 ? 1 : 0 };
                   //   }
-                  return d;
+                  return minute;
               })
             : undefined;
         const currentData = forecast.current;
         const daily = forecast.daily;
         const daily_weathercodes = this.getMixedDataArray(daily, 'weather_code', model);
-        const dailyLastIndex = daily_weathercodes.findIndex((d) => d === null);
-        const r = {
+        const dailyLastIndex = daily_weathercodes.findIndex((code) => code === null);
+        const weatherData: WeatherData = {
             time: Date.now(), // we use phone local current time as reference
             // time: result.time,
             currently: currentData
                 ? weatherDataIconColors(
-                      {
+                      Object.assign(blank<Currently>(), {
                           time: currentData.time * 1000,
                           temperature: feelsLikeTemperatures ? currentData.apparent_temperature : currentData.temperature_2m,
                           apparentTemperature: currentData.apparent_temperature,
@@ -469,15 +475,15 @@ export class OMProvider extends WeatherProvider implements AirQualityProvider, M
                           windBearing: currentData.winddirection_10m,
                           iconId: convertWeatherCodeToIcon(currentData.weather_code),
                           description: OMProvider.getWeatherCodeDescription(currentData.weather_code)
-                      } as Currently,
+                      }),
                       WeatherDataType.CURRENT,
                       coords
                   )
-                : {},
+                : blank<Currently>(),
             daily: {
                 data: daily.time.slice(0, dailyLastIndex).map((time, index) => {
                     const code = daily_weathercodes[index];
-                    const d = {
+                    const day = Object.assign(blank<DailyData>(), {
                         time: time * 1000,
                         description: OMProvider.getWeatherCodeDescription(code),
                         isDay: true,
@@ -497,37 +503,37 @@ export class OMProvider extends WeatherProvider implements AirQualityProvider, M
                         // cloudCover: Math.round(daily.clou),
                         // sunriseTime: dailyForecast.sun.rise * 1000,
                         // sunsetTime: dailyForecast.sun.set * 1000
-                    } as DailyData;
+                    });
                     // if (precipProbability > 0) {
-                    //     d.precipProbability = precipProbability;
+                    //     day.precipProbability = precipProbability;
                     // }
                     // const precipAccumulation = Math.max(precipitationTotal, dailyForecast.precipitation['24h']);
                     // if (precipAccumulation > 0) {
-                    //     d.precipAccumulation = precipAccumulation;
+                    //     day.precipAccumulation = precipAccumulation;
                     // }
                     // if (rainSnowLimitTotal.count > 0) {
-                    //     d.rainSnowLimit = Math.round(rainSnowLimitTotal.total / rainSnowLimitTotal.count);
+                    //     day.rainSnowLimit = Math.round(rainSnowLimitTotal.total / rainSnowLimitTotal.count);
                     // }
                     // if (isoTotal.count > 0) {
-                    //     d.iso = Math.round(isoTotal.total / isoTotal.count);
+                    //     day.iso = Math.round(isoTotal.total / isoTotal.count);
                     // }
-                    d.rain = (this.getDataArrayValue(daily, 'showers_sum', model, index) || 0) + (this.getDataArrayValue(daily, 'rain_sum', model, index) || 0);
-                    d.snowfall = this.getDataArrayValue(daily, 'snowfall_sum', model, index) * 10;
-                    d.precipAccumulation = d.rain + d.snowfall;
+                    day.rain = (this.getDataArrayValue(daily, 'showers_sum', model, index) || 0) + (this.getDataArrayValue(daily, 'rain_sum', model, index) || 0);
+                    day.snowfall = this.getDataArrayValue(daily, 'snowfall_sum', model, index) * 10;
+                    day.precipAccumulation = day.rain + day.snowfall;
                     // const propRain = Math.round(probSnowPrecipitationTotal.total / (probSnowPrecipitationTotal.count || 1));
                     // const propSnow = Math.round(probSnowPrecipitationTotal.total / (probSnowPrecipitationTotal.count || 1));
-                    weatherDataIconColors(d, WeatherDataType.DAILY, weatherLocation.coord, d.rain, d.snowfall);
-                    return d;
+                    weatherDataIconColors(day, WeatherDataType.DAILY, weatherLocation.coord, day.rain, day.snowfall);
+                    return day;
                 })
             },
             minutely: {
                 data: minutelyData
             },
+            hourly: hourlyData,
             alerts: []
-        } as WeatherData;
-        r.hourly = hourlyData;
-        // DEV_LOG && console.log('om getWeather', JSON.stringify(r.currently));
-        return r;
+        };
+        // DEV_LOG && console.log('om getWeather', JSON.stringify(weatherData.currently));
+        return weatherData;
     }
 
     async getAirQuality(weatherLocation: WeatherLocation, { current, minutely }: { minutely?: boolean; current?: boolean } = {}): Promise<AirQualityData> {
@@ -537,14 +543,14 @@ export class OMProvider extends WeatherProvider implements AirQualityProvider, M
         const daily: { tempDatas: { [k: string]: { sum: number; count: number; unit: string; path: string } }; [k: string]: any }[] = [];
         let lastDay: { tempDatas: { [k: string]: { sum: number; count: number; unit: string; path: string } }; [k: string]: any };
         const units = result.content.hourly_units;
-        const keys = new Set(Object.keys(units).filter((s) => !!s));
+        const keys = new Set(Object.keys(units).filter((name) => !!name));
         keys.delete('time');
         keys.delete('interval');
 
         const hourlyData = hourly.time.map((time, index) => {
-            const d = {} as Hourly;
-            d.time = time * 1000;
-            const currentDay = getStartOfDay(d.time + 60000, weatherLocation.timezone).valueOf();
+            // aqi is computed by prepareAirQualityData
+            const hour: CommonAirQualityData = { time: time * 1000, aqi: undefined };
+            const currentDay = getStartOfDay(hour.time + 60000, weatherLocation.timezone).valueOf();
             if (!lastDay || currentDay !== lastDay.time) {
                 lastDay = {
                     time: currentDay,
@@ -553,66 +559,66 @@ export class OMProvider extends WeatherProvider implements AirQualityProvider, M
                 daily.push(lastDay);
             }
 
-            keys.forEach((k) => {
-                let value = this.getDataArray(hourly, k)[index];
-                let actualKey: string = KEY_MAPPING[k] || k;
+            keys.forEach((key) => {
+                let value = this.getDataArray(hourly, key)[index];
+                let actualKey: string = KEY_MAPPING[key] || key;
                 let path;
                 // if (actualKey === 'aqi') {
-                //     d.aqi = value;
+                //     hour.aqi = value;
                 // } else
-                let unit = units[k];
+                let unit = units[key];
                 if (actualKey.endsWith('_pollen')) {
                     actualKey = actualKey.slice(0, -7);
                     path = 'pollens';
-                    d.pollens = d.pollens || {};
-                    d.pollens[actualKey] = { value, unit: units[k] };
+                    hour.pollens = hour.pollens || {};
+                    hour.pollens[actualKey] = { value, unit: units[key] };
                 } else {
                     path = 'pollutants';
-                    d.pollutants = d.pollutants || {};
-                    if (k === 'carbon_monoxide') {
+                    hour.pollutants = hour.pollutants || {};
+                    if (key === 'carbon_monoxide') {
                         unit = 'mg/m³';
                         value /= 1000;
                     }
-                    d.pollutants[actualKey] = { value, unit };
+                    hour.pollutants[actualKey] = { value, unit };
                 }
 
                 lastDay.tempDatas[actualKey] = lastDay.tempDatas[actualKey] || { sum: 0, count: 0, unit, path };
                 lastDay.tempDatas[actualKey].sum += value;
                 lastDay.tempDatas[actualKey].count += 1;
             });
-            return prepareAirQualityData(d, lastDay);
+            return prepareAirQualityData(hour, lastDay);
         });
 
         const currentData = result.content.current;
         // const daily = result.daily;
         const dailyCount = keptDayCount(
-            daily.map((d) => d.tempDatas.aqi?.count ?? 0),
+            daily.map((day) => day.tempDatas.aqi?.count ?? 0),
             3
         );
-        const r = {
+        const airQuality: AirQualityData = {
             time: result.time,
             currently: currentData
                 ? prepareAirQualityData(
-                      Object.keys(currentData).reduce((d, k) => {
-                          if (k && k !== 'time') {
-                              const actualKey: string = KEY_MAPPING[k] || k;
-                              d.pollutants = d.pollutants || {};
-                              if (k === 'carbon_monoxide') {
-                                  d.pollutants[actualKey] = { value: currentData[k] / 1000, unit: units[k].slice(1) };
+                      Object.keys(currentData).reduce<AirQualityCurrently>((acc, key) => {
+                          if (key && key !== 'time') {
+                              const actualKey: string = KEY_MAPPING[key] || key;
+                              acc.pollutants = acc.pollutants || {};
+                              if (key === 'carbon_monoxide') {
+                                  acc.pollutants[actualKey] = { value: currentData[key] / 1000, unit: units[key].slice(1) };
                               } else {
-                                  d.pollutants[actualKey] = { value: currentData[k], unit: units[k] };
+                                  acc.pollutants[actualKey] = { value: currentData[key], unit: units[key] };
                               }
                           }
-                          return d;
-                      }, {} as Partial<Currently>) as AirQualityCurrently
+                          return acc;
+                      }, blank())
                   )
-                : {},
+                : blank<AirQualityCurrently>(),
             daily: {
-                data: daily.slice(0, dailyCount).map((d) =>
+                data: daily.slice(0, dailyCount).map((day) =>
                     aqiDataIconColors({
-                        time: d.time,
-                        ...Object.keys(d.tempDatas).reduce((acc, val) => {
-                            const tempData = d.tempDatas[val];
+                        time: day.time,
+                        ...Object.keys(day.tempDatas).reduce<any>((acc, val) => {
+                            const tempData = day.tempDatas[val];
                             let data = acc;
                             if (tempData.path) {
                                 data = acc[tempData.path] = acc[tempData.path] || {};
@@ -622,13 +628,12 @@ export class OMProvider extends WeatherProvider implements AirQualityProvider, M
                             }
                             return acc;
                         }, {})
-                    } as CommonAirQualityData)
+                    })
                 )
             },
             hourly: hourlyData
-        } as AirQualityData;
-        r.hourly = hourlyData;
-        return r;
+        };
+        return airQuality;
     }
 
     // https://open-meteo.com/en/docs/marine-weather-api
@@ -704,7 +709,7 @@ export function openMeteoMarineData(hourly: OpenMeteoMarineHourly, timezone?: Ti
     const times = hourly.time.map((time) => time * 1000);
     const days = new Map<number, { waves: number[]; swells: number[]; temperatures: number[]; tides: Tide[] }>();
     const hourlyData = times.map((time, index) => {
-        const entry = { time } as Hourly;
+        const entry = Object.assign(blank<Hourly>(), { time });
         const day = startOfDay(time, timezone).valueOf();
         if (!days.has(day)) {
             days.set(day, { waves: [], swells: [], temperatures: [], tides: [] });
@@ -732,7 +737,7 @@ export function openMeteoMarineData(hourly: OpenMeteoMarineHourly, timezone?: Ti
         time: Date.now(),
         daily: {
             data: [...days.entries()].map(([time, { swells, tides, temperatures, waves }]) => {
-                const day = { time } as DailyData;
+                const day = Object.assign(blank<DailyData>(), { time });
                 const seaTemperature = average(temperatures);
                 const waveHeight = average(waves);
                 const swellHeight = average(swells);
@@ -753,5 +758,5 @@ export function openMeteoMarineData(hourly: OpenMeteoMarineHourly, timezone?: Ti
             })
         },
         hourly: hourlyData
-    } as Partial<WeatherData>;
+    };
 }

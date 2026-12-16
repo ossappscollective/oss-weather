@@ -475,6 +475,7 @@ export class MaptilerProvider extends WeatherProvider {
 }
 
 export function getWeatherMapSettings() {
+    const textFieldProperties: TextFieldProperties = { autocapitalizationType: 'none', autocorrect: false };
     return [
         {
             id: 'setting',
@@ -533,10 +534,7 @@ export function getWeatherMapSettings() {
             description: ApplicationSettings.getString(SETTINGS_WEATHER_MAP_CUSTOM_TILE_SOURCE, null),
             title: lc('custom_tile_server'),
 
-            textFieldProperties: {
-                autocapitalizationType: 'none',
-                autocorrect: false
-            } as TextFieldProperties
+            textFieldProperties
         }
     ];
 }

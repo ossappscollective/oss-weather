@@ -1,7 +1,7 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { textAttributedString } from '~/utils/ui/attributedString';
-    import { Align, Canvas, LayoutAlignment, Paint, StaticLayout } from '@nativescript-community/ui-canvas';
+    import { Align, Canvas, type CanvasView, LayoutAlignment, Paint, StaticLayout } from '@nativescript-community/ui-canvas';
     import { CombinedChart } from '@nativescript-community/ui-chart';
     import { LimitLabelPosition, LimitLine } from '@nativescript-community/ui-chart/components/LimitLine';
     import { XAxisPosition } from '@nativescript-community/ui-chart/components/XAxis';
@@ -14,7 +14,6 @@
     import HourlyView from '~/components/HourlyView.svelte';
     import WeatherIcon from '~/components/WeatherIcon.svelte';
     import {
-        HOURLY_VIEW_MODE,
         MAIN_CHART_NB_HOURS,
         MAIN_CHART_VISIBLE_HOURS,
         RADAR_WIDGET_CHANGED,
@@ -22,7 +21,6 @@
         RADAR_WIDGET_LAYOUT,
         RADAR_WIDGET_SHOW,
         RADAR_WIDGET_SIZE,
-        SETTINGS_HOURLY_VIEW_MODE,
         SETTINGS_MAIN_CHART_NB_HOURS,
         SETTINGS_MAIN_CHART_VISIBLE_HOURS,
         SETTINGS_RADAR_WIDGET_EXPANDED,
@@ -64,8 +62,8 @@
     import BaseChart from '~/components/common/BaseChart.svelte';
     import WindyView from './WindyView.svelte';
     import { screenWidthDips } from '~/variables';
-    import { onDestroy, onMount } from 'svelte';
-    import { createEventDispatcher, globalObservable } from '@shared/utils/svelte/ui';
+    import { untrack } from 'svelte';
+    import { globalObservable } from '@shared/utils/svelte/ui';
     import { NetworkConnectionStateEvent, type NetworkConnectionStateEventData, networkService } from '~/services/api';
     import { isLibreWXRSource } from '~/services/providers/librewxr';
     import RadarWidgetView from './RadarWidgetView.svelte';
@@ -108,50 +106,44 @@
         }
     }
 
-    function getHourlyViewMode(): string {
-        return ApplicationSettings.getString(SETTINGS_HOURLY_VIEW_MODE, HOURLY_VIEW_MODE);
-    }
-</script>
-
-<script lang="ts">
     const currentData = weatherDataService.currentWeatherData;
 
-    let currentHourlyData: WeatherProps[], dataToShow: WeatherProps[];
-
-    function updateDataToShow(hourlyViewData: WeatherProps[]) {
-        currentHourlyData = hourlyViewData;
-        // DEV_LOG && console.log('currentHourlyData', currentHourlyData);
-        dataToShow = [
-            ...new Set(
-                currentHourlyData
-                    .filter((s) => currentData.includes(s))
-                    .concat(currentHourlyData.indexOf(WeatherProps.iconId) !== -1 ? [WeatherProps.iconId] : [])
-                    .concat(currentHourlyData.indexOf(WeatherProps.temperature) !== -1 ? [WeatherProps.temperature] : [])
-                    .concat(currentHourlyData.indexOf(WeatherProps.windBearing) !== -1 ? [WeatherProps.windBearing] : [])
-            )
-        ];
+    interface Props {
+        item: Item;
+        weatherLocation: FavoriteLocation;
+        height: number;
+        fakeNow?: number;
+        animated?: boolean;
+        ontap?: (event) => void;
+        onradar?: () => void;
     }
-    $: updateDataToShow($hourlyViewData);
+    const { item, weatherLocation, height, fakeNow, animated = false, ontap = null, onradar = null }: Props = $props();
 
-    $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutline, colorOutlineVariant } = $colors);
-    $: chipsTheme = { onSurface: colorOnSurface, onSurfaceVariant: colorOnSurfaceVariant };
-    $: header = headerTextStyle($designStyle, $fontScale, $accentFontWeight);
-    $: {
+    const dataToShow = $derived([
+        ...new Set(
+            $hourlyViewData
+                .filter((prop) => currentData.includes(prop))
+                .concat($hourlyViewData.indexOf(WeatherProps.iconId) !== -1 ? [WeatherProps.iconId] : [])
+                .concat($hourlyViewData.indexOf(WeatherProps.temperature) !== -1 ? [WeatherProps.temperature] : [])
+                .concat($hourlyViewData.indexOf(WeatherProps.windBearing) !== -1 ? [WeatherProps.windBearing] : [])
+        )
+    ]);
+
+    const { colorOnSurface, colorOnSurfaceVariant, colorOutline, colorOutlineVariant } = $derived($colors);
+    const chipsTheme = $derived({ onSurface: colorOnSurface, onSurfaceVariant: colorOnSurfaceVariant });
+    const header = $derived(headerTextStyle($designStyle, $fontScale, $accentFontWeight));
+    $effect.pre(() => {
         const fontFamily = textFontFamily($designStyle);
         textPaint.setFontFamily(fontFamily);
         textIconPaint.setFontFamily(fontFamily);
-    }
+    });
 
     // const arcPaint = new Paint();
     // arcPaint.style = Style.STROKE;
     // arcPaint.setTextAlign(Align.CENTER);
     // arcPaint.strokeCap = Cap.ROUND;
-    export let item: Item;
-    export let weatherLocation: FavoriteLocation;
-    export let height;
-    export let fakeNow;
-    export let animated = false;
-    let lineChart: NativeViewElementNode<CombinedChart>;
+    let lineChart = $state.raw<NativeViewElementNode<CombinedChart>>();
+    let canvasView = $state.raw<NativeViewElementNode<CanvasView>>();
     let chartInitialized = false;
     let precipChartSet: LineDataSet;
     let cloudChartSet: LineDataSet;
@@ -160,12 +152,11 @@
         intensity: number;
     }[];
 
-    let actualWeatherIconSize = 0;
-    $: actualWeatherIconSize = (weatherIconSize * 0.9) / Math.sqrt($fontScale);
-    $: minutelyChartWidth = Math.min(300, screenWidthDips - actualWeatherIconSize);
+    const actualWeatherIconSize = $derived((weatherIconSize * 0.9) / Math.sqrt($fontScale));
+    const minutelyChartWidth = $derived(Math.min(300, screenWidthDips - actualWeatherIconSize));
     // we need a factor cause using timestamp means
     // using 64bit data which canvas does not support (android Matrix specifically)
-    function updateLineChart(item: Item) {
+    function updateLineChart() {
         const chart = lineChart?.nativeView;
         if (chart) {
             let data = item.minutely;
@@ -173,15 +164,15 @@
                 return;
             }
             let now = fakeNow || Date.now();
-            const index = data.findIndex((v) => v.time >= now);
+            const index = data.findIndex((entry) => entry.time >= now);
             now = Math.floor(now * timeFactor);
             const delta = now;
             now -= delta;
 
             data = data
                 .slice(index)
-                .map((d) => ({ ...d, time: Math.floor(d.time * timeFactor - delta) }))
-                .filter((item, pos, arr) => arr.findIndex((d) => d.time === item.time) === pos);
+                .map((entry) => ({ ...entry, time: Math.floor(entry.time * timeFactor - delta) }))
+                .filter((entry, position, all) => all.findIndex((other) => other.time === entry.time) === position);
             if (lastChartData === data) {
                 return;
             }
@@ -234,8 +225,8 @@
                 leftAxis.drawMarkTicks = false;
                 leftAxis.drawAxisLine = false;
                 // leftAxis.removeAllLimitLines();
-                LIMIT_LABELS.map((label, index) => ({ limit: index + 1, label })).forEach((l) => {
-                    const limitLine = new LimitLine(l.limit, l.label.toUpperCase());
+                LIMIT_LABELS.map((label, index) => ({ limit: index + 1, label })).forEach((limit) => {
+                    const limitLine = new LimitLine(limit.limit, limit.label.toUpperCase());
                     limitLine.lineWidth = 1;
                     limitLine.xOffset = 0;
                     limitLine.textSize = 8 * $fontScale;
@@ -274,7 +265,7 @@
 
             let needsToSetData = false;
             let needsUpdate = false;
-            const chartHasPrecip = data.some((d) => d.intensity > 0);
+            const chartHasPrecip = data.some((entry) => entry.intensity > 0);
 
             leftAxis.axisMinimum = 0;
             leftAxis.axisMaximum = 4;
@@ -329,7 +320,7 @@
             // }
             if (needsToSetData) {
                 const chartData = new CombinedData();
-                chartData.lineData = new LineData([precipChartSet].filter((s) => !!s));
+                chartData.lineData = new LineData([precipChartSet].filter((dataSet) => !!dataSet));
                 chart.data = chartData;
             } else if (needsUpdate) {
                 precipChartSet.notifyDataSetChanged();
@@ -338,11 +329,10 @@
             }
         }
     }
-    $: modern = $designStyle === 'modern';
+    const modern = $derived($designStyle === 'modern');
 
     // radar widget between the top block and the hourly part: the toggle sits on the last update line
     const RADAR_GAP = 8;
-    const dispatch = createEventDispatcher();
     function readRadarSettings() {
         return {
             layout: ApplicationSettings.getString(SETTINGS_RADAR_WIDGET_LAYOUT, RADAR_WIDGET_LAYOUT),
@@ -351,63 +341,77 @@
             expanded: ApplicationSettings.getBoolean(SETTINGS_RADAR_WIDGET_EXPANDED, RADAR_WIDGET_EXPANDED)
         };
     }
-    let radarSettings = readRadarSettings();
+    let radarSettings = $state(readRadarSettings());
     onSettingsChanged(RADAR_WIDGET_CHANGED, () => (radarSettings = readRadarSettings()));
     onSettingsChanged(SETTINGS_RADAR_WIDGET_EXPANDED, () => (radarSettings = readRadarSettings()));
-    let networkConnected = networkService.connected;
+    let networkConnected = $state(networkService.connected);
     function onConnectionChanged(event: NetworkConnectionStateEventData) {
         networkConnected = event.data.connected;
     }
-    onMount(() => networkService.on(NetworkConnectionStateEvent, onConnectionChanged));
-    onDestroy(() => networkService.off(NetworkConnectionStateEvent, onConnectionChanged));
+    $effect(() => {
+        networkService.on(NetworkConnectionStateEvent, onConnectionChanged);
+        return () => networkService.off(NetworkConnectionStateEvent, onConnectionChanged);
+    });
     function toggleRadar() {
         ApplicationSettings.setBoolean(SETTINGS_RADAR_WIDGET_EXPANDED, !radarSettings.expanded);
         // the collection view on iOS measures the cell with its own view instance: tell all of them
         globalObservable.notify({ eventName: SETTINGS_RADAR_WIDGET_EXPANDED });
     }
-    $: radarAvailable =
-        networkConnected && radarSettings.layout !== 'off' && isLibreWXRSource() && (radarSettings.show === 'always' || hasUpcomingPrecipitation(item.minutely ?? [], item.hourly ?? [], fakeNow || Date.now()));
-    $: radarToggleShown = radarAvailable && radarSettings.layout === 'collapsible';
-    $: radarVisible = radarAvailable && (radarSettings.layout === 'banner' || radarSettings.expanded);
-    $: radarMargin = modern ? MODERN_PADDING : 10;
-    $: radarHeight = radarVisible ? ($windowSize.width - 2 * radarMargin) * (RADAR_SIZE_RATIOS[radarSettings.size] ?? RADAR_SIZE_RATIOS.medium) + RADAR_GAP : 0;
-    $: radarButtonWidth = radarToggleShown ? 34 * $fontScale : 0;
-    $: radarButtonWidth !== undefined && canvasView?.nativeView?.invalidate();
+    const radarAvailable = $derived(
+        networkConnected && radarSettings.layout !== 'off' && isLibreWXRSource() && (radarSettings.show === 'always' || hasUpcomingPrecipitation(item.minutely ?? [], item.hourly ?? [], fakeNow || Date.now()))
+    );
+    const radarToggleShown = $derived(radarAvailable && radarSettings.layout === 'collapsible');
+    const radarVisible = $derived(radarAvailable && (radarSettings.layout === 'banner' || radarSettings.expanded));
+    const radarMargin = $derived(modern ? MODERN_PADDING : 10);
+    const radarHeight = $derived(radarVisible ? ($windowSize.width - 2 * radarMargin) * (RADAR_SIZE_RATIOS[radarSettings.size] ?? RADAR_SIZE_RATIOS.medium) + RADAR_GAP : 0);
+    const radarButtonWidth = $derived(radarToggleShown ? 34 * $fontScale : 0);
     // .modernCard vertical margins (app/_modern.scss)
     const MODERN_HOURLY_CARD_MARGINS = 10;
     // modern shows feels like in the hero and the moon in the sun line, not in the data block
-    $: topDataFilter = modern ? [WeatherProps.windBeaufort, WeatherProps.moon, WeatherProps.apparentTemperature] : [WeatherProps.windBeaufort];
-    $: topIconsData = weatherDataService.getIconsData({ item, filter: topDataFilter, type: 'currently' });
-    $: blockWidth = modern ? $windowSize.width - 2 * MODERN_PADDING : $windowSize.width - weatherIconSize * (2 - $fontScale) - 20;
-    $: gridPadding = modern ? MODERN_CARD_PADDING * $fontScale : 0;
+    const topDataFilter = $derived(modern ? [WeatherProps.windBeaufort, WeatherProps.moon, WeatherProps.apparentTemperature] : [WeatherProps.windBeaufort]);
+    const topIconsData = $derived(weatherDataService.getIconsData({ item, filter: topDataFilter, type: 'currently' }));
+    const blockWidth = $derived(modern ? $windowSize.width - 2 * MODERN_PADDING : $windowSize.width - weatherIconSize * (2 - $fontScale) - 20);
+    const gridPadding = $derived(modern ? MODERN_CARD_PADDING * $fontScale : 0);
+    // derived from the data, not from the chart, so the height is right on the first layout
+    const upcomingMinutely = $derived((item.minutely ?? []).filter((entry) => entry.time >= (fakeNow || Date.now())));
+    const minutely = $derived(minutelySummary(upcomingMinutely, fakeNow || Date.now()));
+    const hasPrecip = $derived(minutely.kind !== 'none');
     // chips and grid wrap: the top part grows to fit them, the hourly part keeps its height
     // with "show missing values", grid and chips keep a placeholder for data with no value
-    $: blockItems = $showEmptyData ? weatherDataService.getIconsSlots({ item, filter: topDataFilter, type: 'currently' }) : topIconsData;
-    $: chips = $weatherDataLayout === 'chips' ? prepareChips(blockItems, blockWidth, $designStyle, chipsTheme, $fontScale) : null;
-    $: grid = $weatherDataLayout === 'grid' ? prepareGrid(blockItems, blockWidth - 2 * gridPadding, TOP_GRID_OPTIONS, $designStyle, chipsTheme, $fontScale) : null;
-    $: blockHeight = chips?.height ?? (grid ? grid.height + 2 * gridPadding : undefined);
-    $: chipsExtraHeight =
-        blockHeight !== undefined ? Math.max(0, CHIPS_TOP * $fontScale + blockHeight + (hasPrecip ? 6 + MINUTELY_CHART_HEIGHT + 45 * $fontScale : 34 * $fontScale) - $topViewHeight) : 0;
+    const blockItems = $derived($showEmptyData ? weatherDataService.getIconsSlots({ item, filter: topDataFilter, type: 'currently' }) : topIconsData);
+    const chips = $derived($weatherDataLayout === 'chips' ? prepareChips(blockItems, blockWidth, $designStyle, chipsTheme, $fontScale) : null);
+    const grid = $derived($weatherDataLayout === 'grid' ? prepareGrid(blockItems, blockWidth - 2 * gridPadding, TOP_GRID_OPTIONS, $designStyle, chipsTheme, $fontScale) : null);
+    const blockHeight = $derived(chips?.height ?? (grid ? grid.height + 2 * gridPadding : undefined));
+    const chipsExtraHeight = $derived(
+        blockHeight !== undefined ? Math.max(0, CHIPS_TOP * $fontScale + blockHeight + (hasPrecip ? 6 + MINUTELY_CHART_HEIGHT + 45 * $fontScale : 34 * $fontScale) - $topViewHeight) : 0
+    );
 
-    $: modernDataHeight = blockHeight ?? (topIconsData.length ? 60 * $fontScale : 0);
-    $: modernDataTop = MODERN_HERO_HEIGHT * $fontScale;
-    $: modernMinutelyTop = modernDataTop + modernDataHeight + (modernDataHeight ? MODERN_GAP * $fontScale : 0);
-    $: modernSunTop = modernMinutelyTop + (hasPrecip ? (MODERN_MINUTELY_HEIGHT + MODERN_GAP / 2) * $fontScale : 0);
-    $: topRowHeight = modern ? modernSunTop + MODERN_SUN_LINE_HEIGHT * $fontScale : $topViewHeight + chipsExtraHeight;
-    // derived from the data, not from the chart, so the height is right on the first layout
-    $: upcomingMinutely = (item.minutely ?? []).filter((entry) => entry.time >= (fakeNow || Date.now()));
-    $: minutely = minutelySummary(upcomingMinutely, fakeNow || Date.now());
-    $: hasPrecip = minutely.kind !== 'none';
-    $: hasPrecip && canvasView?.nativeView.invalidate();
-    $: item && $designStyle && $accentFontWeight && canvasView?.nativeView.invalidate();
-    $: $dataIntensity !== undefined && canvasView?.nativeView.invalidate();
-    $: if (lineChart && $designStyle) {
-        updateLineChart(item);
-    }
+    const modernDataHeight = $derived(blockHeight ?? (topIconsData.length ? 60 * $fontScale : 0));
+    const modernDataTop = $derived(MODERN_HERO_HEIGHT * $fontScale);
+    const modernMinutelyTop = $derived(modernDataTop + modernDataHeight + (modernDataHeight ? MODERN_GAP * $fontScale : 0));
+    const modernSunTop = $derived(modernMinutelyTop + (hasPrecip ? (MODERN_MINUTELY_HEIGHT + MODERN_GAP / 2) * $fontScale : 0));
+    const topRowHeight = $derived(modern ? modernSunTop + MODERN_SUN_LINE_HEIGHT * $fontScale : $topViewHeight + chipsExtraHeight);
+    $effect(() => {
+        void hasPrecip;
+        void item;
+        void $designStyle;
+        void $accentFontWeight;
+        void $dataIntensity;
+        void radarButtonWidth;
+        canvasView?.nativeView?.invalidate();
+    });
+    $effect(() => {
+        if (lineChart && $designStyle) {
+            void item;
+            untrack(updateLineChart);
+        }
+    });
 
-    $: if (weatherLocation) {
-        weatherLocation.isFavorite = isFavorite(weatherLocation);
-    }
+    $effect(() => {
+        if (weatherLocation) {
+            weatherLocation.isFavorite = isFavorite(weatherLocation);
+        }
+    });
 
     onThemeChanged(() => {
         const chart = lineChart?.nativeView;
@@ -415,27 +419,29 @@
             chart.xAxis.textColor = $designStyle === 'modern' ? colorOnSurfaceVariant : colorOnSurface;
             chart.invalidate();
             const limitColor = new Color(colorOnSurface).setAlpha(0.5).hex;
-            chart.leftAxis.limitLines.forEach((l) => {
-                l.textColor = limitColor;
-                l.lineColor = limitColor;
+            chart.leftAxis.limitLines.forEach((limitLine) => {
+                limitLine.textColor = limitColor;
+                limitLine.lineColor = limitColor;
             });
         }
     });
-    let canvasView;
     function redraw() {
         const chart = lineChart?.nativeView;
         if (chartInitialized && chart) {
             const xAxis = chart.xAxis;
             const leftAxis = chart.leftAxis;
-            leftAxis.limitLines.forEach((l) => {
-                l.textSize = 8 * $fontScale;
+            leftAxis.limitLines.forEach((limitLine) => {
+                limitLine.textSize = 8 * $fontScale;
             });
             xAxis.textSize = 10 * $fontScale;
         }
         lineChart?.nativeView.invalidate();
         canvasView?.nativeView.invalidate();
     }
-    fontScale.subscribe(redraw);
+    $effect(() => {
+        void $fontScale;
+        untrack(redraw);
+    });
     function minutelySummaryText() {
         switch (minutely.kind) {
             case 'all':
@@ -461,9 +467,9 @@
         canvas.drawRoundRect(left, top, right, bottom, radius, radius, textIconPaint);
     }
 
-    function drawModern(canvas: Canvas, w: number, h: number) {
+    function drawModern(canvas: Canvas, canvasWidth: number, canvasHeight: number) {
         const left = MODERN_PADDING;
-        const right = w - MODERN_PADDING;
+        const right = canvasWidth - MODERN_PADDING;
 
         // hero: temperature, condition, feels like + high/low; the weather icon sits top right
         textPaint.setTextAlign(Align.LEFT);
@@ -521,7 +527,7 @@
                 break;
             default:
                 canvas.save();
-                drawData(canvas, w, w / 2, modernDataTop, right);
+                drawData(canvas, canvasWidth, canvasWidth / 2, modernDataTop, right);
                 canvas.restore();
                 break;
         }
@@ -559,19 +565,19 @@
 
         // sun line: sunrise, sunset, small icons, last update
         const sunBaseline = modernSunTop + 19 * $fontScale;
-        let x = left;
+        let cursorX = left;
         // shared icon paints: each keeps its own font, so measuring and drawing use the right one
         const sunLineItem = (icon: string, iconPaint: Paint, color: string, text: string) => {
             iconPaint.setTextAlign(Align.LEFT);
             iconPaint.setTextSize(16 * $fontScale);
             iconPaint.setColor(color);
-            canvas.drawText(icon, x, sunBaseline + 1, iconPaint);
-            x += iconPaint.measureText(icon) + 4 * $fontScale;
+            canvas.drawText(icon, cursorX, sunBaseline + 1, iconPaint);
+            cursorX += iconPaint.measureText(icon) + 4 * $fontScale;
             textPaint.setTextAlign(Align.LEFT);
             textPaint.setTextSize(13 * $fontScale);
             textPaint.setColor(colorOnSurface);
-            canvas.drawText(text, x, sunBaseline, textPaint);
-            x += textPaint.measureText(text) + 14 * $fontScale;
+            canvas.drawText(text, cursorX, sunBaseline, textPaint);
+            cursorX += textPaint.measureText(text) + 14 * $fontScale;
         };
         sunLineItem('wd-sunrise', wdPaint, '#EF9F27', formatTime(item.sunriseTime, undefined, item.timezone));
         sunLineItem('wd-sunset', wdPaint, '#D85A30', formatTime(item.sunsetTime, undefined, item.timezone));
@@ -579,20 +585,20 @@
         //     // modern moon glyph; the lit percentage is shorter than the phase name and the icon already shows the phase
         //     sunLineItem(styledDataIcon('modern', { fontFamily: 'wi', icon: item.moonIcon }).icon, wdPaint, '#7F77DD', `${getMoonIlluminationPercent(new Date(item.time))}%`);
         // }
-        for (const c of weatherDataService.getSmallIconsData({ item, type: 'currently' })) {
-            const paint = c.paint || textIconPaint;
+        for (const smallIcon of weatherDataService.getSmallIconsData({ item, type: 'currently' })) {
+            const paint = smallIcon.paint || textIconPaint;
             paint.setTextAlign(Align.LEFT);
-            paint.setTextSize(c.iconFontSize * 0.75);
-            paint.setColor(c.color || colorOnSurfaceVariant);
-            if (c.customDraw) {
-                x += c.customDraw(canvas, $fontScale, paint, c, x, sunBaseline - 12 * $fontScale, false);
-            } else if (c.icon) {
-                canvas.drawText(c.icon, x, sunBaseline + 1, paint);
-                x += paint.measureText(c.icon) + 8 * $fontScale;
+            paint.setTextSize(smallIcon.iconFontSize * 0.75);
+            paint.setColor(smallIcon.color || colorOnSurfaceVariant);
+            if (smallIcon.customDraw) {
+                cursorX += smallIcon.customDraw(canvas, $fontScale, paint, smallIcon, cursorX, sunBaseline - 12 * $fontScale, false);
+            } else if (smallIcon.icon) {
+                canvas.drawText(smallIcon.icon, cursorX, sunBaseline + 1, paint);
+                cursorX += paint.measureText(smallIcon.icon) + 8 * $fontScale;
             }
         }
         for (const indicator of getCurrentIndicators().filter((candidate) => candidate.isShown(item))) {
-            x += drawIndicatorIcon(canvas, indicator.icon, x, sunBaseline + 1, Align.LEFT, 16);
+            cursorX += drawIndicatorIcon(canvas, indicator.icon, cursorX, sunBaseline + 1, Align.LEFT, 16);
         }
         textPaint.setTextAlign(Align.RIGHT);
         textPaint.setTextSize(12 * $fontScale);
@@ -602,10 +608,10 @@
     }
 
     function drawOnCanvas({ canvas }: { canvas: Canvas }) {
-        const w = canvas.getWidth();
-        const h = canvas.getHeight();
+        const canvasWidth = canvas.getWidth();
+        const canvasHeight = canvas.getHeight();
         if (modern) {
-            drawModern(canvas, w, h);
+            drawModern(canvas, canvasWidth, canvasHeight);
             return;
         }
         const w2 = Utils.layout.toDeviceIndependentPixels(lineChart.nativeElement.getMeasuredWidth()) / 2;
@@ -633,13 +639,13 @@
             ]
         });
         canvas.save();
-        let staticLayout = new StaticLayout(nString, textPaint, w - 10, LayoutAlignment.ALIGN_OPPOSITE, 1, 0, false);
+        let staticLayout = new StaticLayout(nString, textPaint, canvasWidth - 10, LayoutAlignment.ALIGN_OPPOSITE, 1, 0, false);
         canvas.translate(0, 30 * $fontScale);
         staticLayout.draw(canvas);
         canvas.restore();
 
         canvas.save();
-        canvas.translate(10, h - 8 - 14 * $fontScale);
+        canvas.translate(10, canvasHeight - 8 - 14 * $fontScale);
         textPaint.textSize = 14 * $fontScale;
         const modernStyle = $designStyle === 'modern';
         staticLayout = new StaticLayout(
@@ -666,7 +672,7 @@
                 ]
             }),
             textPaint,
-            w - 10,
+            canvasWidth - 10,
             LayoutAlignment.ALIGN_NORMAL,
             1,
             0,
@@ -683,61 +689,61 @@
 
         textPaint.setTextAlign(Align.RIGHT);
         textPaint.textSize = 20 * $fontScale;
-        canvas.drawText(formatDate(item.time, 'dddd', item.timezone), w - 10, 22 * $fontScale, textPaint);
+        canvas.drawText(formatDate(item.time, 'dddd', item.timezone), canvasWidth - 10, 22 * $fontScale, textPaint);
 
         textPaint.textSize = 14 * $fontScale;
-        canvas.drawText(`${lc('last_updated')}: ${formatLastUpdate(item.lastUpdate)}`, w - 10 - radarButtonWidth, h - 8, textPaint);
+        canvas.drawText(`${lc('last_updated')}: ${formatLastUpdate(item.lastUpdate)}`, canvasWidth - 10 - radarButtonWidth, canvasHeight - 8, textPaint);
 
         if (item.description?.length) {
             textPaint.textSize = 15 * $fontScale;
-            const width = w - 10 - minutelyChartWidth;
+            const width = canvasWidth - 10 - minutelyChartWidth;
             textPaint.setTextAlign(Align.LEFT);
             canvas.save();
             const staticLayout = new StaticLayout(item.description, textPaint, width, LayoutAlignment.ALIGN_OPPOSITE, 1, 0, false);
-            canvas.translate(w - width - 10, h - iconsBottom - staticLayout.getHeight() - textPaint.textSize * 1.4);
+            canvas.translate(canvasWidth - width - 10, canvasHeight - iconsBottom - staticLayout.getHeight() - textPaint.textSize * 1.4);
             staticLayout.draw(canvas);
             canvas.restore();
         }
 
-        //    canvas.drawText(item.description, w - 10, h - 8 - iconsBottom - textPaint.textSize , textPaint);
+        //    canvas.drawText(item.description, canvasWidth - 10, canvasHeight - 8 - iconsBottom - textPaint.textSize , textPaint);
 
         textPaint.setColor(colorOutline);
-        canvas.drawLine(0, h, w, h - 1, textPaint);
+        canvas.drawLine(0, canvasHeight, canvasWidth, canvasHeight - 1, textPaint);
 
         const smallItemsToDraw = weatherDataService.getSmallIconsData({ item, type: 'currently' }).reverse();
         let iconRight = PADDING_LEFT;
         for (let index = 0; index < smallItemsToDraw.length; index++) {
-            const c = smallItemsToDraw[index];
+            const smallIcon = smallItemsToDraw[index];
 
-            const paint = c.paint || textIconPaint;
+            const paint = smallIcon.paint || textIconPaint;
             paint.setTextAlign(Align.RIGHT);
-            paint.setTextSize(c.iconFontSize);
-            paint.setColor(c.color || colorOnSurface);
-            if (c.customDraw) {
-                const result = c.customDraw(canvas, $fontScale, paint, c, w - iconRight, h - iconsBottom - 15 * $fontScale, false);
+            paint.setTextSize(smallIcon.iconFontSize);
+            paint.setColor(smallIcon.color || colorOnSurface);
+            if (smallIcon.customDraw) {
+                const result = smallIcon.customDraw(canvas, $fontScale, paint, smallIcon, canvasWidth - iconRight, canvasHeight - iconsBottom - 15 * $fontScale, false);
                 iconRight += result;
-            } else if (c.icon) {
-                canvas.drawText(c.icon, w - iconRight, h - iconsBottom, paint);
+            } else if (smallIcon.icon) {
+                canvas.drawText(smallIcon.icon, canvasWidth - iconRight, canvasHeight - iconsBottom, paint);
                 iconRight += 24 * $fontScale;
             }
         }
         for (const indicator of getCurrentIndicators().filter((candidate) => candidate.isShown(item))) {
-            iconRight += drawIndicatorIcon(canvas, indicator.icon, w - iconRight, h - iconsBottom, Align.RIGHT);
+            iconRight += drawIndicatorIcon(canvas, indicator.icon, canvasWidth - iconRight, canvasHeight - iconsBottom, Align.RIGHT);
         }
-        canvas.clipRect(0, 0, w - weatherIconSize * (2 - $fontScale), h);
-        drawData(canvas, w, w2, hasPrecip ? 45 * $fontScale : $topViewHeight / 2 - 20 * $fontScale, w - weatherIconSize * (2 - $fontScale));
+        canvas.clipRect(0, 0, canvasWidth - weatherIconSize * (2 - $fontScale), canvasHeight);
+        drawData(canvas, canvasWidth, w2, hasPrecip ? 45 * $fontScale : $topViewHeight / 2 - 20 * $fontScale, canvasWidth - weatherIconSize * (2 - $fontScale));
     }
 
     // returns the space it takes
-    function drawIndicatorIcon(canvas: Canvas, icon: string, x: number, y: number, align: Align, size = 20) {
+    function drawIndicatorIcon(canvas: Canvas, icon: string, posX: number, posY: number, align: Align, size = 20) {
         mdiPaint.setTextAlign(align);
         mdiPaint.setTextSize(size * $fontScale);
         mdiPaint.setColor($colors.colorOnSurface);
-        canvas.drawText(icon, x, y, mdiPaint);
+        canvas.drawText(icon, posX, posY, mdiPaint);
         return (size + 4) * $fontScale;
     }
 
-    function drawData(canvas: Canvas, w: number, w2: number, iconsTop: number, clipRight: number) {
+    function drawData(canvas: Canvas, canvasWidth: number, w2: number, iconsTop: number, clipRight: number) {
         const centeredItemsToDraw = topIconsData;
         canvas.clipRect(0, 0, clipRight, canvas.getHeight());
         switch ($weatherDataLayout) {
@@ -754,32 +760,32 @@
             default:
             case 'default': {
                 const iconsLeft = 26;
-                centeredItemsToDraw.forEach((c, index) => {
-                    const x = index * 45 * $fontScale + iconsLeft;
-                    const textStyle = dataTextStyle($designStyle, c, { onSurface: colorOnSurface, onSurfaceVariant: colorOnSurfaceVariant }, $fontScale);
-                    const paint = c.paint || textIconPaint;
-                    paint.textSize = c.iconFontSize;
+                centeredItemsToDraw.forEach((entry, index) => {
+                    const iconX = index * 45 * $fontScale + iconsLeft;
+                    const textStyle = dataTextStyle($designStyle, entry, { onSurface: colorOnSurface, onSurfaceVariant: colorOnSurfaceVariant }, $fontScale);
+                    const paint = entry.paint || textIconPaint;
+                    paint.textSize = entry.iconFontSize;
                     paint.setColor(textStyle.iconColor);
                     paint.setTextAlign(Align.CENTER);
-                    // if (c.customDraw) {
-                    //     c.customDraw(canvas, $fontScale, textIconPaint, c, x, iconsTop + 20, 40);
+                    // if (entry.customDraw) {
+                    //     entry.customDraw(canvas, $fontScale, textIconPaint, entry, iconX, iconsTop + 20, 40);
                     // } else {
-                    if (c.icon) {
-                        canvas.drawText(c.icon, x, iconsTop + 20, paint);
+                    if (entry.icon) {
+                        canvas.drawText(entry.icon, iconX, iconsTop + 20, paint);
                     }
-                    if (c.value) {
+                    if (entry.value) {
                         textIconPaint.textSize = textStyle.valueFontSize;
                         textIconPaint.setColor(textStyle.valueColor);
                         if (modern) {
-                            drawCenteredValue(canvas, textIconPaint, c.value, x, iconsTop + 20 + 19 * $fontScale, $fontScale);
+                            drawCenteredValue(canvas, textIconPaint, entry.value, iconX, iconsTop + 20 + 19 * $fontScale, $fontScale);
                         } else {
-                            canvas.drawText(c.value + '', x, iconsTop + 20 + 19 * $fontScale, textIconPaint);
+                            canvas.drawText(entry.value + '', iconX, iconsTop + 20 + 19 * $fontScale, textIconPaint);
                         }
                     }
-                    if (c.subvalue) {
+                    if (entry.subvalue) {
                         textIconPaint.textSize = textStyle.subvalueFontSize;
                         textIconPaint.setColor(textStyle.subvalueColor);
-                        canvas.drawText(c.subvalue + '', x, iconsTop + 20 + 30 * $fontScale, textIconPaint);
+                        canvas.drawText(entry.subvalue + '', iconX, iconsTop + 20 + 30 * $fontScale, textIconPaint);
                     }
                     // }
                 });
@@ -799,11 +805,11 @@
         chart.setExtraOffsets(0, 40, 0, $designStyle === 'modern' ? 2 : 10);
     }
 
-    let hourlyChartNbHours = ApplicationSettings.getNumber(SETTINGS_MAIN_CHART_NB_HOURS, MAIN_CHART_NB_HOURS);
+    let hourlyChartNbHours = $state(ApplicationSettings.getNumber(SETTINGS_MAIN_CHART_NB_HOURS, MAIN_CHART_NB_HOURS));
     prefs.on(`key:${SETTINGS_MAIN_CHART_NB_HOURS}`, () => {
         hourlyChartNbHours = ApplicationSettings.getNumber(SETTINGS_MAIN_CHART_NB_HOURS, MAIN_CHART_NB_HOURS);
     });
-    let hourlyChartVisibleHours = ApplicationSettings.getNumber(SETTINGS_MAIN_CHART_VISIBLE_HOURS, MAIN_CHART_VISIBLE_HOURS);
+    let hourlyChartVisibleHours = $state(ApplicationSettings.getNumber(SETTINGS_MAIN_CHART_VISIBLE_HOURS, MAIN_CHART_VISIBLE_HOURS));
     prefs.on(`key:${SETTINGS_MAIN_CHART_VISIBLE_HOURS}`, () => {
         hourlyChartVisibleHours = ApplicationSettings.getNumber(SETTINGS_MAIN_CHART_VISIBLE_HOURS, MAIN_CHART_VISIBLE_HOURS);
     });
@@ -811,7 +817,7 @@
 
 <!-- modern: the hourly section is a card (its margins are added to the height) -->
 <gridlayout columns="*,auto" height={height - $topViewHeight + topRowHeight + radarHeight + (modern ? MODERN_HOURLY_CARD_MARGINS : 0)} rows={`${topRowHeight},${radarHeight},*`}>
-    <canvasview bind:this={canvasView} id="topweather" colSpan={2} paddingBottom={10} paddingLeft={10} paddingRight={10} on:draw={drawOnCanvas}>
+    <canvasview bind:this={canvasView} id="topweather" colSpan={2} paddingBottom={10} paddingLeft={10} paddingRight={10} ondraw={drawOnCanvas}>
         <!-- <cgroup fontSize={14 * $fontScale} verticalAlignment="bottom">
             <cspan color="#ffa500" fontFamily={$fonts.wi} text="wi-sunrise " />
             <cspan text={formatTime(item.sunriseTime)} />
@@ -861,7 +867,7 @@
         marginTop={modern ? 8 * $fontScale : 0}
         size={modern ? MODERN_ICON_SIZE * $fontScale : actualWeatherIconSize}
         verticalAlignment={modern ? 'top' : 'middle'}
-        on:tap />
+        {ontap} />
     {#if radarToggleShown}
         <label
             backgroundColor={radarVisible ? $colors.colorSurfaceContainer : undefined}
@@ -880,11 +886,11 @@
             verticalAlignment={modern ? 'top' : 'bottom'}
             verticalTextAlignment="center"
             width={30 * $fontScale}
-            on:tap={toggleRadar} />
+            ontap={toggleRadar} />
     {/if}
     {#if radarVisible}
         <gridlayout colSpan={2} row={1}>
-            <RadarWidgetView coord={weatherLocation.coord} margin={radarMargin} ratio={RADAR_SIZE_RATIOS[radarSettings.size] ?? RADAR_SIZE_RATIOS.medium} width={$windowSize.width} on:open={() => dispatch('radar')} />
+            <RadarWidgetView coord={weatherLocation.coord} margin={radarMargin} ratio={RADAR_SIZE_RATIOS[radarSettings.size] ?? RADAR_SIZE_RATIOS.medium} width={$windowSize.width} onopen={onradar} />
         </gridlayout>
     {/if}
     <gridlayout class={modern ? 'modernCard' : ''} colSpan={2} row={2}>

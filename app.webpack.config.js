@@ -157,6 +157,11 @@ module.exports = (env, params = {}) => {
         // Svelte's requestAnimationFrame loop (svelte/motion) needs esm-env's BROWSER flag.
         config.module.rule('svelte-esm-env').test(/[\\/]node_modules[\\/]esm-env[\\/]/).resolve.set('conditionNames', ['browser', '...']);
 
+        // plugins ship their svelte 5 components as .svelte sources: compile those too
+        config.module
+            .rule('svelte')
+            .exclude.clear()
+            .add((filePath) => /node_modules/.test(filePath) && !/@nativescript-community[\\/][^\\/]+[\\/]svelte5[\\/][^\\/]+\.svelte$/.test(filePath));
         config.module
             .rule('svelte')
             .use('svelte-loader')

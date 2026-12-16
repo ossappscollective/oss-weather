@@ -8,8 +8,9 @@ import { Alert, Currently, DailyData, Hourly, WeatherData } from '~/services/pro
 import { FEELS_LIKE_TEMPERATURE, NB_DAYS_FORECAST, NB_HOURS_FORECAST } from '~/helpers/constants';
 import { prefs } from '~/services/preferences';
 import { AirQualityProvider } from '~/services/providers/airqualityprovider';
-import { AirQualityData, CommonAirQualityData } from '~/services/providers/weather';
+import { AirQualityData } from '~/services/providers/weather';
 import { Pollutants } from '~/services/airQualityData';
+import { blank } from '~/utils/blank';
 
 /** `alerts/v1/geoposition` — only served on the paid AccuWeather plans. */
 export interface AccuWeatherAlert {
@@ -144,7 +145,7 @@ export class AccuWeatherProvider extends WeatherProvider {
     /** `alerts/v1/geoposition` is only served on the paid plans: never fail the whole forecast on it. */
     public override async getAlerts(weatherLocation: WeatherLocation, options?: GetWeatherOptions): Promise<Alert[]> {
         const coords = weatherLocation.coord;
-        const result = await AccuWeatherProvider.fetch<AccuWeatherAlert[]>('alerts/v1/geoposition', { q: `${coords.lat},${coords.lon}` }).catch(() => null as RequestResult<AccuWeatherAlert[]>);
+        const result = await AccuWeatherProvider.fetch<AccuWeatherAlert[]>('alerts/v1/geoposition', { q: `${coords.lat},${coords.lon}` }).catch((): RequestResult<AccuWeatherAlert[]> => null);
         return buildAccuAlerts(result?.content);
     }
 
@@ -169,10 +170,10 @@ export class AccuWeatherProvider extends WeatherProvider {
 
         const alerts = warnings !== false ? await this.getAlerts(weatherLocation, { warnings }) : [];
 
-        const r = {
+        const weatherData: WeatherData = {
             time: Date.now(),
             currently: weatherDataIconColors(
-                {
+                Object.assign(blank<Currently>(), {
                     time: currentConditions.EpochTime * 1000,
                     temperature: feelsLikeTemperatures ? currentConditions.RealFeelTemperature.Metric.Value : currentConditions.Temperature.Metric.Value,
                     apparentTemperature: currentConditions.RealFeelTemperature.Metric.Value,
@@ -189,102 +190,103 @@ export class AccuWeatherProvider extends WeatherProvider {
                     isDay: currentConditions.IsDayTime,
                     iconId: mapAccuWeatherIcon(currentConditions.WeatherIcon, currentConditions.IsDayTime),
                     description: titlecase(currentConditions.WeatherText)
-                } as Currently,
+                }),
                 WeatherDataType.CURRENT,
                 coords
             ),
             daily: {
                 data: dailyResult.content.DailyForecasts.slice(0, forecast_days).map((data) => {
-                    const d = {} as DailyData;
-                    d.time = getStartOfDay(data.EpochDate * 1000, weatherLocation.timezone).valueOf();
-                    d.isDay = true;
-                    d.iconId = mapAccuWeatherIcon(data.Day.Icon, true);
-                    d.description = titlecase(data.Day.IconPhrase);
+                    const day = blank<DailyData>();
+                    day.time = getStartOfDay(data.EpochDate * 1000, weatherLocation.timezone).valueOf();
+                    day.isDay = true;
+                    day.iconId = mapAccuWeatherIcon(data.Day.Icon, true);
+                    day.description = titlecase(data.Day.IconPhrase);
                     // AccuWeather returns wind speeds in km/h when metric=true, no conversion needed
-                    d.windSpeed = Math.round(data.Day.Wind.Speed.Value);
-                    d.windGust = Math.round(data.Day.WindGust?.Speed.Value || 0);
-                    d.temperatureMin = data.Temperature.Minimum.Value;
-                    d.temperatureMax = data.Temperature.Maximum.Value;
-                    d.apparentTemperature = data.RealFeelTemperature.Maximum.Value;
+                    day.windSpeed = Math.round(data.Day.Wind.Speed.Value);
+                    day.windGust = Math.round(data.Day.WindGust?.Speed.Value || 0);
+                    day.temperatureMin = data.Temperature.Minimum.Value;
+                    day.temperatureMax = data.Temperature.Maximum.Value;
+                    day.apparentTemperature = data.RealFeelTemperature.Maximum.Value;
 
-                    d.precipProbability = data.Day.PrecipitationProbability;
-                    d.cloudCover = data.Day.CloudCover || 0;
-                    d.windBearing = data.Day.Wind.Direction.Degrees;
+                    day.precipProbability = data.Day.PrecipitationProbability;
+                    day.cloudCover = data.Day.CloudCover || 0;
+                    day.windBearing = data.Day.Wind.Direction.Degrees;
 
                     const rainAmount = data.Day.Rain?.Value || 0;
                     const snowAmount = data.Day.Snow?.Value || 0;
-                    d.precipAccumulation = rainAmount + snowAmount;
-                    d.rain = rainAmount;
-                    d.snowfall = snowAmount;
+                    day.precipAccumulation = rainAmount + snowAmount;
+                    day.rain = rainAmount;
+                    day.snowfall = snowAmount;
 
                     if (data.Sun) {
-                        d.sunriseTime = data.Sun.EpochRise * 1000;
-                        d.sunsetTime = data.Sun.EpochSet * 1000;
+                        day.sunriseTime = data.Sun.EpochRise * 1000;
+                        day.sunsetTime = data.Sun.EpochSet * 1000;
                     }
 
                     // Get AQI if available
                     if (data.AirAndPollen) {
                         const aqiData = data.AirAndPollen.find((item) => item.Name === 'AirQuality');
                         if (aqiData) {
-                            d.aqi = aqiData.Value;
+                            day.aqi = aqiData.Value;
                         }
                     }
 
-                    weatherDataIconColors(d, WeatherDataType.DAILY, coords, rainAmount, snowAmount);
+                    weatherDataIconColors(day, WeatherDataType.DAILY, coords, rainAmount, snowAmount);
 
-                    return d;
+                    return day;
                 })
             },
             minutely: {
                 data: []
             },
+            hourly: undefined,
             alerts
-        } as WeatherData;
+        };
 
         if (hourlyResult.content) {
             const hourlyLastIndex = Math.min(hourlyResult.content.length, forecast_hours) - 1;
-            r.hourly = hourlyResult.content.slice(0, hourlyLastIndex + 1).map((data, index) => {
-                const d = {} as Hourly;
-                d.time = data.EpochDateTime * 1000;
-                d.isDay = data.IsDaylight;
-                d.iconId = mapAccuWeatherIcon(data.WeatherIcon, data.IsDaylight);
-                d.description = titlecase(data.IconPhrase);
+            weatherData.hourly = hourlyResult.content.slice(0, hourlyLastIndex + 1).map((data, index) => {
+                const hour = blank<Hourly>();
+                hour.time = data.EpochDateTime * 1000;
+                hour.isDay = data.IsDaylight;
+                hour.iconId = mapAccuWeatherIcon(data.WeatherIcon, data.IsDaylight);
+                hour.description = titlecase(data.IconPhrase);
                 // AccuWeather returns wind speeds in km/h when metric=true, no conversion needed
-                d.windSpeed = Math.round(data.Wind.Speed.Value);
-                d.windGust = Math.round(data.WindGust?.Speed.Value || 0);
-                d.temperature = feelsLikeTemperatures ? data.RealFeelTemperature.Value : data.Temperature.Value;
-                d.apparentTemperature = data.RealFeelTemperature.Value;
-                d.usingFeelsLike = feelsLikeTemperatures;
-                d.uvIndex = data.UVIndex;
+                hour.windSpeed = Math.round(data.Wind.Speed.Value);
+                hour.windGust = Math.round(data.WindGust?.Speed.Value || 0);
+                hour.temperature = feelsLikeTemperatures ? data.RealFeelTemperature.Value : data.Temperature.Value;
+                hour.apparentTemperature = data.RealFeelTemperature.Value;
+                hour.usingFeelsLike = feelsLikeTemperatures;
+                hour.uvIndex = data.UVIndex;
 
-                d.windBearing = data.Wind.Direction.Degrees;
+                hour.windBearing = data.Wind.Direction.Degrees;
 
                 const rainAmount = data.Rain?.Value || 0;
                 const snowAmount = data.Snow?.Value || 0;
-                d.rain = rainAmount;
-                d.snowfall = snowAmount;
-                d.precipAccumulation = rainAmount + snowAmount;
-                d.precipProbability = data.PrecipitationProbability;
+                hour.rain = rainAmount;
+                hour.snowfall = snowAmount;
+                hour.precipAccumulation = rainAmount + snowAmount;
+                hour.precipProbability = data.PrecipitationProbability;
 
                 if (data.RainProbability || data.SnowProbability || data.IceProbability) {
-                    d.precipProbabilities = {
+                    hour.precipProbabilities = {
                         rain: data.RainProbability || 0,
                         snow: data.SnowProbability || 0,
                         ice: data.IceProbability || 0
                     };
                 }
 
-                d.cloudCover = data.CloudCover;
-                d.relativeHumidity = data.RelativeHumidity;
-                d.dewpoint = data.DewPoint.Value;
+                hour.cloudCover = data.CloudCover;
+                hour.relativeHumidity = data.RelativeHumidity;
+                hour.dewpoint = data.DewPoint.Value;
 
-                weatherDataIconColors(d, WeatherDataType.HOURLY, coords, rainAmount, snowAmount);
+                weatherDataIconColors(hour, WeatherDataType.HOURLY, coords, rainAmount, snowAmount);
 
-                return d;
+                return hour;
             });
         }
 
-        return r;
+        return weatherData;
     }
 
     static readAccuWeatherApiKeySetting() {
@@ -368,58 +370,58 @@ export class AccuWeatherAQIProvider extends AirQualityProvider {
 
         const currentAQ = aqResult.content[0];
 
-        const r = {
+        const airQuality: AirQualityData = {
             time: Date.now(),
             hourly: []
-        } as AirQualityData;
+        };
 
         if (currentAQ) {
-            r.currently = {
+            airQuality.currently = {
                 time: currentAQ.EpochDateTime * 1000,
                 aqi: currentAQ.Index,
                 pollutants: {}
-            } as CommonAirQualityData;
+            };
 
             // Map pollutants if available
             if (currentAQ.ParticulateMatter2_5 !== undefined) {
-                r.currently.pollutants[Pollutants.PM25] = {
+                airQuality.currently.pollutants[Pollutants.PM25] = {
                     unit: 'μg/m³',
                     value: currentAQ.ParticulateMatter2_5
                 };
             }
             if (currentAQ.ParticulateMatter10 !== undefined) {
-                r.currently.pollutants[Pollutants.PM10] = {
+                airQuality.currently.pollutants[Pollutants.PM10] = {
                     unit: 'μg/m³',
                     value: currentAQ.ParticulateMatter10
                 };
             }
             if (currentAQ.Ozone !== undefined) {
-                r.currently.pollutants[Pollutants.O3] = {
+                airQuality.currently.pollutants[Pollutants.O3] = {
                     unit: 'μg/m³',
                     value: currentAQ.Ozone
                 };
             }
             if (currentAQ.CarbonMonoxide !== undefined) {
-                r.currently.pollutants[Pollutants.CO] = {
+                airQuality.currently.pollutants[Pollutants.CO] = {
                     unit: 'μg/m³',
                     value: currentAQ.CarbonMonoxide
                 };
             }
             if (currentAQ.NitrogenDioxide !== undefined) {
-                r.currently.pollutants[Pollutants.NO2] = {
+                airQuality.currently.pollutants[Pollutants.NO2] = {
                     unit: 'μg/m³',
                     value: currentAQ.NitrogenDioxide
                 };
             }
             if (currentAQ.SulfurDioxide !== undefined) {
-                r.currently.pollutants[Pollutants.SO2] = {
+                airQuality.currently.pollutants[Pollutants.SO2] = {
                     unit: 'μg/m³',
                     value: currentAQ.SulfurDioxide
                 };
             }
         }
 
-        return r;
+        return airQuality;
     }
 }
 

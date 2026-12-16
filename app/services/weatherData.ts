@@ -393,9 +393,9 @@ export interface CommonDataOptions {
 export function mergeWeatherData(mainData: WeatherData, ...addedDatas) {
     for (let index = 0; index < addedDatas.length; index++) {
         const addedData = addedDatas[index];
-        Object.keys(addedData).forEach((k) => {
-            const mainDataK: CommonWeatherData[] = mainData[k]?.data || mainData[k];
-            const addedDataK: CommonWeatherData[] = addedData[k]?.data || addedData[k];
+        Object.keys(addedData).forEach((key) => {
+            const mainDataK: CommonWeatherData[] = mainData[key]?.data || mainData[key];
+            const addedDataK: CommonWeatherData[] = addedData[key]?.data || addedData[key];
             if (!Array.isArray(mainDataK) && !Array.isArray(addedDataK)) {
                 // DEV_LOG && console.log('mergeWeatherData object', k);
                 Object.assign(mainDataK, addedDataK);
@@ -406,7 +406,7 @@ export function mergeWeatherData(mainData: WeatherData, ...addedDatas) {
             }
             for (index = 0; index < mainDataK.length; index++) {
                 const time = mainDataK[index].time;
-                const foundIndexToMerge = addedDataK.findIndex((d) => d.time === time);
+                const foundIndexToMerge = addedDataK.findIndex((candidate) => candidate.time === time);
 
                 if (foundIndexToMerge >= 0) {
                     // DEV_LOG && console.log('mergeWeatherData time', k, time, JSON.stringify(addedDataK[foundIndexToMerge]));
@@ -487,9 +487,9 @@ export class DataService extends Observable {
     }) {
         let keys = [...new Set(addedBefore.concat(this.allWeatherData).concat(addedAfter))];
         if (filter.length) {
-            keys = keys.filter((k) => filter.indexOf(k) === -1);
+            keys = keys.filter((key) => filter.indexOf(key) === -1);
         }
-        return keys.map((k) => this.getItemData(k, item, type)).filter((d) => !!d);
+        return keys.map((key) => this.getItemData(key, item, type)).filter((itemData) => !!itemData);
     }
     getIconsData({
         addedAfter = [],
@@ -506,9 +506,9 @@ export class DataService extends Observable {
     }) {
         let keys = [...new Set(addedBefore.concat(this.currentWeatherData).concat(addedAfter))];
         if (filter.length) {
-            keys = keys.filter((k) => filter.indexOf(k) === -1);
+            keys = keys.filter((key) => filter.indexOf(key) === -1);
         }
-        return keys.map((k) => this.getItemData(k, item, type)).filter((d) => !!d);
+        return keys.map((key) => this.getItemData(key, item, type)).filter((itemData) => !!itemData);
     }
     // a chart draws every value: give one even when below the thresholds that hide it elsewhere (gust, UV...)
     getChartItemData(key: WeatherProps, item: CommonWeatherData, type?: 'daily' | 'hourly' | 'currently'): CommonData {
@@ -547,12 +547,12 @@ export class DataService extends Observable {
     }) {
         let keys = [...new Set(addedBefore.concat(this.currentSmallWeatherData).concat(addedAfter))];
         if (filter.length) {
-            keys = keys.filter((k) => filter.indexOf(k) === -1);
+            keys = keys.filter((key) => filter.indexOf(key) === -1);
         }
         return keys
-            .map((k) => this.getItemData(k, item, type))
-            .filter((d) => !!d)
-            .map((d) => (d.paint === wdPaint ? { ...d, paint: wdThinPaint } : d));
+            .map((key) => this.getItemData(key, item, type))
+            .filter((itemData) => !!itemData)
+            .map((itemData) => (itemData.paint === wdPaint ? { ...itemData, paint: wdThinPaint } : itemData));
     }
 
     getItemData(key: WeatherProps, item: CommonWeatherData, type?: 'daily' | 'hourly' | 'currently', options?): CommonData {
@@ -776,7 +776,7 @@ export class DataService extends Observable {
                         icon,
                         value: data[0],
                         subvalue: data[1],
-                        customDraw(canvas: Canvas, fontScale: number, textPaint: Paint, data: CommonData, x: number, y: number, withIcon = false) {
+                        customDraw(canvas: Canvas, fontScale: number, textPaint: Paint, data: CommonData, posX: number, posY: number, withIcon = false) {
                             textPaint.setTextSize(11 * fontScale);
                             if (data.customDrawColor) {
                                 textPaint.setColor(data.customDrawColor);
@@ -813,13 +813,13 @@ export class DataService extends Observable {
                             let result = 0;
                             switch (textPaint.getTextAlign()) {
                                 case Align.CENTER:
-                                    canvas.translate(x, y);
+                                    canvas.translate(posX, posY);
                                     break;
                                 case Align.LEFT:
-                                    canvas.translate(x + 4, y);
+                                    canvas.translate(posX + 4, posY);
                                     break;
                                 case Align.RIGHT:
-                                    canvas.translate(x - 4, y);
+                                    canvas.translate(posX - 4, posY);
                                     break;
                             }
                             const width = staticLayout.getLineWidth(0);
@@ -960,8 +960,8 @@ export const weatherDataService = new DataService();
 
 export async function showHourlyPopover(
     item: CommonWeatherData,
-    props?: Partial<ComponentProps<HourlyPopover__SvelteComponent_>>,
-    options?: Partial<PopoverOptions<ComponentProps<HourlyPopover__SvelteComponent_>>>,
+    props?: Partial<ComponentProps<typeof HourlyPopover__SvelteComponent_>>,
+    options?: Partial<PopoverOptions<ComponentProps<typeof HourlyPopover__SvelteComponent_>>>,
     onCreated?
 ) {
     const HourlyPopover = (await import('~/components/HourlyPopover.svelte')).default;

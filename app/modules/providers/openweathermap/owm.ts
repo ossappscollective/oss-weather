@@ -8,6 +8,7 @@ import { Alert as OWMAlert, CityWeather, Coord, OneCallResult } from './openweat
 import { AlertSeverity } from '~/services/providers/alerts';
 import { Alert, Currently, DailyData, Hourly, WeatherData } from '~/services/providers/weather';
 import { GetWeatherOptions, WeatherProvider } from '~/services/providers/weatherprovider';
+import { blank } from '~/utils/blank';
 
 const API_KEY_SETTING = 'owmApiKey';
 
@@ -85,11 +86,11 @@ export class OWMProvider extends WeatherProvider {
         const forecast_hours = ApplicationSettings.getNumber('forecast_nb_hours', NB_HOURS_FORECAST);
         // const forecast_minutely = ApplicationSettings.getNumber('forecast_nb_minutes', NB_MINUTES_FORECAST);
         // console.log('test', JSON.stringify(result.daily));
-        const r = {
+        const weatherData: WeatherData = {
             time: Date.now(), // we use phone local current time as reference
             // time: result.time,
             currently: weatherDataIconColors(
-                {
+                Object.assign(blank<Currently>(), {
                     time: forecast.current.dt * 1000,
                     temperature: feelsLikeTemperatures ? forecast.current.feels_like : forecast.current.temp,
                     apparentTemperature: forecast.current.feels_like,
@@ -107,88 +108,89 @@ export class OWMProvider extends WeatherProvider {
                     // sunsetTime: forecast.current.sunset * 1000,
                     iconId: forecast.current.weather[0]?.id,
                     description: titlecase(forecast.current.weather[0]?.description)
-                } as Currently,
+                }),
                 WeatherDataType.CURRENT,
                 coords
             ),
             daily: {
                 data: forecast.daily.slice(0, forecast_days).map((data) => {
-                    const d = {} as DailyData;
-                    d.time = getStartOfDay(data.dt * 1000, weatherLocation.timezone).valueOf();
-                    d.isDay = true;
-                    d.iconId = data.weather[0]?.id;
-                    d.description = titlecase(data.weather[0]?.description);
-                    d.windSpeed = Math.round(data.wind_speed * 3.6);
-                    d.windGust = Math.round(data.wind_gust * 3.6);
-                    d.temperatureMin = data.temp.min;
-                    d.temperatureMax = data.temp.max;
-                    d.temperatureNight = data.temp.night;
-                    d.apparentTemperature = data.feels_like.day;
+                    const day = blank<DailyData>();
+                    day.time = getStartOfDay(data.dt * 1000, weatherLocation.timezone).valueOf();
+                    day.isDay = true;
+                    day.iconId = data.weather[0]?.id;
+                    day.description = titlecase(data.weather[0]?.description);
+                    day.windSpeed = Math.round(data.wind_speed * 3.6);
+                    day.windGust = Math.round(data.wind_gust * 3.6);
+                    day.temperatureMin = data.temp.min;
+                    day.temperatureMax = data.temp.max;
+                    day.temperatureNight = data.temp.night;
+                    day.apparentTemperature = data.feels_like.day;
 
-                    d.precipProbability = Math.round(data.pop * 100);
-                    d.cloudCover = data.clouds;
-                    d.windBearing = data.wind_deg;
-                    d.relativeHumidity = data.humidity;
-                    d.sealevelPressure = data.pressure;
-                    d.dewpoint = data.dew_point;
-                    // d.sunriseTime = data.sunrise * 1000;
-                    // d.sunsetTime = data.sunset * 1000;
-                    d.precipAccumulation = data.snow ? data.snow : data.rain ? data.rain : 0;
-                    d.uvIndex = data.uvi;
+                    day.precipProbability = Math.round(data.pop * 100);
+                    day.cloudCover = data.clouds;
+                    day.windBearing = data.wind_deg;
+                    day.relativeHumidity = data.humidity;
+                    day.sealevelPressure = data.pressure;
+                    day.dewpoint = data.dew_point;
+                    // day.sunriseTime = data.sunrise * 1000;
+                    // day.sunsetTime = data.sunset * 1000;
+                    day.precipAccumulation = data.snow ? data.snow : data.rain ? data.rain : 0;
+                    day.uvIndex = data.uvi;
 
-                    weatherDataIconColors(d, WeatherDataType.DAILY, coords, data.rain, data.snow);
-                    // d.hourly = [];
-                    return d;
+                    weatherDataIconColors(day, WeatherDataType.DAILY, coords, data.rain, data.snow);
+                    // day.hourly = [];
+                    return day;
                 })
             },
             minutely: {
                 data:
                     forecast.minutely
-                        ?.map((h) => ({
-                            intensity: h.precipitation >= 1.5 ? 3 : h.precipitation >= 0.7 ? 2 : h.precipitation > 0 ? 1 : 0,
-                            time: h.dt * 1000
+                        ?.map((minute) => ({
+                            intensity: minute.precipitation >= 1.5 ? 3 : minute.precipitation >= 0.7 ? 2 : minute.precipitation > 0 ? 1 : 0,
+                            time: minute.dt * 1000
                         }))
-                        .filter((d, i) => i % 5 === 0) || []
+                        .filter((_, index) => index % 5 === 0) || []
             },
+            hourly: undefined,
             alerts: warnings !== false ? await this.getAlerts(weatherLocation, { warnings }, forecast) : []
-        } as WeatherData;
+        };
         if (forecast.hourly) {
             const hourlyLastIndex = Math.min(forecast.hourly.length, forecast_hours) - 1;
-            r.hourly = forecast.hourly.slice(0, hourlyLastIndex + 1).map((data, index) => {
+            weatherData.hourly = forecast.hourly.slice(0, hourlyLastIndex + 1).map((data, index) => {
                 const hasNext = index < hourlyLastIndex;
-                const d = {} as Hourly;
-                d.time = data.dt * 1000;
+                const hour = blank<Hourly>();
+                hour.time = data.dt * 1000;
                 const icon = data.weather[0]?.icon;
-                d.isDay = icon.endsWith('d');
-                d.iconId = data.weather[0]?.id;
-                d.description = titlecase(data.weather[0]?.description);
-                d.windSpeed = Math.round(data.wind_speed * 3.6); // max value
-                d.windGust = Math.round(data.wind_gust * 3.6);
-                d.temperature = feelsLikeTemperatures ? data.feels_like : data.temp;
-                d.apparentTemperature = data.feels_like;
-                d.usingFeelsLike = feelsLikeTemperatures;
-                d.uvIndex = data.uvi;
+                hour.isDay = icon.endsWith('d');
+                hour.iconId = data.weather[0]?.id;
+                hour.description = titlecase(data.weather[0]?.description);
+                hour.windSpeed = Math.round(data.wind_speed * 3.6); // max value
+                hour.windGust = Math.round(data.wind_gust * 3.6);
+                hour.temperature = feelsLikeTemperatures ? data.feels_like : data.temp;
+                hour.apparentTemperature = data.feels_like;
+                hour.usingFeelsLike = feelsLikeTemperatures;
+                hour.uvIndex = data.uvi;
 
-                d.windBearing = data.wind_deg;
+                hour.windBearing = data.wind_deg;
                 const nextData = hasNext ? forecast.hourly[index + 1] : undefined;
                 if (hasNext && nextData) {
-                    d.snowfall = nextData.snow?.['1h'] || 0;
-                    d.rain = nextData.rain?.['1h'] || 0;
-                    d.precipAccumulation = d.snowfall + d.rain;
+                    hour.snowfall = nextData.snow?.['1h'] || 0;
+                    hour.rain = nextData.rain?.['1h'] || 0;
+                    hour.precipAccumulation = hour.snowfall + hour.rain;
                 }
-                // d.precipAccumulation = data.snow ? data.snow['1h'] : data.rain ? data.rain['1h'] : 0;
-                d.precipProbability = Math.round(data.pop * 100);
-                d.cloudCover = data.clouds;
-                d.relativeHumidity = data.humidity;
-                d.sealevelPressure = data.pressure;
-                d.dewpoint = data.dew_point;
-                weatherDataIconColors(d, WeatherDataType.HOURLY, coords, d.rain, d.snowfall);
+                // hour.precipAccumulation = data.snow ? data.snow['1h'] : data.rain ? data.rain['1h'] : 0;
+                hour.precipProbability = Math.round(data.pop * 100);
+                hour.cloudCover = data.clouds;
+                hour.relativeHumidity = data.humidity;
+                hour.sealevelPressure = data.pressure;
+                hour.dewpoint = data.dew_point;
+                weatherDataIconColors(hour, WeatherDataType.HOURLY, coords, hour.rain, hour.snowfall);
 
-                return d;
+                return hour;
             });
         }
 
-        return r;
+        return weatherData;
     }
 
     static readOwmApiKeySetting() {

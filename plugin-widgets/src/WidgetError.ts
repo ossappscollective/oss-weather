@@ -11,15 +11,23 @@ interface WidgetErrorLike {
 const NETWORK_MESSAGE = /timed out|timeout|SocketException|ConnectException|SSLException|UnknownHost|unable to resolve host|offline|connection (was )?lost|no network|network is unreachable/i;
 const UNHANDLED_REJECTION_PREFIX = /^\(Unhandled promise rejection\):\s*/;
 
+function isErrorLike(error: unknown): error is WidgetErrorLike {
+    return typeof error === 'object' && error !== null;
+}
+
+function errorDetails(error: unknown): WidgetErrorLike {
+    return isErrorLike(error) ? error : {};
+}
+
 function errorMessage(error: unknown) {
     if (typeof error === 'string') {
         return error;
     }
-    return (error as WidgetErrorLike)?.message ?? '';
+    return (isErrorLike(error) && error.message) || '';
 }
 
 export function classifyWidgetError(error: unknown): WidgetErrorKind {
-    const { customErrorConstructorName, statusCode } = (typeof error === 'object' && (error as WidgetErrorLike)) || {};
+    const { customErrorConstructorName, statusCode } = errorDetails(error);
     if (customErrorConstructorName === 'TimeoutError' || customErrorConstructorName === 'NoNetworkError') {
         return 'network';
     }
@@ -32,7 +40,7 @@ export function classifyWidgetError(error: unknown): WidgetErrorKind {
 
 // a network error where the request never got an answer: the provider limiting or down (429, 5xx) is not fixed by waiting for a connection
 export function isConnectionFailure(error: unknown) {
-    const { customErrorConstructorName, statusCode } = (typeof error === 'object' && (error as WidgetErrorLike)) || {};
+    const { customErrorConstructorName, statusCode } = errorDetails(error);
     const providerAnswered = customErrorConstructorName === 'HTTPError' && statusCode !== -1;
     return classifyWidgetError(error) === 'network' && !providerAnswered;
 }

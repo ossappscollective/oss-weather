@@ -1,6 +1,4 @@
-<svelte:options accessors />
-
-<script context="module" lang="ts">
+<script module lang="ts">
     import { CheckBox } from '@nativescript-community/ui-checkbox';
     import { openFilePicker } from '@nativescript-community/ui-document-picker';
     import { closeBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
@@ -8,7 +6,6 @@
     import { EventData, File, ObservableArray, Utils, View } from '@nativescript/core';
     import { debounce } from '@nativescript/core/utils';
     import { onDestroy } from 'svelte';
-    import { Template } from '@nativescript-community/svelte-native/components';
     import IconButton from '~/components/common/IconButton.svelte';
     import ListItem from '~/components/common/ListItem.svelte';
     import ListItemAutoSize from '~/components/common/ListItemAutoSize.svelte';
@@ -51,65 +48,99 @@
 </script>
 
 <script lang="ts">
-    export let title: string = null;
-    export let showFilter = false;
-    export let showBorders = false;
-    export let backgroundColor = null;
-    export let borderRadius = 8;
-    export let rowHeight = null;
-    export let autofocus = false;
-    export let estimatedItemSize = true;
-    export let autoSize = false;
-    export let isScrollEnabled = true;
-    export let width: string | number = '*';
-    export let containerColumns: string = '*';
-    export let autoSizeListItem: boolean = false;
-    export let fontWeight = 'bold';
-    // the modern title uses the accent weight unless this is set (native iOS alerts have bold titles)
-    export let titleFontWeight: string = null;
-    export let options: OptionType[] | ObservableArray<OptionType>;
-    export let onClose = null;
-    export let selectedIndex = -1;
-    export let height: number | string = null;
-    export let fontSize = 16;
-    export let iconFontSize = 24;
-    export let onlyOneSelected = false;
-    export let currentlyCheckedItem = null;
-    export let onCheckBox: (item, value, e) => void = null;
-    export let onChange: (item, value, e) => void = null;
-    export let onRightIconTap: (item, e) => void = null;
-    export let onLongPress: (item, e) => void = null;
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
+    interface Props {
+        title?: string;
+        showFilter?: boolean;
+        showBorders?: boolean;
+        backgroundColor?: string | Color;
+        borderRadius?: number;
+        rowHeight?: number;
+        autofocus?: boolean;
+        estimatedItemSize?: boolean;
+        autoSize?: boolean;
+        isScrollEnabled?: boolean;
+        width?: string | number;
+        containerColumns?: string;
+        autoSizeListItem?: boolean;
+        fontWeight?: string | number;
+        // the modern title uses the accent weight unless this is set (native iOS alerts have bold titles)
+        titleFontWeight?: string;
+        options: OptionType[] | ObservableArray<OptionType>;
+        onClose?: (value?: OptionType) => void;
+        selectedIndex?: number;
+        height?: number | string;
+        fontSize?: number;
+        iconFontSize?: number;
+        onlyOneSelected?: boolean;
+        onCheckBox?: (item, value, e) => void;
+        onChange?: (item, value, e) => void;
+        onRightIconTap?: (item, e) => void;
+        onLongPress?: (item, e) => void;
+        titleProps?: Partial<svelteNative.JSX.LabelAttributes>;
+        titleHolderProps?: Partial<svelteNative.JSX.StackLayoutAttributes>;
+        subtitleProps?: Partial<svelteNative.JSX.LabelAttributes>;
+        templateProps?: Partial<svelteNative.JSX.GridLayoutAttributes> & {
+            [k: string]: Partial<svelteNative.JSX.ViewAttributes>;
+        };
+        component?: typeof ListItem;
+        isMenu?: boolean;
+        [key: string]: any;
+    }
+    const {
+        autofocus = false,
+        autoSize = false,
+        autoSizeListItem = false,
+        backgroundColor = null,
+        borderRadius = 8,
+        component: componentProp = null,
+        containerColumns = '*',
+        estimatedItemSize = true,
+        fontSize = 16,
+        fontWeight = 'bold',
+        height = null,
+        iconFontSize = 24,
+        isMenu = false,
+        isScrollEnabled = true,
+        onChange = null,
+        onCheckBox = null,
+        onClose = null,
+        onLongPress = null,
+        onlyOneSelected = false,
+        onRightIconTap = null,
+        options,
+        rowHeight = null,
+        selectedIndex = -1,
+        showBorders = false,
+        showFilter = false,
+        subtitleProps = {},
+        templateProps = {},
+        title = null,
+        titleFontWeight = null,
+        titleHolderProps = {},
+        titleProps = {},
+        width = '*',
+        ...rest
+    }: Props = $props();
 
-    export let titleProps: Partial<svelteNative.JSX.LabelAttributes> = {};
-    export let titleHolderProps: Partial<svelteNative.JSX.StackLayoutAttributes> = {};
-    export let subtitleProps: Partial<svelteNative.JSX.LabelAttributes> = {};
-    export let templateProps: Partial<svelteNative.JSX.GridLayoutAttributes> & {
-        [k: string]: Partial<svelteNative.JSX.ViewAttributes>;
-    } = {};
-
-    export let component = autoSizeListItem ? ListItemAutoSize : ListItem;
-    let filteredOptions: OptionType[] | ObservableArray<OptionType> = null;
-    let filter: string = null;
+    let currentlyCheckedItem: OptionType = null;
+    const Row = $derived(componentProp ?? (autoSizeListItem ? ListItemAutoSize : ListItem));
+    let filter: string = $state(null);
+    let appliedFilter: string = $state(null);
+    const filteredOptions = $derived(appliedFilter ? options.filter((option) => option.name.indexOf(appliedFilter) !== -1) : options);
 
     // technique for only specific properties to get updated on store change
-    $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutline, colorPrimary } = $colors);
+    const { colorOnSurface, colorOnSurfaceVariant, colorOutline, colorPrimary } = $derived($colors);
     // modern: regular row titles separated by hairlines, the title in the accent weight
-    $: modern = $designStyle === 'modern';
-    $: rowFontWeight = modern ? 'normal' : fontWeight;
+    const modern = $derived($designStyle === 'modern');
+    const rowFontWeight = $derived(modern ? 'normal' : fontWeight);
     // popover menus only separate their groups (item.groupStart), dialog and sheet lists separate all rows
-    export let isMenu = false;
-    $: rowBorders = (modern && !isMenu) || showBorders;
+    const rowBorders = $derived((modern && !isMenu) || showBorders);
 
-    function updateFiltered(filter) {
-        if (filter) {
-            filteredOptions = options.filter((d) => d.name.indexOf(filter) !== -1);
-        } else {
-            filteredOptions = options;
-        }
-    }
-    const updateFilteredDebounce = debounce(updateFiltered, 500);
-    updateFiltered(filter);
-    $: updateFilteredDebounce(filter);
+    const updateFilteredDebounce = debounce((value: string) => (appliedFilter = value), 500);
+    $effect(() => {
+        updateFilteredDebounce(filter);
+    });
 
     function close(value?: OptionType) {
         (onClose || closeBottomSheet)(value);
@@ -146,7 +177,7 @@
         } else if (item.type === 'checkbox' || item.type === 'switch') {
             // we dont want duplicate events so let s timeout and see if we clicking diretly on the checkbox
             // the modernSwitch row holds its switch, list items are wrapped
-            const checkboxView: CheckBox = (event.object as View).getViewById('checkbox') || ((event.object as View).parent as View).getViewById('checkbox');
+            const checkboxView = findCheckbox(event.object);
             clearCheckboxTimer();
             checkboxTapTimer = setTimeout(() => {
                 checkboxView.checked = !checkboxView.checked;
@@ -186,13 +217,20 @@
             } else {
                 // we dont allow to have none selected
                 ignoreNextOnCheckBoxChange = false;
-                const checkboxView: CheckBox = ((event.object as View).parent as View).getViewById('checkbox');
+                const checkboxView = findCheckbox(event.object);
                 checkboxView.checked = true;
                 return;
             }
         }
         onCheckBox?.(item, event.value, event);
         ignoreNextOnCheckBoxChange = false;
+    }
+    function findCheckbox(target: unknown): CheckBox | null {
+        if (!(target instanceof View)) {
+            return null;
+        }
+        const parent = target.parent instanceof View ? target.parent : null;
+        return target.getViewById('checkbox') || parent?.getViewById('checkbox') || null;
     }
     onDestroy(() => {
         blurTextField();
@@ -201,9 +239,13 @@
         setTimeout(() => {
             DEV_LOG && console.log('onTextFieldLoaded', autofocus);
             if (autofocus) {
-                (event.object as TextField).requestFocus();
+                if (event.object instanceof TextField) {
+                    event.object.requestFocus();
+                }
             } else {
-                (event.object as TextField).clearFocus();
+                if (event.object instanceof TextField) {
+                    event.object.clearFocus();
+                }
             }
         }, 0);
     }
@@ -256,7 +298,7 @@
 
 <!-- popovers and dialogs are separate root views: they do not inherit the root font -->
 <gesturerootview class={modern ? 'ns-modern' : ''} columns={containerColumns} rows="auto">
-    <gridlayout {backgroundColor} {borderRadius} columns={`${width}`} {height} rows="auto,auto,*" {...$$restProps}>
+    <gridlayout {backgroundColor} {borderRadius} columns={`${width}`} {height} rows="auto,auto,*" {...rest}>
         {#if title}
             {#if modern}
                 <label fontSize={18 * $fontScale} fontWeight={titleFontWeight ?? $accentFontWeight} margin="16 18 6 18" text={title} />
@@ -275,9 +317,9 @@
                     text={filter}
                     variant="outline"
                     verticalTextAlignment="center"
-                    on:loaded={onTextFieldLoaded}
-                    on:returnPress={blurTextField}
-                    on:textChange={(e) => (filter = e['value'])} />
+                    onloaded={onTextFieldLoaded}
+                    onreturnPress={blurTextField}
+                    ontextChange={(event) => (filter = event['value'])} />
 
                 <IconButton
                     col={1}
@@ -287,13 +329,13 @@
                     size={40}
                     text="mdi-close"
                     verticalAlignment="middle"
-                    on:tap={() => {
+                    ontap={() => {
                         blurTextField();
                         filter = null;
                     }} />
             </gridlayout>
         {/if}
-        <collectionView
+        <CollectionViewList
             {autoSize}
             {estimatedItemSize}
             {isScrollEnabled}
@@ -301,11 +343,10 @@
             items={filteredOptions}
             row={2}
             {rowHeight}
-            on:dataPopulated={onDataPopulated}
+            ondataPopulated={onDataPopulated}
             ios:contentInsetAdjustmentBehavior={2}>
-            <Template key="checkbox" let:item>
-                <svelte:component
-                    this={component}
+            {#snippet template_checkbox({ item })}
+                <Row
                     {borderRadius}
                     columns="auto,*,auto"
                     {fontSize}
@@ -318,20 +359,19 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:tap={(event) => onTap(item, event)}>
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
+                    ontap={(event) => onTap(item, event)}>
                     <checkbox
                         id="checkbox"
                         boxType={item.boxType}
                         checked={item.value}
                         col={item.boxType === 'circle' ? 0 : 2}
                         verticalAlignment="center"
-                        on:checkedChange={(e) => onCheckedChanged(item, e)} />
-                </svelte:component>
-            </Template>
-            <Template key="switch" let:item>
-                <svelte:component
-                    this={component}
+                        oncheckedChange={(event) => onCheckedChanged(item, event)} />
+                </Row>
+            {/snippet}
+            {#snippet template_switch({ item })}
+                <Row
                     {borderRadius}
                     columns="auto,*,auto"
                     {fontSize}
@@ -344,14 +384,13 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:tap={(event) => onTap(item, event)}>
-                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckedChanged(item, e)} />
-                </svelte:component>
-            </Template>
-            <Template key="righticon" let:item>
-                <svelte:component
-                    this={component}
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
+                    ontap={(event) => onTap(item, event)}>
+                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} onloaded={styleModernSwitch} oncheckedChange={(event) => onCheckedChanged(item, event)} />
+                </Row>
+            {/snippet}
+            {#snippet template_righticon({ item })}
+                <Row
                     {borderRadius}
                     columns="*,auto"
                     {fontSize}
@@ -363,14 +402,13 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:tap={(event) => onTap(item, event)}>
-                    <mdbutton class="icon-btn" col={1} text={item.rightIcon} variant="text" on:tap={(event) => onRightTap(item, event)} />
-                </svelte:component>
-            </Template>
-            <Template key="lefticon" let:item>
-                <svelte:component
-                    this={component}
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
+                    ontap={(event) => onTap(item, event)}>
+                    <mdbutton class="icon-btn" col={1} text={item.rightIcon} variant="text" ontap={(event) => onRightTap(item, event)} />
+                </Row>
+            {/snippet}
+            {#snippet template_lefticon({ item })}
+                <Row
                     {borderRadius}
                     columns="auto,*"
                     {fontSize}
@@ -382,8 +420,8 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:tap={(event) => onTap(item, event)}>
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
+                    ontap={(event) => onTap(item, event)}>
                     <label
                         col={0}
                         color={item.color || colorOnSurface}
@@ -393,11 +431,10 @@
                         text={item.icon}
                         verticalAlignment="center"
                         width={iconFontSize * 2} />
-                </svelte:component>
-            </Template>
-            <Template key="image" let:item>
-                <svelte:component
-                    this={component}
+                </Row>
+            {/snippet}
+            {#snippet template_image({ item })}
+                <Row
                     {borderRadius}
                     columns="auto,*"
                     {fontSize}
@@ -411,14 +448,13 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:tap={(event) => onTap(item, event)}>
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
+                    ontap={(event) => onTap(item, event)}>
                     <image borderRadius={4} col={0} marginBottom={5} marginRight={10} marginTop={5} src={item.image} />
-                </svelte:component>
-            </Template>
-            <Template key="checkbox_image" let:item>
-                <svelte:component
-                    this={component}
+                </Row>
+            {/snippet}
+            {#snippet template_checkbox_image({ item })}
+                <Row
                     {borderRadius}
                     columns="auto,*,auto"
                     {fontSize}
@@ -432,24 +468,24 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:tap={(event) => onTap(item, event)}>
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
+                    ontap={(event) => onTap(item, event)}>
                     <checkbox
                         id="checkbox"
                         boxType={item.boxType}
                         checked={item.value}
                         col={item.boxType === 'circle' ? 0 : 2}
                         verticalAlignment="center"
-                        on:checkedChange={(e) => onCheckedChanged(item, e)} />
+                        oncheckedChange={(event) => onCheckedChanged(item, event)} />
                     <image borderRadius={4} col={2} marginBottom={5} marginRight={10 + (item.imageMargin ?? 0)} marginTop={5} src={item.image} stretch="aspectFit" width={item.imageWidth ?? 50} />
-                </svelte:component>
-            </Template>
-            <Template key="modernMenu" let:item>
+                </Row>
+            {/snippet}
+            {#snippet template_modernMenu({ item })}
                 <gridlayout
                     class={modernMenuRowClass(item)}
                     columns="auto,*,auto"
                     rippleColor={colorPrimary}
-                    on:tap={(event) => onTap(item, event)}
+                    ontap={(event) => onTap(item, event)}
                     use:conditionalEvent={{ condition: !!(item.onLongPress || onLongPress), event: 'longPress', callback: item.onLongPress || ((event) => onLongPress?.(item, event)) }}>
                     <!-- text icons ("mb") have an iconFontSize: drawn smaller -->
                     <label
@@ -471,10 +507,10 @@
                         verticalAlignment="center"
                         visibility={item.rightValue ? 'visible' : 'collapse'} />
                 </gridlayout>
-            </Template>
-            <Template key="modernChoice" let:item>
+            {/snippet}
+            {#snippet template_modernChoice({ item })}
                 <!-- popover menus have a fixed row height: no dialog padding -->
-                <gridlayout class={modernMenuRowClass(item) + (isMenu ? '' : ' modernChoiceRow')} columns="auto,*,auto" rippleColor={colorPrimary} on:tap={(event) => onCheckBox?.(item, true, event)}>
+                <gridlayout class={modernMenuRowClass(item) + (isMenu ? '' : ' modernChoiceRow')} columns="auto,*,auto" rippleColor={colorPrimary} ontap={(event) => onCheckBox?.(item, true, event)}>
                     <label
                         class={item.value ? 'modernMenuIcon modernChoiceIconSelected' : 'modernMenuIcon modernChoiceIcon'}
                         color={item.value ? colorPrimary : colorOnSurfaceVariant}
@@ -492,30 +528,29 @@
                         verticalAlignment="center"
                         visibility={item.rightValue ? 'visible' : 'collapse'} />
                 </gridlayout>
-            </Template>
-            <Template key="modernCheck" let:item>
-                <gridlayout class={modernMenuRowClass(item) + ' modernCheckRow'} columns="auto,*,auto" rippleColor={colorPrimary} on:tap={(event) => onTap(item, event)}>
+            {/snippet}
+            {#snippet template_modernCheck({ item })}
+                <gridlayout class={modernMenuRowClass(item) + ' modernCheckRow'} columns="auto,*,auto" rippleColor={colorPrimary} ontap={(event) => onTap(item, event)}>
                     <label class="modernMenuIcon" color={item.iconColor || item.color || colorOnSurface} text={item.icon} verticalAlignment="center" visibility={item.icon ? 'visible' : 'collapse'} />
                     <stacklayout col={1} verticalAlignment="center">
                         <label class="modernMenuTitle" color={colorOnSurface} text={item.title || item.name} textWrap={true} />
                         <label class="modernSubtitle" color={colorOnSurfaceVariant} text={item.subtitle} textWrap={true} visibility={item.subtitle ? 'visible' : 'collapse'} />
                     </stacklayout>
-                    <checkbox id="checkbox" checked={item.value} col={2} marginLeft={8} verticalAlignment="center" on:checkedChange={(e) => onCheckedChanged(item, e)} />
+                    <checkbox id="checkbox" checked={item.value} col={2} marginLeft={8} verticalAlignment="center" oncheckedChange={(event) => onCheckedChanged(item, event)} />
                 </gridlayout>
-            </Template>
-            <Template key="modernSwitch" let:item>
-                <gridlayout class={modernMenuRowClass(item) + ' modernSwitchRow'} columns="auto,*,auto" rippleColor={colorPrimary} on:tap={(event) => onTap(item, event)}>
+            {/snippet}
+            {#snippet template_modernSwitch({ item })}
+                <gridlayout class={modernMenuRowClass(item) + ' modernSwitchRow'} columns="auto,*,auto" rippleColor={colorPrimary} ontap={(event) => onTap(item, event)}>
                     <label class="modernMenuIcon" color={colorOnSurface} text={item.icon} verticalAlignment="center" visibility={item.icon ? 'visible' : 'collapse'} />
                     <label class="modernMenuTitle" col={1} color={colorOnSurface} text={item.title || item.name} textWrap={true} verticalAlignment="center" />
-                    <switch id="checkbox" checked={item.value} col={2} marginLeft={8} on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckedChanged(item, e)} />
+                    <switch id="checkbox" checked={item.value} col={2} marginLeft={8} onloaded={styleModernSwitch} oncheckedChange={(event) => onCheckedChanged(item, event)} />
                 </gridlayout>
-            </Template>
-            <Template key="slider" let:item>
+            {/snippet}
+            {#snippet template_slider({ item })}
                 <SettingsSlider {...item} onChange={(value, event) => onChange?.(item, value, event)} />
-            </Template>
-            <Template let:item>
-                <svelte:component
-                    this={component}
+            {/snippet}
+            {#snippet children({ item })}
+                <Row
                     {borderRadius}
                     {fontSize}
                     fontWeight={rowFontWeight}
@@ -526,12 +561,10 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
-                    on:rightTap={(event) => onRightTap(item, event)}
-                    on:tap={(event) => onTap(item, event)}>
-                </svelte:component>
-            </Template>
-            <slot name="templates" />
-        </collectionView>
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
+                    onrightTap={(event) => onRightTap(item, event)}
+                    ontap={(event) => onTap(item, event)} />
+            {/snippet}
+        </CollectionViewList>
     </gridlayout>
 </gesturerootview>

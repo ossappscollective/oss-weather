@@ -461,28 +461,28 @@ export enum WeatherDataType {
     CURRENT
 }
 
-export function aqiDataIconColors<T extends CommonAirQualityData>(d: T) {
-    d.aqiColor = colorForAqi(d.aqi);
-    if (d.pollens) {
-        Object.keys(d.pollens).forEach((k) => {
-            d.pollens[k].color = colorForPollen(d.pollens[k].value);
+export function aqiDataIconColors<T extends CommonAirQualityData>(data: T) {
+    data.aqiColor = colorForAqi(data.aqi);
+    if (data.pollens) {
+        Object.keys(data.pollens).forEach((key) => {
+            data.pollens[key].color = colorForPollen(data.pollens[key].value);
         });
     }
-    if (d.pollutants) {
-        Object.keys(d.pollutants).forEach((k) => {
-            d.pollutants[k].color = colorForPollutant(d.pollutants[k].value, k);
+    if (data.pollutants) {
+        Object.keys(data.pollutants).forEach((key) => {
+            data.pollutants[key].color = colorForPollutant(data.pollutants[key].value, key);
         });
     }
-    return d;
+    return data;
 }
 
-export function weatherDataIconColors<T extends DailyData | Currently | Hourly>(d: T, type: WeatherDataType, coord: { lat: number; lon: number }, rain = 0, snow = 0) {
+export function weatherDataIconColors<T extends DailyData | Currently | Hourly>(data: T, type: WeatherDataType, coord: { lat: number; lon: number }, rain = 0, snow = 0) {
     // if (type !== WeatherDataType.CURRENT) {
     // d.color = Color.mix(color, cloudyColor, d.cloudCover).hex;
-    const cloudCover = d.cloudCover ? Math.max(d.cloudCover, 0) : 0;
-    if (snow || rain || d.precipAccumulation) {
-        d.precipColor = rainColor.hex;
-        d.precipIcon = 'wi-raindrop';
+    const cloudCover = data.cloudCover ? Math.max(data.cloudCover, 0) : 0;
+    if (snow || rain || data.precipAccumulation) {
+        data.precipColor = rainColor.hex;
+        data.precipIcon = 'wi-raindrop';
         let ratio;
         if (snow > rain) {
             ratio = rain / snow;
@@ -492,46 +492,46 @@ export function weatherDataIconColors<T extends DailyData | Currently | Hourly>(
         // we need to compare snow and rain, but sometimes it is not "normal"
         // and we get rain with sub 0 temperatures...
         // DEV_LOG && console.log('snow', snow, rain, ratio, d.temperature);
-        if (snow && rain && ratio > 0.2 && (d.temperature || 0) >= 0) {
-            d.precipColor = Color.mix(snowColor, rainColor, 50).hex;
-            d.color = Color.mix(Color.mix(sunnyColor, cloudyColor, cloudCover), snowColor, Math.min(d.precipAccumulation * 10, 100)).hex;
-            d.mixedRainSnow = true;
-            d.precipIcon = 'app-rain-snow';
-            d.precipFontUseApp = true;
-        } else if (snow && (snow > rain || (d.temperature || 0) < 0)) {
-            d.precipColor = snowColor.hex;
-            d.precipIcon = 'wi-snowflake-cold';
-            d.precipUnitFamily = UNIT_FAMILIES.DistanceSmall;
-            d.precipShowSnow = true;
-            d.color = Color.mix(Color.mix(sunnyColor, cloudyColor, cloudCover), snowColor, Math.min(d.precipAccumulation * 10, 100)).hex;
+        if (snow && rain && ratio > 0.2 && (data.temperature || 0) >= 0) {
+            data.precipColor = Color.mix(snowColor, rainColor, 50).hex;
+            data.color = Color.mix(Color.mix(sunnyColor, cloudyColor, cloudCover), snowColor, Math.min(data.precipAccumulation * 10, 100)).hex;
+            data.mixedRainSnow = true;
+            data.precipIcon = 'app-rain-snow';
+            data.precipFontUseApp = true;
+        } else if (snow && (snow > rain || (data.temperature || 0) < 0)) {
+            data.precipColor = snowColor.hex;
+            data.precipIcon = 'wi-snowflake-cold';
+            data.precipUnitFamily = UNIT_FAMILIES.DistanceSmall;
+            data.precipShowSnow = true;
+            data.color = Color.mix(Color.mix(sunnyColor, cloudyColor, cloudCover), snowColor, Math.min(data.precipAccumulation * 10, 100)).hex;
         } else if (rain) {
-            d.color = Color.mix(Color.mix(sunnyColor, cloudyColor, cloudCover), rainColor, Math.min(d.precipAccumulation * 10, 100)).hex;
+            data.color = Color.mix(Color.mix(sunnyColor, cloudyColor, cloudCover), rainColor, Math.min(data.precipAccumulation * 10, 100)).hex;
         } else {
             // DEV_LOG && console.log('not possible?', rain, snow, d);
-            d.color = Color.mix(Color.mix(sunnyColor, cloudyColor, cloudCover), rainColor, Math.min(d.precipAccumulation * 10, 100)).hex;
+            data.color = Color.mix(Color.mix(sunnyColor, cloudyColor, cloudCover), rainColor, Math.min(data.precipAccumulation * 10, 100)).hex;
         }
     } else {
-        d.color = Color.mix(sunnyColor, cloudyColor, cloudCover ?? 0).hex;
+        data.color = Color.mix(sunnyColor, cloudyColor, cloudCover ?? 0).hex;
     }
     // }
-    if (d['uvIndex'] !== undefined) {
-        d['uvIndexColor'] = colorForUV(d['uvIndex']);
+    if (data['uvIndex'] !== undefined) {
+        data['uvIndexColor'] = colorForUV(data['uvIndex']);
     }
     if (type !== WeatherDataType.HOURLY) {
-        const moonPhase = getMoonPhase(new Date(d.time));
-        d['moon'] = Math.round((28 / moonPhase) * 100);
-        d['moonIcon'] = moonIcon(moonPhase, coord);
+        const moonPhase = getMoonPhase(new Date(data.time));
+        data['moon'] = Math.round((28 / moonPhase) * 100);
+        data['moonIcon'] = moonIcon(moonPhase, coord);
     }
     if (cloudCover) {
-        d.cloudColor = cloudyColor.setAlpha(100 + cloudCover * 1.55).hex;
+        data.cloudColor = cloudyColor.setAlpha(100 + cloudCover * 1.55).hex;
     }
 
-    const wBIcon = windBeaufortIcon(d.windSpeed);
+    const wBIcon = windBeaufortIcon(data.windSpeed);
     if (wBIcon) {
-        d.windBeaufortIcon = wBIcon;
+        data.windBeaufortIcon = wBIcon;
     }
-    d.windIcon = windIcon(d.windBearing);
-    return d;
+    data.windIcon = windIcon(data.windBearing);
+    return data;
 }
 
 function langToCountryCode(lang) {
@@ -547,7 +547,7 @@ export function formatAddress(address, startIndex = undefined, endIndex = undefi
         const array = address.country.split(/(?:,| |-|_)+/);
         if (array.length > 1) {
             address.country_code = array
-                .map((s) => s[0])
+                .map((word) => word[0])
                 .join('')
                 .toUpperCase();
         } else {

@@ -3,7 +3,7 @@ import { WeatherLocation, request } from '~/services/api';
 import { AirQualityProvider } from '~/services/providers/airqualityprovider';
 import { prefs } from '~/services/preferences';
 import dayjs from 'dayjs';
-import { AirQualityData, CommonAirQualityData, Hourly } from '~/services/providers/weather';
+import { AirQualityData, CommonAirQualityData } from '~/services/providers/weather';
 import { Pollutants, prepareAirQualityData } from '~/services/airQualityData';
 import { aqiDataIconColors } from '~/helpers/formatter';
 import { lc } from '@nativescript-community/l';
@@ -57,11 +57,11 @@ export class AtmoProvider extends AirQualityProvider {
         if (polluants.length === 0 || !polluants[0].horaires) {
             return;
         }
-        const keys = polluants.map((p) => p.polluant).filter((s) => !!s);
+        const keys = polluants.map((item) => item.polluant).filter((name) => !!name);
         const hourlyData = polluants[0].horaires.map((data, index) => {
-            const d = {} as Hourly;
             const date = dayjs(data.datetime_echeance);
-            d.time = date.valueOf();
+            // aqi is computed by prepareAirQualityData
+            const hour: CommonAirQualityData = { time: date.valueOf(), aqi: undefined };
             const currentDay = date.utc().startOf('d').valueOf();
             if (!lastDay || currentDay !== lastDay.time) {
                 lastDay = {
@@ -70,33 +70,33 @@ export class AtmoProvider extends AirQualityProvider {
                 };
                 daily.push(lastDay);
             }
-            for (let j = 0; j < keys.length; j++) {
-                const k = keys[j];
-                const value = polluants[j].horaires[index].concentration;
-                const actualKey: string = KEY_MAPPING[k] || k;
+            for (let keyIndex = 0; keyIndex < keys.length; keyIndex++) {
+                const key = keys[keyIndex];
+                const value = polluants[keyIndex].horaires[index].concentration;
+                const actualKey: string = KEY_MAPPING[key] || key;
                 const path = 'pollutants';
                 // if (actualKey === 'aqi') {
-                //     d.aqi = value;
+                //     hour.aqi = value;
                 // } else
 
-                d.pollutants = d.pollutants || {};
-                d.pollutants[actualKey] = { value, unit: 'μg/m³' };
+                hour.pollutants = hour.pollutants || {};
+                hour.pollutants[actualKey] = { value, unit: 'μg/m³' };
 
                 lastDay.tempDatas[actualKey] = lastDay.tempDatas[actualKey] || { sum: 0, count: 0, unit: 'μg/m³', path };
                 lastDay.tempDatas[actualKey].sum += value;
                 lastDay.tempDatas[actualKey].count += 1;
             }
-            return prepareAirQualityData(d, lastDay);
+            return prepareAirQualityData(hour, lastDay);
         });
-        const lastDailyIndex = daily.findIndex((d) => d.tempDatas.aqi.count < 3);
-        const r = {
+        const lastDailyIndex = daily.findIndex((day) => day.tempDatas.aqi.count < 3);
+        const airQuality: AirQualityData = {
             time: dayjs(result.content.datetime_echeance).valueOf(),
             daily: {
-                data: daily.slice(0, lastDailyIndex >= 0 ? lastDailyIndex : daily.length).map((d) =>
+                data: daily.slice(0, lastDailyIndex >= 0 ? lastDailyIndex : daily.length).map((day) =>
                     prepareAirQualityData({
-                        time: d.time,
-                        ...Object.keys(d.tempDatas).reduce((acc, val) => {
-                            const tempData = d.tempDatas[val];
+                        time: day.time,
+                        ...Object.keys(day.tempDatas).reduce<any>((acc, val) => {
+                            const tempData = day.tempDatas[val];
                             let data = acc;
                             if (tempData.path) {
                                 data = acc[tempData.path] = acc[tempData.path] || {};
@@ -106,14 +106,14 @@ export class AtmoProvider extends AirQualityProvider {
                             }
                             return acc;
                         }, {})
-                    } as CommonAirQualityData)
+                    })
                 )
             },
             hourly: hourlyData
-        } as AirQualityData;
-        DEV_LOG && console.log(JSON.stringify(r.daily.data));
-        r.hourly = hourlyData;
-        return r;
+        };
+        DEV_LOG && console.log(JSON.stringify(airQuality.daily.data));
+        airQuality.hourly = hourlyData;
+        return airQuality;
     }
 }
 

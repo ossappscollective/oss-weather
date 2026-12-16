@@ -14,7 +14,7 @@ import { NominatimResult } from '../../typings/nominatim';
 import { Photon, PhotonProperties } from '../../typings/photon';
 import { AqiProviderType, MarineProviderType, ProviderType, WeatherData } from './providers/weather';
 import { WeatherProps } from './weatherData';
-import { OpenMeteoModels } from '~/modules/providers/openmeteo/om';
+import type { OpenMeteoModel } from '~/modules/providers/openmeteo/om';
 import type { MetarStation } from '~/modules/features/metar/metar';
 import { isMetarIndicatorShown } from '~/modules/features/metar/report';
 
@@ -42,7 +42,7 @@ export function getCacheControl(maxAge = 60, stale = 59) {
 
 export function queryString(params, location) {
     const obj = {};
-    let i, len, key, value;
+    let index, len, key, value;
 
     if (typeof params === 'string') {
         value = location.match(new RegExp('[?&]' + params + '=?([^&]*)[&#$]?'));
@@ -53,8 +53,8 @@ export function queryString(params, location) {
     // _params[0] is the url
 
     const parts = [];
-    for (i = 0, len = locSplit.length; i < len; i++) {
-        const theParts = locSplit[i].split('=');
+    for (index = 0, len = locSplit.length; index < len; index++) {
+        const theParts = locSplit[index].split('=');
         if (!theParts[0]) {
             continue;
         }
@@ -67,8 +67,8 @@ export function queryString(params, location) {
     if (Array.isArray(params)) {
         let data;
 
-        for (i = 0, len = params.length; i < len; i++) {
-            data = params[i];
+        for (index = 0, len = params.length; index < len; index++) {
+            data = params[index];
             if (typeof data === 'string') {
                 parts.push(data);
             } else if (Array.isArray(data)) {
@@ -113,7 +113,7 @@ class NetworkService extends Observable {
             globalObservable.notify({ eventName: 'network', data: value });
             this.notify<NetworkConnectionStateEventData>({
                 eventName: NetworkConnectionStateEvent,
-                object: this as any,
+                object: this,
                 data: {
                     connected: value,
                     connectionType: this._connectionType
@@ -194,7 +194,7 @@ async function handleRequestResponse<T>(
     retry
 ): Promise<{ content: T; time: number }> {
     const statusCode = response.statusCode;
-    let content: T;
+    let content: any;
     if (response.contentLength) {
         if (requestParams.noJSON !== true) {
             try {
@@ -204,14 +204,14 @@ async function handleRequestResponse<T>(
         }
         if (!content) {
             try {
-                content = (await response.content.toStringAsync()) as any;
+                content = await response.content.toStringAsync();
                 // we dont catch the error as it might simply be "no response"
             } catch (__) {}
         }
     }
 
     if (!content) {
-        content = response.reason as any;
+        content = response.reason;
     }
     const isJSON = typeof content === 'object' || Array.isArray(content);
     DEV_LOG && console.info('handleRequestResponse', requestParams.url, statusCode);
@@ -220,7 +220,7 @@ async function handleRequestResponse<T>(
         if (isJSON) {
             jsonReturn = content;
         } else {
-            const match = /<title>(.*)\n*<\/title>/.exec(content as any as string);
+            const match = /<title>(.*)\n*<\/title>/.exec(content);
             throw new HTTPError({
                 statusCode,
                 message: match ? match[1] : content.toString(),
@@ -242,7 +242,7 @@ async function handleRequestResponse<T>(
             });
         }
     }
-    return { content: content as any as T, time: dayjs(response.headers['Date']).valueOf() } as RequestResult<T>;
+    return { content, time: dayjs(response.headers['Date']).valueOf() };
 }
 function getRequestHeaders(requestParams?: HttpRequestOptions) {
     const headers = requestParams?.headers ?? {};
@@ -286,22 +286,22 @@ export function prepareItems(weatherLocation: WeatherLocation, weatherData: Weat
     const startOfHour = now.startOf('h').valueOf();
     const startOfDay = getStartOfDay(now, weatherLocation.timezone).valueOf();
     const endOfMinute = now.endOf('m').valueOf();
-    const firstHourIndex = weatherData.hourly.findIndex((h) => h.time >= startOfHour);
-    const firstMinuteIndex = weatherData.minutely?.data ? weatherData.minutely.data.findIndex((h) => h.time >= endOfMinute) : -1;
+    const firstHourIndex = weatherData.hourly.findIndex((hour) => hour.time >= startOfHour);
+    const firstMinuteIndex = weatherData.minutely?.data ? weatherData.minutely.data.findIndex((minute) => minute.time >= endOfMinute) : -1;
     const showCurrentInDaily = ApplicationSettings.getBoolean(SETTINGS_SHOW_CURRENT_DAY_DAILY, SHOW_CURRENT_DAY_DAILY);
     const showDayDataInCurrent = ApplicationSettings.getBoolean(SETTINGS_SHOW_DAILY_IN_CURRENTLY, SHOW_DAILY_IN_CURRENTLY);
 
     const weatherDailyData = weatherData.daily.data;
-    const firstDailyIndex = weatherDailyData.findIndex((d) => d.time >= startOfDay);
+    const firstDailyIndex = weatherDailyData.findIndex((dailyItem) => dailyItem.time >= startOfDay);
     const shownDays = weatherDailyData.slice(firstDailyIndex);
-    const weekTemperatureMin = Math.min(...shownDays.map((d) => d.temperatureMin).filter(Number.isFinite));
-    const weekTemperatureMax = Math.max(...shownDays.map((d) => d.temperatureMax).filter(Number.isFinite));
+    const weekTemperatureMin = Math.min(...shownDays.map((dailyItem) => dailyItem.temperatureMin).filter(Number.isFinite));
+    const weekTemperatureMax = Math.max(...shownDays.map((dailyItem) => dailyItem.temperatureMax).filter(Number.isFinite));
 
-    weatherDailyData.slice(firstDailyIndex).forEach((d, index) => {
+    weatherDailyData.slice(firstDailyIndex).forEach((dailyItem, index) => {
         if (index === 0) {
             const hours = firstHourIndex >= 0 ? weatherData.hourly.slice(firstHourIndex) : [];
             // eslint-disable-next-line prefer-const
-            let { cloudCeiling, cloudCover, isDay, iso, precipAccumulation, uvIndex, windGust, ...current } = d;
+            let { cloudCeiling, cloudCover, isDay, iso, precipAccumulation, uvIndex, windGust, ...current } = dailyItem;
             if (showDayDataInCurrent) {
                 Object.assign(current, { precipAccumulation, cloudCover, cloudCeiling, iso, uvIndex, windGust });
             }
@@ -318,23 +318,23 @@ export function prepareItems(weatherLocation: WeatherLocation, weatherData: Weat
             }
             // sometimes current APIs might
             if (!current.iconId) {
-                current.iconId = d.iconId;
+                current.iconId = dailyItem.iconId;
             }
             // const { ...currentDaily } = current;
             let min = 10000;
             let max = -10000;
-            hours.forEach((h, i) => {
+            hours.forEach((hour) => {
                 // h.temperature = (h.temperature -24) * 4 + 24;
-                if (h.temperature < min) {
-                    min = h.temperature;
+                if (hour.temperature < min) {
+                    min = hour.temperature;
                 }
-                if (h.temperature > max) {
-                    max = h.temperature;
+                if (hour.temperature > max) {
+                    max = hour.temperature;
                 }
             });
             const delta = max - min;
 
-            const times = getTimes(dayjs.utc() as any, weatherLocation.coord.lat, weatherLocation.coord.lon);
+            const times = getTimes(dayjs.utc().toDate(), weatherLocation.coord.lat, weatherLocation.coord.lon);
             const sunsetTime = dayjs.utc(times.sunsetStart.valueOf()).valueOf();
             const sunriseTime = dayjs.utc(times.sunriseEnd.valueOf()).valueOf();
 
@@ -351,9 +351,9 @@ export function prepareItems(weatherLocation: WeatherLocation, weatherData: Weat
             //               return acc;
             //           }, {})
             //         : null;
-            const lastdayData = last24Keys.reduce((acc, k) => {
-                if (lastDay[k] > 0) {
-                    acc[k] = (acc[k] || 0) + lastDay[k];
+            const lastdayData = last24Keys.reduce((acc, key) => {
+                if (lastDay[key] > 0) {
+                    acc[key] = (acc[key] || 0) + lastDay[key];
                 }
                 return acc;
             }, {});
@@ -371,34 +371,34 @@ export function prepareItems(weatherLocation: WeatherLocation, weatherData: Weat
                 // icon: iconService.getIcon(currentDaily.iconId, currentDaily.isDay),
                 sunriseTime,
                 sunsetTime,
-                hourly: hours.map((h, i) => ({
-                    ...h,
+                hourly: hours.map((hour, hourIndex) => ({
+                    ...hour,
                     timezone: weatherLocation.timezone,
                     timezoneOffset: weatherLocation.timezoneOffset,
-                    index: i,
+                    index: hourIndex,
                     // icon: iconService.getIcon(h.iconId, h.isDay),
                     min,
                     max,
-                    tempDelta: (h.temperature - min) / delta,
+                    tempDelta: (hour.temperature - min) / delta,
                     curveTempPoints: [
-                        hours[i - 3]?.temperature,
-                        hours[i - 2]?.temperature,
-                        hours[i - 1]?.temperature,
-                        h.temperature,
-                        hours[i + 1]?.temperature,
-                        hours[i + 2]?.temperature,
-                        hours[i + 3]?.temperature
+                        hours[hourIndex - 3]?.temperature,
+                        hours[hourIndex - 2]?.temperature,
+                        hours[hourIndex - 1]?.temperature,
+                        hour.temperature,
+                        hours[hourIndex + 1]?.temperature,
+                        hours[hourIndex + 2]?.temperature,
+                        hours[hourIndex + 3]?.temperature
                     ]
-                        .filter((s) => s !== undefined)
-                        .map((s) => (s - min) / delta),
-                    odd: i % 2 === 0
+                        .filter((temperature) => temperature !== undefined)
+                        .map((temperature) => (temperature - min) / delta),
+                    odd: hourIndex % 2 === 0
                 })),
                 minutely: firstMinuteIndex >= 0 ? weatherData.minutely.data.slice(firstMinuteIndex, firstMinuteIndex + 8) : [],
                 alerts: weatherData.alerts
             });
             if (showCurrentInDaily) {
                 newItems.push(
-                    Object.assign(d, {
+                    Object.assign(dailyItem, {
                         last24: lastdayData ? lastdayData : null,
                         weekTemperatureMin,
                         weekTemperatureMax,
@@ -411,7 +411,7 @@ export function prepareItems(weatherLocation: WeatherLocation, weatherData: Weat
             }
         } else {
             newItems.push(
-                Object.assign(d, {
+                Object.assign(dailyItem, {
                     weekTemperatureMin,
                     weekTemperatureMax,
                     timezone: weatherLocation.timezone,
@@ -434,21 +434,21 @@ export interface WeatherLocation {
     name: string;
     timezone?: string;
     timezoneOffset?: number;
-    sys?: PhotonProperties;
+    sys?: Partial<PhotonProperties>;
     coord: {
         lat: number;
         lon: number;
     };
     provider?: ProviderType;
-    omModel?: OpenMeteoModels;
+    omModel?: OpenMeteoModel;
     providerAqi?: AqiProviderType;
     providerMarine?: MarineProviderType;
     metarStation?: MetarStation;
 }
 const PHOTON_SUPPORTED_LANGUAGES = ['en', 'de', 'fr'];
 
-export async function photonSearch(q, lat?, lon?, queryParams = {}) {
-    DEV_LOG && console.log('photonSearch', q, lat, lon, queryParams);
+export async function photonSearch(query, lat?, lon?, queryParams = {}) {
+    DEV_LOG && console.log('photonSearch', query, lat, lon, queryParams);
     let actualLang = lang.split('-')[0];
     if (PHOTON_SUPPORTED_LANGUAGES.indexOf(actualLang) === -1) {
         actualLang = 'en';
@@ -459,7 +459,7 @@ export async function photonSearch(q, lat?, lon?, queryParams = {}) {
         method: 'GET',
         timeout: 30000,
         queryParams: {
-            q,
+            q: query,
             lat,
             lon,
             lang: actualLang,
@@ -472,14 +472,13 @@ export async function photonSearch(q, lat?, lon?, queryParams = {}) {
         }
     });
     return results.content.features
-        .filter((r) => supportedOSMKeys.indexOf(r.properties.osm_key) !== -1 || supportedOSMValues.indexOf(r.properties.osm_value) !== -1)
+        .filter((feature) => supportedOSMKeys.indexOf(feature.properties.osm_key) !== -1 || supportedOSMValues.indexOf(feature.properties.osm_value) !== -1)
         .map(
-            (f) =>
-                ({
-                    name: f.properties.name,
-                    sys: f.properties,
-                    coord: { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }
-                }) as WeatherLocation
+            (feature): WeatherLocation => ({
+                name: feature.properties.name,
+                sys: feature.properties,
+                coord: { lat: feature.geometry.coordinates[1], lon: feature.geometry.coordinates[0] }
+            })
         );
 }
 
@@ -518,7 +517,7 @@ export async function requestNominatimReverse(coord: { lat: number; lon: number 
         })
     ).content;
     const city = result.address.city || result.address.municipality || result.address.town || result.address.village || result.address.hamlet;
-    return {
+    const location: WeatherLocation = {
         coord,
         name: city,
         sys: {
@@ -529,7 +528,8 @@ export async function requestNominatimReverse(coord: { lat: number; lon: number 
             postcode: result.address.postcode,
             street: result.address.road
         }
-    } as WeatherLocation;
+    };
+    return location;
 }
 
 export async function geocodeAddress(coord: { lat: number; lon: number }) {
@@ -538,7 +538,7 @@ export async function geocodeAddress(coord: { lat: number; lon: number }) {
         DEV_LOG && console.log('found addresses', results);
         if (results?.length > 0) {
             const result = results[0];
-            const newData = {
+            const newData: WeatherLocation = {
                 coord,
                 name: result.locality,
                 sys: {
@@ -549,7 +549,7 @@ export async function geocodeAddress(coord: { lat: number; lon: number }) {
                     postcode: result.postalCode,
                     street: result.thoroughfare
                 }
-            } as WeatherLocation;
+            };
             // console.log('geocodeAddress', coord, newData, formatAddress(newData.sys));
             // newData.name = formatAddress(newData.sys);
             return newData;
@@ -565,11 +565,12 @@ export async function geocodeAddress(coord: { lat: number; lon: number }) {
             return requestNominatimReverse(coord);
         } catch (error2) {
             console.error('geocodeAddress error:', error2);
-            return {
+            const fallback: WeatherLocation = {
                 coord,
                 sys: {},
                 name: coord.lat.toFixed(2) + ',' + coord.lon.toFixed(2)
-            } as WeatherLocation;
+            };
+            return fallback;
         }
     }
 }

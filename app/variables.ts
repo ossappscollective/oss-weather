@@ -138,9 +138,9 @@ function getUintSettingsData() {
     const unitsSettingsStr = ApplicationSettings.getString(SETTINGS_UNITS);
 
     const newData = JSON.parse(unitsSettingsStr || JSON.stringify(defaultData));
-    Object.keys(defaultData).forEach((k) => {
-        if (!newData[k]) {
-            newData[k] = defaultData[k];
+    Object.keys(defaultData).forEach((key) => {
+        if (!newData[key]) {
+            newData[key] = defaultData[key];
         }
     });
     // ApplicationSettings.setString(SETTINGS_UNITS, JSON.stringify(newData));

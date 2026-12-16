@@ -7,7 +7,7 @@ import { globalObservable } from '@shared/utils/svelte/ui';
 import PolygonLookup from 'polygon-lookup';
 import { AqiProviderType, MarineProviderType, ProviderType } from '~/services/providers/weather';
 import { SETTINGS_FAVORITES } from './constants';
-import { OpenMeteoModels } from '~/modules/providers/openmeteo/om';
+import type { OpenMeteoModel } from '~/modules/providers/openmeteo/om';
 import { confirm } from '~/utils/ui/dialogs';
 import { getTimezoneOffset } from '~/utils/time/utcOffset';
 import { l, lc } from '@nativescript-community/l';
@@ -35,20 +35,20 @@ export async function queryTimezone(location: FavoriteLocation, force = false) {
         return getTimezone(location);
     }
 }
-export const favorites: ObservableArray<WeatherLocation> = new ObservableArray(JSON.parse(ApplicationSettings.getString(SETTINGS_FAVORITES, '[]')).map((i) => ({ ...i, isFavorite: true })));
+export const favorites: ObservableArray<WeatherLocation> = new ObservableArray(JSON.parse(ApplicationSettings.getString(SETTINGS_FAVORITES, '[]')).map((item) => ({ ...item, isFavorite: true })));
 let updateOnSettingChanged = true;
-favorites.on('change', (e) => {
+favorites.on('change', () => {
     // DEV_LOG && console.log('on favorites changed1');
     ApplicationSettings.setString(SETTINGS_FAVORITES, JSON.stringify(favorites));
 });
-let favoritesKeys = favorites.map((f) => `${f.coord.lat};${f.coord.lon}`);
+let favoritesKeys = favorites.map((favorite) => `${favorite.coord.lat};${favorite.coord.lon}`);
 if (favorites.length) {
     const needsSaving = !favorites.getItem(0).timezone;
     Promise.all(
-        favorites.map((f, index) =>
-            queryTimezone(f).then((timezonData) => {
-                Object.assign(f, timezonData);
-                favorites.setItem(index, f);
+        favorites.map((favorite, index) =>
+            queryTimezone(favorite).then((timezonData) => {
+                Object.assign(favorite, timezonData);
+                favorites.setItem(index, favorite);
             })
         )
     ).then(() => needsSaving && ApplicationSettings.setString(SETTINGS_FAVORITES, JSON.stringify(favorites)));
@@ -60,7 +60,7 @@ prefs.on(`key:${SETTINGS_FAVORITES}`, () => {
         return;
     }
     favorites.splice(0, favorites.length, ...JSON.parse(ApplicationSettings.getString(SETTINGS_FAVORITES, '[]')));
-    favoritesKeys = favorites.map((f) => `${f.coord.lat};${f.coord.lon}`);
+    favoritesKeys = favorites.map((favorite) => `${favorite.coord.lat};${favorite.coord.lon}`);
 });
 
 export function isFavorite(item: WeatherLocation) {
@@ -99,7 +99,7 @@ export async function setFavoriteProvider(item: FavoriteLocation, provider: Prov
     }
 }
 
-export async function setFavoriteOMProviderModel(item: FavoriteLocation, model: OpenMeteoModels) {
+export async function setFavoriteOMProviderModel(item: FavoriteLocation, model: OpenMeteoModel) {
     const key = getFavoriteKey(item);
     const index = favoritesKeys.indexOf(key);
     if (index !== -1) {
