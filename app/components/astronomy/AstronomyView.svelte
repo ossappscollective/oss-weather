@@ -56,10 +56,6 @@
 
     let chartInitialized = false;
     // let limitLine: LimitLine;
-    let moonPhase = $state<number>(); // MoonPhase;
-    let sunTimes = $state.raw<GetTimesResult>(); // SunTimes;
-    let sunriseEnd = $state<number>();
-    let sunsetStart = $state<number>();
     let sunPoses: any[]; // SunPosition[];
     let moonPoses: any[]; // MoonPosition[];
 
@@ -160,6 +156,8 @@
             leftAxis.axisMaximum = PI_DIV2;
             xAxis.position = XAxisPosition.BOTTOM_INSIDE;
             xAxis.forcedInterval = 24;
+            xAxis.axisMinimum = 0;
+            xAxis.axisMaximum = (24 * 60) / 10;
             xAxis.drawAxisLine = false;
             xAxis.drawGridLines = false;
             xAxis.ensureVisible = true;
@@ -281,21 +279,29 @@
     function updateStartTime(time: Dayjs) {
         startTime = time;
     }
-    $effect(() => {
+    const sun = $derived.by(() => {
         try {
             const date = startTime.add(startTime.get('h') === 0 ? 1 : 0, 'h').toDate();
             //   const date = getStartOfDay(startTime, 0).toDate();
-            moonPhase = getMoonPhase(date);
-            sunTimes = getTimes(date, location.coord.lat, location.coord.lon);
-            sunriseEnd = dayjs.utc(sunTimes.sunriseEnd.valueOf()).valueOf();
-            sunsetStart = dayjs.utc(sunTimes.sunsetStart.valueOf()).valueOf();
+            const times: GetTimesResult = getTimes(date, location.coord.lat, location.coord.lon);
+            return {
+                moonPhase: getMoonPhase(date),
+                times,
+                sunriseEnd: dayjs.utc(times.sunriseEnd.valueOf()).valueOf(),
+                sunsetStart: dayjs.utc(times.sunsetStart.valueOf()).valueOf()
+            };
             // DEV_LOG && console.log('sunsetStart', sunsetStart, startTime, date, date.valueOf(), Date.now(), Date.now() - sunsetStart);
             // sunriseEndAzimuth = getCompassInfo(getPosition(sunTimes.sunriseEnd, location.coord.lat, location.coord.lon).azimuth * TO_DEG + 180);
             // sunsetStartAzimuth = getCompassInfo(getPosition(sunTimes.sunsetStart, location.coord.lat, location.coord.lon).azimuth * TO_DEG + 180);
         } catch (err) {
             console.error(err);
+            return null;
         }
     });
+    const moonPhase = $derived(sun?.moonPhase);
+    const sunTimes = $derived(sun?.times);
+    const sunriseEnd = $derived(sun?.sunriseEnd);
+    const sunsetStart = $derived(sun?.sunsetStart);
     const azimuths = $derived.by(() => {
         try {
             const date = selectedTime.toDate();
