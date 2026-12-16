@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { GPS } from '@nativescript-community/gps';
     import { isPermResultAuthorized, request } from '@nativescript-community/perms';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
@@ -99,20 +99,21 @@
 
     const gps: GPS = new GPS();
     const gpsAvailable = gps.hasGPS();
-</script>
-
-<script lang="ts">
+    import type { OptionType } from '~/components/common/OptionSelect.svelte';
     import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
-    let { colorBackground, colorError, colorOnBackground, colorOnError, colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary, colorSurface } = $colors;
-    $: ({ colorBackground, colorError, colorOnBackground, colorOnError, colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary, colorSurface } = $colors);
-    $: modern = $designStyle === 'modern';
+    const { colorBackground, colorError, colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary } = $derived($colors);
+    const modern = $derived($designStyle === 'modern');
 
-    let loading = false;
-    let weatherLocation: FavoriteLocation = JSON.parse(ApplicationSettings.getString(SETTINGS_WEATHER_LOCATION, DEFAULT_LOCATION || 'null'));
-    let provider: ProviderType = weatherLocation?.provider || getProviderType();
-    let weatherData: WeatherData = getFullCachedWeather(provider, weatherLocation);
+    let loading = $state(false);
+    // replaced as a whole, never proxied: it is shared with the favorites and the pages we navigate to
+    const initialLocation: FavoriteLocation = JSON.parse(ApplicationSettings.getString(SETTINGS_WEATHER_LOCATION, DEFAULT_LOCATION || 'null'));
+    const initialProvider: ProviderType = initialLocation?.provider || getProviderType();
+    const cachedWeatherData = getFullCachedWeather(initialProvider, initialLocation);
+    let weatherLocation = $state.raw(initialLocation);
+    let provider = $state(initialProvider);
+    let weatherData = $state.raw<WeatherData>(cachedWeatherData);
 
-    DEV_LOG && console.log('weatherData', !!weatherData);
+    DEV_LOG && console.log('weatherData', !!cachedWeatherData);
     const data_version = ApplicationSettings.getNumber('data_version', -1);
     if (data_version !== DATA_VERSION) {
         ApplicationSettings.setNumber('data_version', DATA_VERSION);
@@ -120,12 +121,12 @@
     }
     updateProvider();
 
-    let items = [];
+    let items = $state.raw([]);
     // what weatherData belongs to: a failed fetch must not leave another provider or location on screen
     function getWeatherKey() {
         return `${provider}_${weatherLocation.coord.lat}_${weatherLocation.coord.lon}_${weatherLocation.omModel}`;
     }
-    let displayedWeatherKey = weatherLocation ? getWeatherKey() : undefined;
+    let displayedWeatherKey = initialLocation ? getWeatherKey() : undefined;
     function showCachedWeather() {
         weatherData = getFullCachedWeather(provider, weatherLocation);
         items = weatherData ? prepareItems(weatherLocation, weatherData) : [];
@@ -140,8 +141,7 @@
         const now = Date.now();
         return hasEnoughForecast(data, now, getStartOfDay(now, location.timezone).valueOf(), ApplicationSettings.getNumber('forecast_nb_days', NB_DAYS_FORECAST));
     }
-    let enoughData = hasEnoughData();
-    $: enoughData = hasEnoughData(weatherData, weatherLocation);
+    const enoughData = $derived(hasEnoughData(weatherData, weatherLocation));
     // at most once in a while: a failing fetch must not retry on every resume
     let lastAutoRefresh = 0;
     function refreshIfNotEnoughData() {
@@ -155,7 +155,7 @@
     const timeout = 20000;
     const minimumUpdateTime = 1000; // Should update every 1 second according ;
     let pullRefresh: NativeViewElementNode<PullToRefresh>;
-    let networkConnected = networkService.connected;
+    let networkConnected = $state(networkService.connected);
     let page: NativeViewElementNode<Page>;
     // modern menus: provider values on the right (long ones stay under the title), colored provider
     // icons, groups separated by a line
@@ -185,21 +185,18 @@
     }
     async function showOptions(event) {
         try {
-            const options = (
-                [
-                    {
-                        icon: 'mdi-cogs',
-                        id: 'preferences',
-                        name: lc('preferences')
-                    },
-                    {
-                        icon: 'mdi-map-plus',
-                        id: 'select_map',
-                        name: lc('select_location_map')
-                    }
-                ] as any
-            ).concat(
-                gpsAvailable
+            const options: OptionType[] = [
+                {
+                    icon: 'mdi-cogs',
+                    id: 'preferences',
+                    name: lc('preferences')
+                },
+                {
+                    icon: 'mdi-map-plus',
+                    id: 'select_map',
+                    name: lc('select_location_map')
+                },
+                ...(gpsAvailable
                     ? [
                           {
                               icon: 'mdi-crosshairs-gps',
@@ -207,11 +204,11 @@
                               name: lc('gps_location')
                           }
                       ]
-                    : []
-            );
+                    : [])
+            ];
             if (weatherLocation) {
                 options.push(
-                    ...([
+                    ...[
                         {
                             icon: 'mdi-refresh',
                             id: 'refresh',
@@ -238,7 +235,7 @@
                             subtitle: lc('provider_marine.' + (weatherLocation?.providerMarine ?? 'none')),
                             name: lc('provider_marine.title')
                         }
-                    ] as any)
+                    ]
                 );
                 getLocationActions(weatherLocation).forEach((action) =>
                     options.push({
@@ -373,29 +370,28 @@
 
             // weatherData = await getWeatherProvider(provider).getWeather(weatherLocation, { model: weatherLocation.omModel });
             let applyNewWeatherDataTimeout;
-            const result = await Promise.all<Promise<WeatherData>[]>(
-                (
-                    [
-                        getWeather(weatherLocation, { model: weatherLocation.omModel }, provider).then((data) => {
-                            // we update as soon as possible in case other requests are slow
-                            if (data) {
-                                applyNewWeatherDataTimeout = setTimeout(() => applyNewWeatherData(data, requestKey), 100);
-                            }
-                            return data;
-                        })
-                    ] as any
-                )
-                    .concat(usedWeatherData.indexOf(WeatherProps.aqi) !== -1 ? [getAirQuality(weatherLocation.providerAqi, weatherLocation)] : [])
-                    .concat(weatherLocation.providerMarine ? [getMarineWeather(weatherLocation.providerMarine, weatherLocation)] : [])
-            );
-            const newData = result[0];
+            const weatherRequest = getWeather(weatherLocation, { model: weatherLocation.omModel }, provider).then((data) => {
+                // we update as soon as possible in case other requests are slow
+                if (data) {
+                    applyNewWeatherDataTimeout = setTimeout(() => applyNewWeatherData(data, requestKey), 100);
+                }
+                return data;
+            });
+            const extraRequests: Promise<Partial<WeatherData> | AirQualityData>[] = [];
+            if (usedWeatherData.indexOf(WeatherProps.aqi) !== -1) {
+                extraRequests.push(getAirQuality(weatherLocation.providerAqi, weatherLocation));
+            }
+            if (weatherLocation.providerMarine) {
+                extraRequests.push(getMarineWeather(weatherLocation.providerMarine, weatherLocation));
+            }
+            const [newData, extraData] = await Promise.all([weatherRequest, Promise.all(extraRequests)]);
             if (newData) {
-                const dataToMerge = result.slice(1).filter((r) => !!r);
+                const dataToMerge = extraData.filter((added) => !!added);
                 if (dataToMerge.length) {
                     if (applyNewWeatherDataTimeout) {
                         clearTimeout(applyNewWeatherDataTimeout);
                     }
-                    dataToMerge.forEach((r) => mergeWeatherData(newData, r));
+                    dataToMerge.forEach((added) => mergeWeatherData(newData, added));
                     await applyNewWeatherData(newData, requestKey);
                 }
             }
@@ -522,12 +518,12 @@
                 if (__IOS__) {
                     throw new Error(lc('gps_off'));
                 } else {
-                    const r = await confirm({
+                    const goToSettings = await confirm({
                         title: lc('gps_off'),
                         okButtonText: lc('settings'),
                         cancelButtonText: lc('close')
                     });
-                    if (r) {
+                    if (goToSettings) {
                         await gps.openGPSSettings();
                     }
                 }
@@ -597,7 +593,7 @@
     const onAppUrl = tryCatchFunction(
         async (link: string, intent?) => {
             if (link.startsWith('geo')) {
-                const latlong = link.split(':')[1].split(',').map(parseFloat) as [number, number];
+                const latlong = link.split(':')[1].split(',').map(parseFloat);
                 if (latlong[0] !== 0 || latlong[1] !== 0) {
                     const result = await geocodeAddress({ lat: latlong[0], lon: latlong[1] });
                     saveLocation(result);
@@ -607,9 +603,9 @@
                 const result = await geocodeAddress({ lat: parseFloat(params.lat), lon: parseFloat(params.lon) });
                 delete params.lat;
                 delete params.lon;
-                Object.keys(params).forEach((k) => {
-                    if (!result[k]) {
-                        result[k] = params[k];
+                Object.keys(params).forEach((key) => {
+                    if (!result[key]) {
+                        result[key] = params[key];
                     }
                 });
                 saveLocation(result);
@@ -752,9 +748,9 @@
         const endOfDay = getEndOfDay(item.time + 60000, item.timezone)
             .add(1, 'm')
             .valueOf();
-        const hourly = items[0].hourly as Hourly[];
-        const startIndex = hourly.findIndex((h) => h.time >= startOfDay);
-        let endIndex = hourly.findIndex((h) => h.time > endOfDay);
+        const hourly: Hourly[] = items[0].hourly;
+        const startIndex = hourly.findIndex((entry) => entry.time >= startOfDay);
+        let endIndex = hourly.findIndex((entry) => entry.time > endOfDay);
         // DEV_LOG &&
         //     console.log(
         //         'getDailyPageProps',
@@ -781,9 +777,9 @@
         };
     }
 
-    const onTap = throttle(async function (event) {
+    const onTap = throttle(async function (event: DailyData) {
         try {
-            let item = event as DailyData;
+            let item: DailyData = event;
             const component = (await import('~/components/DailyPage.svelte')).default;
             const showDayDataInCurrent = ApplicationSettings.getBoolean(SETTINGS_SHOW_CURRENT_DAY_DAILY, SHOW_CURRENT_DAY_DAILY);
             if (showDayDataInCurrent && items.indexOf(item) === 0) {
@@ -799,7 +795,7 @@
     });
 
     let drawer: DrawerElement;
-    let favoriteCollectionView: NativeViewElementNode<CollectionViewWithSwipeMenu>;
+    let favoriteCollectionView = $state.raw<NativeViewElementNode<CollectionViewWithSwipeMenu>>();
     function toggleDrawer() {
         drawer?.toggle();
     }
@@ -834,7 +830,7 @@
 
     async function selectProvider(location: WeatherLocation) {
         const value = await selectValue<ProviderType>(
-            getWeatherProviderKeys().map((t) => ({ data: t, title: lc('provider.' + t) })),
+            getWeatherProviderKeys().map((key) => ({ data: key, title: lc('provider.' + key) })),
             location.provider || getProviderType(),
             { title: lc('provider.title') }
         );
@@ -844,7 +840,7 @@
     }
     async function selectOMProviderModel(location: WeatherLocation) {
         const value = await selectValue<OpenMeteoModels>(
-            Object.keys(OpenMeteoModels).map((t) => ({ data: t as OpenMeteoModels, title: OpenMeteoModels[t] })),
+            Object.keys(OpenMeteoModels).map((key) => ({ data: key as OpenMeteoModels, title: OpenMeteoModels[key] })),
             location.omModel || getOMPreferredModel(),
             { title: lc('open_meteo_model') }
         );
@@ -855,7 +851,7 @@
 
     async function selectProviderAQI(location: WeatherLocation) {
         const value = await selectValue<AqiProviderType>(
-            getAqiProviderKeys().map((t) => ({ data: t, title: lc('provider_aqi.' + t) })),
+            getAqiProviderKeys().map((key) => ({ data: key, title: lc('provider_aqi.' + key) })),
             location.providerAqi || getAqiProviderType(),
             { title: lc('provider_aqi.title') }
         );
@@ -867,7 +863,7 @@
     async function selectMarineProvider(location: WeatherLocation) {
         const marineProviders: { data: MarineProviderType; title: string }[] = [
             { data: null, title: lc('provider_marine.none') },
-            ...getMarineProviderKeys().map((t) => ({ data: t, title: lc('provider_marine.' + t) }))
+            ...getMarineProviderKeys().map((key) => ({ data: key, title: lc('provider_marine.' + key) }))
         ];
         const current: MarineProviderType = location.providerMarine ?? null;
         const value = await selectValue<MarineProviderType>(marineProviders, current, { title: lc('provider_marine.title') });
@@ -956,12 +952,12 @@
         }
     }
 
-    const onSwipe = (e) => {
+    const onSwipe = (event: { direction: number }) => {
         const enabled = ApplicationSettings.getBoolean(SETTINGS_SWIPE_ACTION_BAR_PROVIDER, SWIPE_ACTION_BAR_PROVIDER);
         if (enabled && weatherLocation) {
             const providers = getWeatherProviderKeys();
             const currentProviderIndex = providers.indexOf(provider);
-            const delta = e.direction === 1 ? -1 : 1;
+            const delta = event.direction === 1 ? -1 : 1;
             let nextProviderIndex = currentProviderIndex;
             let newProvider;
             let providerClass: ReturnType<typeof getProviderClass>;
@@ -1062,7 +1058,7 @@
     }
     async function showFavMenu(favItem: FavoriteLocation, event) {
         try {
-            const options = [
+            const options: OptionType[] = [
                 {
                     icon: 'mdi-rename',
                     id: 'rename',
@@ -1119,7 +1115,7 @@
                     name: lc('duplicate')
                 }
             ];
-            options.splice(options.length - 2, 0, ...getLocationActions(favItem).map((action) => ({ icon: action.icon, id: action.id, name: lc(action.nameKey), iconColor: action.iconColor, subtitle: action.subtitle?.(favItem), onLongPress: action.runLongPress && tryCatchFunction(action.runLongPress) }) as any));
+            options.splice(options.length - 2, 0, ...getLocationActions(favItem).map((action) => ({ icon: action.icon, id: action.id, name: lc(action.nameKey), iconColor: action.iconColor, subtitle: action.subtitle?.(favItem), onLongPress: action.runLongPress && tryCatchFunction(action.runLongPress) })));
 
             await showPopoverMenu({
                 options: modernMenuOptions(options, ['provider', 'compare', options.some((option) => option.id === 'bra') ? 'bra' : 'delete']),
@@ -1212,11 +1208,16 @@
         return [item.sys.state, item.sys.country].filter((text) => !!text).join(', ');
     }
 
-    function onItemReordered(e) {
-        (e.view as ContentView).content.opacity = 1;
+    function setReorderOpacity(event: EventData, opacity: number) {
+        if ('view' in event && event.view instanceof ContentView) {
+            event.view.content.opacity = opacity;
+        }
     }
-    function onItemReorderStarting(e) {
-        (e.view as ContentView).content.opacity = 0.7;
+    function onItemReordered(event: EventData) {
+        setReorderOpacity(event, 1);
+    }
+    function onItemReorderStarting(event: EventData) {
+        setReorderOpacity(event, 0.7);
     }
 </script>
 

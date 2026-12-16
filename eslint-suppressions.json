@@ -32,26 +32,6 @@
       "count": 1
     }
   },
-  "app/components/DailyPage.svelte": {
-    "id-length": {
-      "count": 22
-    },
-    "svelte-native/no-export-let": {
-      "count": 8
-    },
-    "svelte-native/no-module-context": {
-      "count": 1
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 11
-    },
-    "svelte-native/no-svelte-component": {
-      "count": 1
-    },
-    "svelte/require-each-key": {
-      "count": 5
-    }
-  },
   "app/components/DailyView.svelte": {
     "id-length": {
       "count": 11
@@ -181,16 +161,7 @@
   },
   "app/components/WeatherPage.svelte": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 10
-    },
-    "id-length": {
-      "count": 13
-    },
-    "svelte-native/no-module-context": {
       "count": 1
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 3
     }
   },
   "app/components/WindyItem.svelte": {
