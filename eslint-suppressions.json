@@ -333,21 +333,6 @@
     },
     "id-length": {
       "count": 14
-    },
-    "svelte-native/no-export-let": {
-      "count": 33
-    },
-    "svelte-native/no-module-context": {
-      "count": 1
-    },
-    "svelte-native/no-props-globals": {
-      "count": 1
-    },
-    "svelte-native/no-reactive-statement": {
-      "count": 5
-    },
-    "svelte-native/no-svelte-component": {
-      "count": 7
     }
   },
   "app/components/common/PopoverBackgroundView.svelte": {

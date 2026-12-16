@@ -10,7 +10,7 @@ import { ComponentInstanceInfo, hideLoading, resolveComponentElement } from '@sh
 import { showSnack } from './snack';
 import { ComponentProps } from 'svelte';
 import { get } from 'svelte/store';
-import type OptionSelect__SvelteComponent_ from '~/components/common/OptionSelect.svelte';
+import type OptionSelectComponent from '~/components/common/OptionSelect.svelte';
 import { ALERT_OPTION_MAX_HEIGHT } from '~/helpers/constants';
 import { l, lc } from '~/helpers/locale';
 import { colors, designStyle, fontScale, screenWidthDips } from '~/variables';
@@ -26,9 +26,9 @@ function dialogListHeight(height: number | string | null, screenHeightDips: numb
 
 export * from '@shared/utils/ui';
 
-export async function showAlertOptionSelect<T>(props?: ComponentProps<OptionSelect__SvelteComponent_>, options?: Partial<AlertOptions & MDCAlertControlerOptions>) {
+export async function showAlertOptionSelect<T>(props?: ComponentProps<typeof OptionSelectComponent>, options?: Partial<AlertOptions & MDCAlertControlerOptions>) {
     const component = (await import('~/components/common/OptionSelect.svelte')).default;
-    let componentInstanceInfo: ComponentInstanceInfo<GridLayout, OptionSelect__SvelteComponent_>;
+    let componentInstanceInfo: ComponentInstanceInfo<GridLayout>;
     try {
         componentInstanceInfo = resolveComponentElement(component, {
             onClose: (result) => {
@@ -41,7 +41,7 @@ export async function showAlertOptionSelect<T>(props?: ComponentProps<OptionSele
             titleFontWeight: __IOS__ ? 'bold' : null,
             ...props,
             height: dialogListHeight(props?.height ?? null, Screen.mainScreen.heightDIPs)
-        }) as ComponentInstanceInfo<GridLayout, OptionSelect__SvelteComponent_>;
+        }) as ComponentInstanceInfo<GridLayout>;
         const view: View = componentInstanceInfo.element.nativeView;
         const result = await alert({
             view,
@@ -222,7 +222,7 @@ export async function selectValue<T = any>(
     options: { data: T; title: string }[],
     currentValue: T,
     alertOptions?: Partial<AlertOptions & MDCAlertControlerOptions>,
-    props?: Partial<ComponentProps<OptionSelect__SvelteComponent_>>
+    props?: Partial<ComponentProps<typeof OptionSelectComponent>>
 ) {
     // return tryCatch(async () => {
     let selectedIndex = -1;

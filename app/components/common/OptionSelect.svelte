@@ -1,6 +1,4 @@
-<svelte:options accessors />
-
-<script context="module" lang="ts">
+<script module lang="ts">
     import { CheckBox } from '@nativescript-community/ui-checkbox';
     import { openFilePicker } from '@nativescript-community/ui-document-picker';
     import { closeBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
@@ -51,65 +49,98 @@
 
 <script lang="ts">
     import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
-    export let title: string = null;
-    export let showFilter = false;
-    export let showBorders = false;
-    export let backgroundColor = null;
-    export let borderRadius = 8;
-    export let rowHeight = null;
-    export let autofocus = false;
-    export let estimatedItemSize = true;
-    export let autoSize = false;
-    export let isScrollEnabled = true;
-    export let width: string | number = '*';
-    export let containerColumns: string = '*';
-    export let autoSizeListItem: boolean = false;
-    export let fontWeight = 'bold';
-    // the modern title uses the accent weight unless this is set (native iOS alerts have bold titles)
-    export let titleFontWeight: string = null;
-    export let options: OptionType[] | ObservableArray<OptionType>;
-    export let onClose = null;
-    export let selectedIndex = -1;
-    export let height: number | string = null;
-    export let fontSize = 16;
-    export let iconFontSize = 24;
-    export let onlyOneSelected = false;
-    export let currentlyCheckedItem = null;
-    export let onCheckBox: (item, value, e) => void = null;
-    export let onChange: (item, value, e) => void = null;
-    export let onRightIconTap: (item, e) => void = null;
-    export let onLongPress: (item, e) => void = null;
+    interface Props {
+        title?: string;
+        showFilter?: boolean;
+        showBorders?: boolean;
+        backgroundColor?: string | Color;
+        borderRadius?: number;
+        rowHeight?: number;
+        autofocus?: boolean;
+        estimatedItemSize?: boolean;
+        autoSize?: boolean;
+        isScrollEnabled?: boolean;
+        width?: string | number;
+        containerColumns?: string;
+        autoSizeListItem?: boolean;
+        fontWeight?: string | number;
+        // the modern title uses the accent weight unless this is set (native iOS alerts have bold titles)
+        titleFontWeight?: string;
+        options: OptionType[] | ObservableArray<OptionType>;
+        onClose?: (value?: OptionType) => void;
+        selectedIndex?: number;
+        height?: number | string;
+        fontSize?: number;
+        iconFontSize?: number;
+        onlyOneSelected?: boolean;
+        onCheckBox?: (item, value, e) => void;
+        onChange?: (item, value, e) => void;
+        onRightIconTap?: (item, e) => void;
+        onLongPress?: (item, e) => void;
+        titleProps?: Partial<svelteNative.JSX.LabelAttributes>;
+        titleHolderProps?: Partial<svelteNative.JSX.StackLayoutAttributes>;
+        subtitleProps?: Partial<svelteNative.JSX.LabelAttributes>;
+        templateProps?: Partial<svelteNative.JSX.GridLayoutAttributes> & {
+            [k: string]: Partial<svelteNative.JSX.ViewAttributes>;
+        };
+        component?: typeof ListItem;
+        isMenu?: boolean;
+        [key: string]: any;
+    }
+    const {
+        autofocus = false,
+        autoSize = false,
+        autoSizeListItem = false,
+        backgroundColor = null,
+        borderRadius = 8,
+        component: componentProp = null,
+        containerColumns = '*',
+        estimatedItemSize = true,
+        fontSize = 16,
+        fontWeight = 'bold',
+        height = null,
+        iconFontSize = 24,
+        isMenu = false,
+        isScrollEnabled = true,
+        onChange = null,
+        onCheckBox = null,
+        onClose = null,
+        onLongPress = null,
+        onlyOneSelected = false,
+        onRightIconTap = null,
+        options,
+        rowHeight = null,
+        selectedIndex = -1,
+        showBorders = false,
+        showFilter = false,
+        subtitleProps = {},
+        templateProps = {},
+        title = null,
+        titleFontWeight = null,
+        titleHolderProps = {},
+        titleProps = {},
+        width = '*',
+        ...rest
+    }: Props = $props();
 
-    export let titleProps: Partial<svelteNative.JSX.LabelAttributes> = {};
-    export let titleHolderProps: Partial<svelteNative.JSX.StackLayoutAttributes> = {};
-    export let subtitleProps: Partial<svelteNative.JSX.LabelAttributes> = {};
-    export let templateProps: Partial<svelteNative.JSX.GridLayoutAttributes> & {
-        [k: string]: Partial<svelteNative.JSX.ViewAttributes>;
-    } = {};
-
-    export let component = autoSizeListItem ? ListItemAutoSize : ListItem;
-    let filteredOptions: OptionType[] | ObservableArray<OptionType> = null;
-    let filter: string = null;
+    let currentlyCheckedItem: OptionType = null;
+    const Row = $derived(componentProp ?? (autoSizeListItem ? ListItemAutoSize : ListItem));
+    let filter: string = $state(null);
+    let appliedFilter: string = $state(null);
+    const filteredOptions = $derived(appliedFilter ? options.filter((d) => d.name.indexOf(appliedFilter) !== -1) : options);
 
     // technique for only specific properties to get updated on store change
-    $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutline, colorPrimary } = $colors);
+    const { colorOnSurface, colorOnSurfaceVariant, colorOutline, colorPrimary } = $derived($colors);
     // modern: regular row titles separated by hairlines, the title in the accent weight
-    $: modern = $designStyle === 'modern';
-    $: rowFontWeight = modern ? 'normal' : fontWeight;
+    const modern = $derived($designStyle === 'modern');
+    const rowFontWeight = $derived(modern ? 'normal' : fontWeight);
     // popover menus only separate their groups (item.groupStart), dialog and sheet lists separate all rows
-    export let isMenu = false;
-    $: rowBorders = (modern && !isMenu) || showBorders;
+    const rowBorders = $derived((modern && !isMenu) || showBorders);
 
-    function updateFiltered(filter) {
-        if (filter) {
-            filteredOptions = options.filter((d) => d.name.indexOf(filter) !== -1);
-        } else {
-            filteredOptions = options;
-        }
-    }
-    const updateFilteredDebounce = debounce(updateFiltered, 500);
-    updateFiltered(filter);
-    $: updateFilteredDebounce(filter);
+    const updateFilteredDebounce = debounce((value: string) => (appliedFilter = value), 500);
+    $effect(() => {
+        updateFilteredDebounce(filter);
+    });
 
     function close(value?: OptionType) {
         (onClose || closeBottomSheet)(value);
@@ -256,7 +287,7 @@
 
 <!-- popovers and dialogs are separate root views: they do not inherit the root font -->
 <gesturerootview class={modern ? 'ns-modern' : ''} columns={containerColumns} rows="auto">
-    <gridlayout {backgroundColor} {borderRadius} columns={`${width}`} {height} rows="auto,auto,*" {...$$restProps}>
+    <gridlayout {backgroundColor} {borderRadius} columns={`${width}`} {height} rows="auto,auto,*" {...rest}>
         {#if title}
             {#if modern}
                 <label fontSize={18 * $fontScale} fontWeight={titleFontWeight ?? $accentFontWeight} margin="16 18 6 18" text={title} />
@@ -304,8 +335,7 @@
             ondataPopulated={onDataPopulated}
             ios:contentInsetAdjustmentBehavior={2}>
             {#snippet template_checkbox({ item })}
-                <svelte:component
-                    this={component}
+                <Row
                     {borderRadius}
                     columns="auto,*,auto"
                     {fontSize}
@@ -327,11 +357,10 @@
                         col={item.boxType === 'circle' ? 0 : 2}
                         verticalAlignment="center"
                         oncheckedChange={(e) => onCheckedChanged(item, e)} />
-                </svelte:component>
+                </Row>
             {/snippet}
             {#snippet template_switch({ item })}
-                <svelte:component
-                    this={component}
+                <Row
                     {borderRadius}
                     columns="auto,*,auto"
                     {fontSize}
@@ -347,11 +376,10 @@
                     onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
                     ontap={(event) => onTap(item, event)}>
                     <switch id="checkbox" checked={item.value} col={1} marginLeft={10} onloaded={styleModernSwitch} oncheckedChange={(e) => onCheckedChanged(item, e)} />
-                </svelte:component>
+                </Row>
             {/snippet}
             {#snippet template_righticon({ item })}
-                <svelte:component
-                    this={component}
+                <Row
                     {borderRadius}
                     columns="*,auto"
                     {fontSize}
@@ -366,11 +394,10 @@
                     onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
                     ontap={(event) => onTap(item, event)}>
                     <mdbutton class="icon-btn" col={1} text={item.rightIcon} variant="text" ontap={(event) => onRightTap(item, event)} />
-                </svelte:component>
+                </Row>
             {/snippet}
             {#snippet template_lefticon({ item })}
-                <svelte:component
-                    this={component}
+                <Row
                     {borderRadius}
                     columns="auto,*"
                     {fontSize}
@@ -393,11 +420,10 @@
                         text={item.icon}
                         verticalAlignment="center"
                         width={iconFontSize * 2} />
-                </svelte:component>
+                </Row>
             {/snippet}
             {#snippet template_image({ item })}
-                <svelte:component
-                    this={component}
+                <Row
                     {borderRadius}
                     columns="auto,*"
                     {fontSize}
@@ -414,11 +440,10 @@
                     onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
                     ontap={(event) => onTap(item, event)}>
                     <image borderRadius={4} col={0} marginBottom={5} marginRight={10} marginTop={5} src={item.image} />
-                </svelte:component>
+                </Row>
             {/snippet}
             {#snippet template_checkbox_image({ item })}
-                <svelte:component
-                    this={component}
+                <Row
                     {borderRadius}
                     columns="auto,*,auto"
                     {fontSize}
@@ -442,7 +467,7 @@
                         verticalAlignment="center"
                         oncheckedChange={(e) => onCheckedChanged(item, e)} />
                     <image borderRadius={4} col={2} marginBottom={5} marginRight={10 + (item.imageMargin ?? 0)} marginTop={5} src={item.image} stretch="aspectFit" width={item.imageWidth ?? 50} />
-                </svelte:component>
+                </Row>
             {/snippet}
             {#snippet template_modernMenu({ item })}
                 <gridlayout
@@ -514,8 +539,7 @@
                 <SettingsSlider {...item} onChange={(value, event) => onChange?.(item, value, event)} />
             {/snippet}
             {#snippet children({ item })}
-                <svelte:component
-                    this={component}
+                <Row
                     {borderRadius}
                     {fontSize}
                     fontWeight={rowFontWeight}
@@ -528,8 +552,7 @@
                     {...templateProps}
                     onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
                     onrightTap={(event) => onRightTap(item, event)}
-                    ontap={(event) => onTap(item, event)}>
-                </svelte:component>
+                    ontap={(event) => onTap(item, event)} />
             {/snippet}
         </CollectionViewList>
     </gridlayout>
