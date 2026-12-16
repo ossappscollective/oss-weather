@@ -127,7 +127,7 @@
     const Row = $derived(componentProp ?? (autoSizeListItem ? ListItemAutoSize : ListItem));
     let filter: string = $state(null);
     let appliedFilter: string = $state(null);
-    const filteredOptions = $derived(appliedFilter ? options.filter((d) => d.name.indexOf(appliedFilter) !== -1) : options);
+    const filteredOptions = $derived(appliedFilter ? options.filter((option) => option.name.indexOf(appliedFilter) !== -1) : options);
 
     // technique for only specific properties to get updated on store change
     const { colorOnSurface, colorOnSurfaceVariant, colorOutline, colorPrimary } = $derived($colors);
@@ -177,7 +177,7 @@
         } else if (item.type === 'checkbox' || item.type === 'switch') {
             // we dont want duplicate events so let s timeout and see if we clicking diretly on the checkbox
             // the modernSwitch row holds its switch, list items are wrapped
-            const checkboxView: CheckBox = (event.object as View).getViewById('checkbox') || ((event.object as View).parent as View).getViewById('checkbox');
+            const checkboxView = findCheckbox(event.object);
             clearCheckboxTimer();
             checkboxTapTimer = setTimeout(() => {
                 checkboxView.checked = !checkboxView.checked;
@@ -217,13 +217,20 @@
             } else {
                 // we dont allow to have none selected
                 ignoreNextOnCheckBoxChange = false;
-                const checkboxView: CheckBox = ((event.object as View).parent as View).getViewById('checkbox');
+                const checkboxView = findCheckbox(event.object);
                 checkboxView.checked = true;
                 return;
             }
         }
         onCheckBox?.(item, event.value, event);
         ignoreNextOnCheckBoxChange = false;
+    }
+    function findCheckbox(target: unknown): CheckBox | null {
+        if (!(target instanceof View)) {
+            return null;
+        }
+        const parent = target.parent instanceof View ? target.parent : null;
+        return target.getViewById('checkbox') || parent?.getViewById('checkbox') || null;
     }
     onDestroy(() => {
         blurTextField();
@@ -232,9 +239,13 @@
         setTimeout(() => {
             DEV_LOG && console.log('onTextFieldLoaded', autofocus);
             if (autofocus) {
-                (event.object as TextField).requestFocus();
+                if (event.object instanceof TextField) {
+                    event.object.requestFocus();
+                }
             } else {
-                (event.object as TextField).clearFocus();
+                if (event.object instanceof TextField) {
+                    event.object.clearFocus();
+                }
             }
         }, 0);
     }
@@ -308,7 +319,7 @@
                     verticalTextAlignment="center"
                     onloaded={onTextFieldLoaded}
                     onreturnPress={blurTextField}
-                    ontextChange={(e) => (filter = e['value'])} />
+                    ontextChange={(event) => (filter = event['value'])} />
 
                 <IconButton
                     col={1}
@@ -348,7 +359,7 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
                     ontap={(event) => onTap(item, event)}>
                     <checkbox
                         id="checkbox"
@@ -356,7 +367,7 @@
                         checked={item.value}
                         col={item.boxType === 'circle' ? 0 : 2}
                         verticalAlignment="center"
-                        oncheckedChange={(e) => onCheckedChanged(item, e)} />
+                        oncheckedChange={(event) => onCheckedChanged(item, event)} />
                 </Row>
             {/snippet}
             {#snippet template_switch({ item })}
@@ -373,9 +384,9 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
                     ontap={(event) => onTap(item, event)}>
-                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} onloaded={styleModernSwitch} oncheckedChange={(e) => onCheckedChanged(item, e)} />
+                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} onloaded={styleModernSwitch} oncheckedChange={(event) => onCheckedChanged(item, event)} />
                 </Row>
             {/snippet}
             {#snippet template_righticon({ item })}
@@ -391,7 +402,7 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
                     ontap={(event) => onTap(item, event)}>
                     <mdbutton class="icon-btn" col={1} text={item.rightIcon} variant="text" ontap={(event) => onRightTap(item, event)} />
                 </Row>
@@ -409,7 +420,7 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
                     ontap={(event) => onTap(item, event)}>
                     <label
                         col={0}
@@ -437,7 +448,7 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
                     ontap={(event) => onTap(item, event)}>
                     <image borderRadius={4} col={0} marginBottom={5} marginRight={10} marginTop={5} src={item.image} />
                 </Row>
@@ -457,7 +468,7 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
                     ontap={(event) => onTap(item, event)}>
                     <checkbox
                         id="checkbox"
@@ -465,7 +476,7 @@
                         checked={item.value}
                         col={item.boxType === 'circle' ? 0 : 2}
                         verticalAlignment="center"
-                        oncheckedChange={(e) => onCheckedChanged(item, e)} />
+                        oncheckedChange={(event) => onCheckedChanged(item, event)} />
                     <image borderRadius={4} col={2} marginBottom={5} marginRight={10 + (item.imageMargin ?? 0)} marginTop={5} src={item.image} stretch="aspectFit" width={item.imageWidth ?? 50} />
                 </Row>
             {/snippet}
@@ -525,14 +536,14 @@
                         <label class="modernMenuTitle" color={colorOnSurface} text={item.title || item.name} textWrap={true} />
                         <label class="modernSubtitle" color={colorOnSurfaceVariant} text={item.subtitle} textWrap={true} visibility={item.subtitle ? 'visible' : 'collapse'} />
                     </stacklayout>
-                    <checkbox id="checkbox" checked={item.value} col={2} marginLeft={8} verticalAlignment="center" oncheckedChange={(e) => onCheckedChanged(item, e)} />
+                    <checkbox id="checkbox" checked={item.value} col={2} marginLeft={8} verticalAlignment="center" oncheckedChange={(event) => onCheckedChanged(item, event)} />
                 </gridlayout>
             {/snippet}
             {#snippet template_modernSwitch({ item })}
                 <gridlayout class={modernMenuRowClass(item) + ' modernSwitchRow'} columns="auto,*,auto" rippleColor={colorPrimary} ontap={(event) => onTap(item, event)}>
                     <label class="modernMenuIcon" color={colorOnSurface} text={item.icon} verticalAlignment="center" visibility={item.icon ? 'visible' : 'collapse'} />
                     <label class="modernMenuTitle" col={1} color={colorOnSurface} text={item.title || item.name} textWrap={true} verticalAlignment="center" />
-                    <switch id="checkbox" checked={item.value} col={2} marginLeft={8} onloaded={styleModernSwitch} oncheckedChange={(e) => onCheckedChanged(item, e)} />
+                    <switch id="checkbox" checked={item.value} col={2} marginLeft={8} onloaded={styleModernSwitch} oncheckedChange={(event) => onCheckedChanged(item, event)} />
                 </gridlayout>
             {/snippet}
             {#snippet template_slider({ item })}
@@ -550,7 +561,7 @@
                     {titleHolderProps}
                     {titleProps}
                     {...templateProps}
-                    onLongPress={onLongPress ? (e) => onLongPress(item, e) : null}
+                    onLongPress={onLongPress ? (event) => onLongPress(item, event) : null}
                     onrightTap={(event) => onRightTap(item, event)}
                     ontap={(event) => onTap(item, event)} />
             {/snippet}

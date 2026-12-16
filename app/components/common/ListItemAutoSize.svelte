@@ -58,12 +58,12 @@
 
     function draw(event: { canvas: Canvas; object: CanvasView }) {
         const canvas = event.canvas;
-        const h = canvas.getHeight();
-        const w = canvas.getWidth();
+        const canvasHeight = canvas.getHeight();
+        const canvasWidth = canvas.getWidth();
 
         // grouped rows are drawn as a card from css (groupRowClass)
         if (!groupPosition && (item.showBottomLine || showBottomLine)) {
-            event.canvas.drawLine(modern ? 0 : 20, h - 1, w, h - 1, linePaint);
+            event.canvas.drawLine(modern ? 0 : 20, canvasHeight - 1, canvasWidth, canvasHeight - 1, linePaint);
         }
         (item.onDraw || onDraw)?.(item, event);
     }

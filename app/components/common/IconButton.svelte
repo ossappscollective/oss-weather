@@ -86,9 +86,9 @@
         iconPaint.fontFamily = fontFamily || $fonts.mdi;
         iconPaint.textSize = fontSize ? fontSize : small ? 16 : 24;
         iconPaint.color = isEnabled ? (isSelected ? actualSelectedColor || colorPrimary : actualColor) : 'lightgray';
-        const w = canvas.getWidth();
+        const canvasWidth = canvas.getWidth();
         const h2 = canvas.getHeight() / 2;
-        const staticLayout = new StaticLayout(text, iconPaint, w, LayoutAlignment.ALIGN_CENTER, 1, 0, true);
+        const staticLayout = new StaticLayout(text, iconPaint, canvasWidth, LayoutAlignment.ALIGN_CENTER, 1, 0, true);
         canvas.translate(0, h2 - staticLayout.getHeight() / 2);
         staticLayout.draw(canvas);
     }
