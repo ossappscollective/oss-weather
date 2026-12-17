@@ -724,7 +724,8 @@
                 // skipCollapsedState: isLandscape(),
                 trackingScrollView: 'scrollView',
                 props: {
-                    alerts: weatherData.alerts
+                    alerts: weatherData.alerts,
+                    timezone: weatherLocation.timezone
                 }
             });
         } catch (err) {
