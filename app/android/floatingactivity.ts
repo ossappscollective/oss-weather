@@ -1,4 +1,4 @@
-import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte';
+import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
 import {
     AndroidActivityBackPressedEventData,
     AndroidActivityCallbacks,

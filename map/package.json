@@ -22,7 +22,7 @@
         "css-minimizer-webpack-plugin": "^7.0.0",
         "html-webpack-plugin": "^5.6.0",
         "mini-css-extract-plugin": "^2.9.0",
-        "svelte": "4.2.18",
+        "svelte": "5.59.0",
         "tsconfig-paths-webpack-plugin": "^4.1.0",
         "webpack": "5.93.0",
         "webpack-cli": "5.1.4",

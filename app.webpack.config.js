@@ -144,11 +144,18 @@ module.exports = (env, params = {}) => {
     env.appComponents = env.appComponents || [];
     env.appComponents.push('~/android/floatingactivity', '~/android/activity.android', '~/receivers/CommandReceiver');
 
-    const ignoredSvelteWarnings = new Set(['a11y-no-onchange', 'a11y-label-has-associated-control', 'illegal-attribute-character']);
+    // the Svelte 4 codes, and the Svelte 5 ones: `android:marginTop` and `prop:mainContent` are NativeScript attributes
+    const svelteMajor = parseInt(require(require.resolve('svelte/package.json', { paths: [__dirname] })).version, 10);
+    const ignoredSvelteWarnings = new Set(['a11y-no-onchange', 'a11y-label-has-associated-control', 'illegal-attribute-character', 'a11y_no_onchange', 'a11y_label_has_associated_control', 'a11y_autofocus', 'attribute_illegal_colon']);
 
     nsWebpack.chainWebpack((config, env) => {
         console.log('externals from env', env.externals);
         config.externals(env.externals);
+
+        // Svelte 5 + svelte-native 5: the webpack flavor aliases `svelte$` to the Svelte 4 `svelte/internal`
+        config.resolve.alias.delete('svelte$');
+        // Svelte's requestAnimationFrame loop (svelte/motion) needs esm-env's BROWSER flag.
+        config.module.rule('svelte-esm-env').test(/[\\/]node_modules[\\/]esm-env[\\/]/).resolve.set('conditionNames', ['browser', '...']);
 
         config.module
             .rule('svelte')
@@ -177,6 +184,7 @@ module.exports = (env, params = {}) => {
     });
     const config = webpackConfig(env, params);
     config.resolve.conditionNames = config.resolve.conditionNames || ['import', 'require', 'node', 'default'];
+    config.resolve.conditionNames.unshift('svelte-custom-renderer');
     config.resolve.conditionNames.push('svelte');
     const mode = production ? 'production' : 'development';
     const projectRoot = params.projectRoot || __dirname;
@@ -280,6 +288,8 @@ module.exports = (env, params = {}) => {
         __CSS_USE_CSS_TOOLS__: false,
         __IOS__: isIOS,
         __ANDROID__: isAndroid,
+        // the major version of svelte decides which implementation of tools/app/utils/svelte/impl is bundled
+        __SVELTE5__: svelteMajor >= 5,
         __CATALYST__: isCatalyst,
         'global.autoLoadPolyfills': false,
         TNS_ENV: JSON.stringify(mode),
