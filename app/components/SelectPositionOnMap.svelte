@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { AWebView } from '@nativescript-community/ui-webview';
+    import { AWebView, type ShouldOverrideUrlLoadEventData } from '@nativescript-community/ui-webview';
     import { ApplicationSettings } from '@nativescript/core';
     import { showError } from '@shared/utils/showError';
     import { closeModal } from '@shared/utils/svelte/ui';
@@ -53,7 +53,7 @@
         }
     }
 
-    function shouldOverrideUrlLoading(event: { cancel; url }) {
+    function shouldOverrideUrlLoading(event: ShouldOverrideUrlLoadEventData) {
         if (/http(s):\/\//.test(event.url)) {
             event.cancel = true;
             openLink(event.url);

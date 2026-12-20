@@ -6,6 +6,7 @@
 <script lang="ts">
     import { Canvas, Paint } from '@nativescript-community/ui-canvas';
     import type { CombinedChart } from '@nativescript-community/ui-chart';
+    import type { HighlightEventData } from '@nativescript-community/ui-chart/charts/Chart';
     import { LimitLine } from '@nativescript-community/ui-chart/components/LimitLine';
     import type { Highlight } from '@nativescript-community/ui-chart/highlight/Highlight';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
@@ -212,13 +213,14 @@
     }
 
     // a tap highlights every series at that time (the chart only keeps the closest one)
-    function handleHighlight({ highlight, object: chart }: { object: CombinedChart; highlight: Highlight }) {
+    function handleHighlight({ highlight }: HighlightEventData) {
+        const chart = chartView?.nativeView;
         highlightedBeforeEvent = highlighted.length > 0;
-        const atSameX = highlight ? chart.getHighlightByXValue(highlight.x) : null;
+        const atSameX = highlight ? chart?.getHighlightByXValue(highlight.x) : null;
         // the chart draws, and so gives a drawX to, only its own highlight object: the one of a single series
         highlighted = !highlight ? [] : atSameX?.length > 1 ? atSameX : [highlight];
         if (highlighted.length > 1) {
-            chart.highlights(highlighted);
+            chart?.highlights(highlighted);
         }
         onHighlight?.(highlight);
     }

@@ -21,7 +21,7 @@ interface LatLonKeys {
 }
 
 declare namespace svelteNative.JSX {
-    interface WebViewAttributes {
+    interface AWebViewAttributes {
         'on:position'?: (args) => void;
     }
 }

@@ -363,7 +363,6 @@
                     ontap={(event) => onTap(item, event)}>
                     <checkbox
                         id="checkbox"
-                        boxType={item.boxType}
                         checked={item.value}
                         col={item.boxType === 'circle' ? 0 : 2}
                         verticalAlignment="center"
@@ -472,7 +471,6 @@
                     ontap={(event) => onTap(item, event)}>
                     <checkbox
                         id="checkbox"
-                        boxType={item.boxType}
                         checked={item.value}
                         col={item.boxType === 'circle' ? 0 : 2}
                         verticalAlignment="center"

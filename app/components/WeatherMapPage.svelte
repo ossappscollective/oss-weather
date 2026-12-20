@@ -3,7 +3,7 @@
     import { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { VerticalPosition } from '@nativescript-community/ui-popover';
     import { closePopover } from '@nativescript-community/ui-popover/svelte5';
-    import { AWebView } from '@nativescript-community/ui-webview';
+    import { AWebView, type ShouldOverrideUrlLoadEventData } from '@nativescript-community/ui-webview';
     import { ApplicationSettings } from '@nativescript/core';
     import { debounce } from '@nativescript/core/utils';
     import { showError } from '@shared/utils/showError';
@@ -334,7 +334,7 @@
             showError(error);
         }
     }
-    function shouldOverrideUrlLoading(event: { cancel; url }) {
+    function shouldOverrideUrlLoading(event: ShouldOverrideUrlLoadEventData) {
         if (/http(s):\/\//.test(event.url)) {
             event.cancel = true;
             openLink(event.url);

@@ -3,7 +3,7 @@
     import toColor from '@mapbox/to-color';
     import { CheckBox } from '@nativescript-community/ui-checkbox';
     import { CollectionViewWithSwipeMenu } from '@nativescript-community/ui-collectionview-swipemenu';
-    import DrawerElement from '@nativescript-community/ui-drawer/svelte';
+    import DrawerElement from '@nativescript-community/ui-drawer/svelte5';
     import { showSnack } from '~/utils/ui/snack';
     import { ApplicationSettings, NavigatedData, ObservableArray, Page, View } from '@nativescript/core';
     import { showError } from '@shared/utils/showError';
@@ -528,7 +528,7 @@
                             checked={isModelSelected(item)}
                             col={1}
                             ios:marginRight={10}
-                            fillColor={item.color}
+                            checkedColor={item.color}
                             verticalAlignment="center"
                             oncheckedChange={(event) => onModelCheckBox(item, event)} />
                     </ListItemAutoSize>
