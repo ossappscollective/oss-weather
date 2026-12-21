@@ -1626,7 +1626,7 @@
                             updateItem(item);
                         }
                     } else if (item.type === 'color') {
-                        const newColor = await pickColor(item.currentColor() || defaultSectionColor, { alpha: item.alpha !== false, anchor: event.object });
+                        const newColor = await pickColor(item.currentColor() || defaultSectionColor, { alpha: item.alpha !== false });
                         if (newColor) {
                             ApplicationSettings.setString(item.key, newColor.hex);
                             updateItem(item);

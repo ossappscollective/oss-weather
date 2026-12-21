@@ -390,7 +390,7 @@
 
     async function changeColor(item, event) {
         try {
-            const newColor = await pickColor(item.color, { anchor: event.object });
+            const newColor = await pickColor(item.color);
             if (newColor) {
                 item.color = newColor.hex;
                 config.settings[item.id] = item.color;
