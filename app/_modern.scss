@@ -40,7 +40,7 @@ $modernFontFamily: Inter !default;
 
     // controls
     checkbox {
-        fill-color: var(--colorPrimary);
+        checked-color: var(--colorPrimary);
     }
     slider {
         color: var(--colorPrimary);
