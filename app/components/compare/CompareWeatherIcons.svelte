@@ -2,7 +2,7 @@
     import { Align, Canvas, CanvasView, FontMetrics, LayoutAlignment, Paint, Rect, StaticLayout } from '@nativescript-community/ui-canvas';
     import { ImageSource, ScrollView } from '@nativescript/core';
     import dayjs from 'dayjs';
-    import { untrack } from 'svelte';
+    import { onDestroy, untrack } from 'svelte';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { formatDate, formatTime, getLocalTime, getStartOfDay, lc } from '~/helpers/locale';
     import { onThemeChanged } from '~/helpers/theme';
@@ -54,7 +54,7 @@
         }
         return icon;
     }
-    $effect(() => () => {
+    onDestroy(() => {
         if (__ANDROID__) {
             Object.values(iconCache).forEach((icon) => icon.android?.recycle());
             iconCache = null;

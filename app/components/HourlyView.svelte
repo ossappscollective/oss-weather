@@ -45,7 +45,7 @@
     onUnitsChanged(refreshVisibleItems);
     onThemeChanged(refreshVisibleItems);
 
-    function selectTemplate(item, index, items): 'animated' | 'default' {
+    function selectTemplate(item, index, items) {
         if (iconService.animated) {
             return 'animated';
         }
