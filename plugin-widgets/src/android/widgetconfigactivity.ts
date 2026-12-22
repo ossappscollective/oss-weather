@@ -12,8 +12,7 @@ import {
 } from '@nativescript/core';
 import { CSSUtils } from '@nativescript/core/css/system-classes';
 import { WidgetConfigManager } from '../WidgetConfigManager';
-import { ComponentInstanceInfo } from '@nativescript-community/svelte-native/dom';
-import type ConfigWidget__SvelteComponent_ from '~/components/settings/ConfigWidget.svelte';
+import type { ComponentInstanceInfo } from '@shared/utils/ui';
 import { start as startThemeHelper } from '~/helpers/theme';
 import { onInitRootView } from '~/variables';
 import { SDK_VERSION } from '@nativescript/core/utils';
@@ -37,6 +36,7 @@ export let moduleLoaded: boolean;
 
 let OnBackPressedCallback;
 if (SDK_VERSION >= 33) {
+    // the Android build finds the Java class to generate from the literal `Class.extend('name', {...})` call: keep it that way
     OnBackPressedCallback = (androidx.activity.OnBackPressedCallback as any).extend('com.akylas.weather.widgets.OnBackPressedCallback', {
         handleOnBackPressed() {
             if (Trace.isEnabled()) {
@@ -98,9 +98,9 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
     }
 
     public onCreate(activity: androidx.appcompat.app.AppCompatActivity, savedInstanceState: android.os.Bundle, intentOrSuperFunc: android.content.Intent | Function, superFunc?: Function): void {
-        const intent: android.content.Intent = superFunc ? (intentOrSuperFunc as android.content.Intent) : undefined;
-        if (!superFunc) {
-            superFunc = intentOrSuperFunc as Function;
+        const intent = superFunc && typeof intentOrSuperFunc !== 'function' ? intentOrSuperFunc : undefined;
+        if (!superFunc && typeof intentOrSuperFunc === 'function') {
+            superFunc = intentOrSuperFunc;
         }
 
         const isRestart = !!savedInstanceState && moduleLoaded;
@@ -133,12 +133,13 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
         WidgetConfigManager.reloadConfigs();
 
         if (intent && intent.getAction()) {
-            Application.android.notify({
+            const eventData: AndroidActivityNewIntentEventData = {
                 eventName: Application.android.activityNewIntentEvent,
                 object: Application.android,
                 activity,
                 intent
-            } as AndroidActivityNewIntentEventData);
+            };
+            Application.android.notify(eventData);
         }
 
         this.setActivityContent(activity, savedInstanceState, true, intent);
@@ -160,12 +161,13 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
         superFunc.call(activity, intent);
         superSetIntentFunc.call(activity, intent);
 
-        Application.android.notify({
+        const eventData: AndroidActivityNewIntentEventData = {
             eventName: Application.android.activityNewIntentEvent,
             object: Application.android,
             activity,
             intent
-        } as AndroidActivityNewIntentEventData);
+        };
+        Application.android.notify(eventData);
     }
 
     public onStart(activity: any, superFunc: Function): void {
@@ -201,7 +203,7 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
             Trace.write('WidgetConfActivity.onPostResume();', Trace.categories.NativeLifecycle);
         }
     }
-    componentInstanceInfo: ComponentInstanceInfo<GridLayout, ConfigWidget__SvelteComponent_>;
+    componentInstanceInfo: ComponentInstanceInfo<GridLayout>;
     public onDestroy(activity: any, superFunc: Function): void {
         try {
             if (Trace.isEnabled()) {
@@ -230,12 +232,12 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
             Trace.write('WidgetConfActivity.onBackPressed;', Trace.categories.NativeLifecycle);
         }
 
-        const args = {
+        const args: AndroidActivityBackPressedEventData = {
             eventName: 'activityBackPressed',
             object: Application.android,
             activity,
             cancel: false
-        } as AndroidActivityBackPressedEventData;
+        };
         Application.android.notify(args);
         if (args.cancel) {
             return;
@@ -246,12 +248,12 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
         if (view instanceof Frame) {
             callSuper = !view.goBack();
         } else {
-            const viewArgs = {
+            const viewArgs: AndroidActivityBackPressedEventData = {
                 eventName: 'activityBackPressed',
                 object: view,
                 activity,
                 cancel: false
-            } as AndroidActivityBackPressedEventData;
+            };
             view.notify(viewArgs);
 
             if (!viewArgs.cancel && !view.onBackPressed()) {
@@ -269,14 +271,15 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
             Trace.write('WidgetConfActivity.onRequestPermissionsResult;', Trace.categories.NativeLifecycle);
         }
 
-        Application.android.notify({
+        const eventData: AndroidActivityRequestPermissionsEventData = {
             eventName: 'activityRequestPermissions',
             object: Application.android,
             activity,
             requestCode,
             permissions,
             grantResults
-        } as AndroidActivityRequestPermissionsEventData);
+        };
+        Application.android.notify(eventData);
     }
 
     public onActivityResult(activity: any, requestCode: number, resultCode: number, data: android.content.Intent, superFunc: Function): void {
@@ -285,14 +288,15 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
             Trace.write(`WidgetConfActivity.onActivityResult(${requestCode}, ${resultCode}, ${data})`, Trace.categories.NativeLifecycle);
         }
 
-        Application.android.notify({
+        const eventData: AndroidActivityResultEventData = {
             eventName: 'activityResult',
             object: Application.android,
             activity,
             requestCode,
             resultCode,
             intent: data
-        } as AndroidActivityResultEventData);
+        };
+        Application.android.notify(eventData);
     }
 
     public resetActivityContent(activity: androidx.appcompat.app.AppCompatActivity): void {
@@ -315,7 +319,7 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
 
             activityRootViewsMap.set(rootView._domId, new WeakRef(rootView));
             const rootViewCssClasses = CSSUtils.getSystemCssClasses();
-            rootViewCssClasses.forEach((c) => this._rootView.cssClasses.add(c));
+            rootViewCssClasses.forEach((cssClass) => this._rootView.cssClasses.add(cssClass));
         }
 
         // setup view as styleScopeHost
@@ -351,10 +355,12 @@ class WidgetConfigActivityCallbacksImplementation implements AndroidActivityCall
                 widgetId: String(this.widgetId),
                 modalMode: true,
                 onMenuIcon: finishSuccess
-            }) as ComponentInstanceInfo<GridLayout, ConfigWidget__SvelteComponent_>;
+            });
 
             const configView = this.componentInstanceInfo.element.nativeView;
-            (rootView as GridLayout).addChild(configView);
+            if (rootView instanceof GridLayout) {
+                rootView.addChild(configView);
+            }
             DEV_LOG && console.log('rootView', rootView);
 
             // Listen for back button to finish activity with result

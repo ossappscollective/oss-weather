@@ -50,8 +50,8 @@ export class WidgetBridge extends WidgetBridgeBase {
         // Get all active widget IDs
         const activeWidgetIds = widgetManager.getAllActiveWidgetIds(context);
         const idsArray = [];
-        for (let i = 0; i < activeWidgetIds.size(); i++) {
-            idsArray.push(activeWidgetIds.get(i));
+        for (let index = 0; index < activeWidgetIds.size(); index++) {
+            idsArray.push(activeWidgetIds.get(index));
         }
 
         // DEV_LOG && console.log('Active widgets:', idsArray);
@@ -81,8 +81,8 @@ export class WidgetBridge extends WidgetBridgeBase {
         // Get all active widget IDs
         const activeWidgetIds = widgetManager.getAllActiveWidgetIds(context);
         const idsArray = [];
-        for (let i = 0; i < activeWidgetIds.size(); i++) {
-            idsArray.push(activeWidgetIds.get(i));
+        for (let index = 0; index < activeWidgetIds.size(); index++) {
+            idsArray.push(activeWidgetIds.get(index));
         }
 
         // Filter widgets using this location

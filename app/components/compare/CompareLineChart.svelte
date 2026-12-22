@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { Align, FontMetrics, Paint } from '@nativescript-community/ui-canvas';
     import { CombinedChart } from '@nativescript-community/ui-chart';
     import { ScatterShape } from '@nativescript-community/ui-chart/charts/ScatterChart';
@@ -16,13 +16,13 @@
     import { Application, ApplicationSettings, ObservableArray, OrientationChangedEventData } from '@nativescript/core';
     import { showError } from '@shared/utils/showError';
     import dayjs from 'dayjs';
-    import { onDestroy, onMount } from 'svelte';
+    import { untrack } from 'svelte';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { CHARTS_PORTRAIT_FULLSCREEN } from '~/helpers/constants';
     import { FavoriteLocation } from '~/helpers/favorites';
     import { formatDate, formatTime, getLocalTime, lc } from '~/helpers/locale';
     import type { DailyData, Hourly, WeatherData } from '~/services/providers/weather';
-    import { convertWeatherValueToUnit, getWeatherDataIcon, getWeatherDataTitle, propToUnit } from '~/services/weatherData';
+    import { type WeatherProps, convertWeatherValueToUnit, getWeatherDataIcon, getWeatherDataTitle, propToUnit } from '~/services/weatherData';
     import ModernCardTitle from '~/components/common/ModernCardTitle.svelte';
     import { colors, designStyle, fontScale, fonts, screenWidthDips } from '~/variables';
     import { modernDataColor, styledDataIcon } from '~/utils/design/designStyle';
@@ -47,50 +47,48 @@
     const LINE_WIDTH = 2;
     // modern: smoother and a bit thicker lines, light night shading, the now line in the hourly chart color
     const MODERN_LINE_WIDTH = 2.5;
-</script>
-
-<script lang="ts">
-    let { colorOnSurfaceVariant, colorOutline, colorPrimary } = $colors;
-    $: ({ colorOnSurfaceVariant, colorOutline, colorPrimary } = $colors);
-    $: modern = $designStyle === 'modern';
-    $: dataIcon = styledDataIcon($designStyle, getWeatherDataIcon(item.id));
 
     interface Item {
         weatherData: { weatherData: WeatherData; model: { id: string; name: string; subtitle: string; color: string } }[];
         forecast: string;
         chartType: 'linechart' | 'scatterchart' | 'barchart';
-        id: string;
+        id: WeatherProps;
         timestamp: number;
         hidden: string[];
     }
-    export let item: Item;
-    export let screenOrientation: string = null;
-    export let weatherLocation: FavoriteLocation;
-    // modern: the page model chips are the legend, and the chart can fill the page
-    export let fullscreen = false;
-    export let onFullscreen: () => void = null;
-    const timezone = weatherLocation.timezone;
-    let chartHeight;
-    $: {
-        chartHeight = !fullscreen && !screenOrientation && !ApplicationSettings.getBoolean('charts_portrait_fullscreen', CHARTS_PORTRAIT_FULLSCREEN) ? screenWidthDips : undefined;
+    interface Props {
+        item: Item;
+        screenOrientation?: string;
+        weatherLocation: FavoriteLocation;
+        // modern: the page model chips are the legend, and the chart can fill the page
+        fullscreen?: boolean;
+        onFullscreen?: () => void;
+        [key: string]: any;
     }
-    // $: console.log('item changed', (item?.weatherData?.[0]?.model));
-    // export let startingSide;
+    const { item, screenOrientation = null, weatherLocation, fullscreen = false, onFullscreen = null, ...rest }: Props = $props();
+    const { colorPrimary } = $derived($colors);
+    const modern = $derived($designStyle === 'modern');
+    const dataIcon = $derived(styledDataIcon($designStyle, getWeatherDataIcon(item.id)));
+    const timezone = $derived(weatherLocation.timezone);
+    let chartHeight = $state<number>();
+    $effect(() => {
+        chartHeight = !fullscreen && !screenOrientation && !ApplicationSettings.getBoolean('charts_portrait_fullscreen', CHARTS_PORTRAIT_FULLSCREEN) ? screenWidthDips : undefined;
+    });
 
-    let chartView: NativeViewElementNode<CombinedChart>;
+    let chartView = $state.raw<NativeViewElementNode<CombinedChart>>();
     let chartInitialized = false;
 
     // we need a factor cause using timestamp means
     // using 64bit data which canvas does not support (android Matrix specifically)
     const legends = new ObservableArray([]);
     // modern: plain copy of the legends for the chips under the chart (an ObservableArray is not reactive)
-    let legendChips = [];
+    let legendChips = $state.raw([]);
     const updateLegendChips = () => (legendChips = Array.from({ length: legends.length }, (unused, index) => legends.getItem(index)));
     let lastKey: string;
-    let globalStartTimestamp = Number.MAX_SAFE_INTEGER;
-    let nightRanges: { from: number; to: number }[] = [];
-    let nowHours: number = null;
-    $: lineWidth = modern ? MODERN_LINE_WIDTH : LINE_WIDTH;
+    let globalStartTimestamp = $state(Number.MAX_SAFE_INTEGER);
+    let nightRanges = $state.raw<{ from: number; to: number }[]>([]);
+    let nowHours = $state<number>(null);
+    const lineWidth = $derived(modern ? MODERN_LINE_WIDTH : LINE_WIDTH);
     let maxDatalength = 0;
     function updateLineChart(item: Item) {
         const key = item.id + item.forecast + item.timestamp;
@@ -158,6 +156,9 @@
 
                 const chartType = item.chartType;
                 const data = new CombinedData();
+                const scatterSets: ScatterDataSet[] = [];
+                const barSets: BarDataSet[] = [];
+                const lineSets: LineDataSet[] = [];
                 maxDatalength = 0;
                 let xAxisMaximum = -1;
                 const dataSets = item.weatherData
@@ -168,10 +169,10 @@
                             return;
                         }
                         const startTimestamp = sourceData[0]?.time;
-                        const data = sourceData.map((d: DailyData | Hourly) => ({
-                            ...d,
-                            deltaHours: (d.time - startTimestamp) / (3600 * 1000),
-                            [key]: convertWeatherValueToUnit(d, key as any, { round: false })[0]
+                        const data = sourceData.map((source: DailyData | Hourly) => ({
+                            ...source,
+                            deltaHours: (source.time - startTimestamp) / (3600 * 1000),
+                            [key]: convertWeatherValueToUnit(source, key, { round: false })[0]
                         }));
                         maxDatalength = Math.max(maxDatalength, data.length);
                         xAxisMaximum = Math.max(xAxisMaximum, data[data.length - 1].deltaHours);
@@ -192,11 +193,13 @@
                                 scatterDataSet.scatterShape = ScatterShape.CIRCLE;
                                 scatterDataSet.drawIconsEnabled = enabled;
                                 scatterDataSet.scatterShapeSize = enabled ? 4 : 0;
+                                scatterSets.push(scatterDataSet);
                                 break;
                             }
                             case 'barchart': {
                                 const barDataSet = (set = new BarDataSet(data, wData.model.id, 'deltaHours', key));
                                 barDataSet.visible = enabled;
+                                barSets.push(barDataSet);
                                 break;
                             }
                             case 'linechart':
@@ -207,6 +210,7 @@
                                     if (modern) {
                                         lineDataSet.mode = Mode.CUBIC_BEZIER;
                                     }
+                                    lineSets.push(lineDataSet);
                                     break;
                                 }
                             }
@@ -216,7 +220,7 @@
                         set.highlightColor = colorPrimary;
                         return set;
                     })
-                    .filter((s) => !!s);
+                    .filter((set) => !!set);
                 if (!screenOrientation && Application.orientation() !== 'landscape') {
                     chart.setScale(10 / (screenWidthDips / maxDatalength), 1);
                 }
@@ -227,11 +231,11 @@
                 // DEV_LOG && console.log('legends', JSON.stringify(legends));
                 switch (chartType) {
                     case 'scatterchart':
-                        data.scatterData = new ScatterData(dataSets as ScatterDataSet[]);
+                        data.scatterData = new ScatterData(scatterSets);
                         break;
                     case 'barchart':
-                        const barData = new BarData(dataSets as BarDataSet[]);
-                        const nbDataSets = dataSets.length;
+                        const barData = new BarData(barSets);
+                        const nbDataSets = barSets.length;
                         const groupSpace = 0.3 / nbDataSets;
                         const barSpace = 0.01; // x2 dataset
                         const barWidth = (1 - groupSpace - barSpace * nbDataSets) / nbDataSets;
@@ -242,7 +246,7 @@
                         data.barData = barData;
                         break;
                     default:
-                        data.lineData = new LineData(dataSets as LineDataSet[]);
+                        data.lineData = new LineData(lineSets);
                         break;
                 }
 
@@ -260,24 +264,27 @@
             showError(error);
         }
     }
-    $: if (chartView) {
-        updateLineChart(item);
-    }
+    $effect(() => {
+        if (chartView) {
+            const current = item;
+            untrack(() => updateLineChart(current));
+        }
+    });
 
-    let canvasView;
     function redraw() {
-        const chart = chartView?.nativeView;
         labelPaint.textSize = 10 * $fontScale;
         labelPaint.getFontMetrics(mFontMetricsBuffer);
         chartView?.nativeView.invalidate();
-        canvasView?.nativeView.invalidate();
     }
-    fontScale.subscribe(redraw);
+    $effect(() => {
+        void $fontScale;
+        untrack(redraw);
+    });
 
     function toggleLegend(legendItem, event) {
         try {
             legendItem.enabled = !legendItem.enabled;
-            const index = legends.findIndex((l) => l.id === legendItem.id);
+            const index = legends.findIndex((legend) => legend.id === legendItem.id);
             const hiddenIndex = item.hidden.indexOf(legendItem.id);
             if (hiddenIndex >= 0 && legendItem.enabled) {
                 item.hidden.splice(hiddenIndex, 1);
@@ -289,17 +296,12 @@
                 if (chart) {
                     const enabled = legendItem.enabled;
                     const set = chart.data.getDataSetByLabel(legendItem.id, false);
-                    switch (item.chartType) {
-                        case 'scatterchart':
-                            (set as ScatterDataSet).scatterShapeSize = enabled ? 4 : 0;
-                            break;
-                        case 'barchart':
-                            (set as BarDataSet).visible = enabled;
-                            break;
-                        default:
-                            // (set as LineDataSet).drawCirclesEnabled = enabled;
-                            (set as LineDataSet).lineWidth = enabled ? lineWidth : 0;
-                            break;
+                    if (set instanceof ScatterDataSet) {
+                        set.scatterShapeSize = enabled ? 4 : 0;
+                    } else if (set instanceof BarDataSet) {
+                        set.visible = enabled;
+                    } else if (set instanceof LineDataSet) {
+                        set.lineWidth = enabled ? lineWidth : 0;
                     }
                     chart.invalidate();
                 }
@@ -370,15 +372,13 @@
             // }, 0);
         });
     }
-    onMount(() => {
+    $effect(() => {
         Application.on(Application.orientationChangedEvent, onOrientationChanged);
-    });
-    onDestroy(() => {
-        Application.off(Application.orientationChangedEvent, onOrientationChanged);
+        return () => Application.off(Application.orientationChangedEvent, onOrientationChanged);
     });
 </script>
 
-<gridlayout rows="auto,*,auto" {...$$restProps}>
+<gridlayout rows="auto,*,auto" {...rest}>
     {#if modern}
         <!-- data icon and title, then the fullscreen button -->
         <ModernCardTitle
@@ -387,7 +387,7 @@
             iconFontFamily={$fonts[dataIcon?.fontFamily]}
             paddingRight={4}
             title={`${getWeatherDataTitle(item.id)} ${getUnit(item.id) || ''}`}>
-            <mdbutton class="actionBarButton" col={2} text={fullscreen ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'} variant="text" verticalAlignment="center" on:tap={() => onFullscreen?.()} />
+            <mdbutton class="actionBarButton" col={2} text={fullscreen ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'} variant="text" verticalAlignment="center" ontap={() => onFullscreen?.()} />
         </ModernCardTitle>
     {:else}
         <label class="sectionHeader" paddingTop={10} text={`${getWeatherDataTitle(item.id)} ${getUnit(item.id) || ''} (${lc(item.forecast)})`} />
@@ -425,7 +425,7 @@
                     opacity={legend.enabled ? 1 : 0.45}
                     padding="5 12 5 12"
                     verticalAlignment="center"
-                    on:tap={() => toggleLegend(legend, null)}>
+                    ontap={() => toggleLegend(legend, null)}>
                     <cspan color={legend.color} fontFamily={$fonts.mdi} fontSize={10 * $fontScale} text="mdi-circle" />
                     <cspan text={' ' + (legend.subtitle || legend.name)} />
                 </label>

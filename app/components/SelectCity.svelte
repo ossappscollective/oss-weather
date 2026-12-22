@@ -1,8 +1,8 @@
 <script lang="ts">
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { ObservableArray, TextField } from '@nativescript/core';
     import { showError } from '@shared/utils/showError';
     import { closeModal } from '@nativescript-community/svelte-native';
-    import { Template } from '@nativescript-community/svelte-native/components';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import CActionBar from '~/components/common/CActionBar.svelte';
     import type { FavoriteLocation } from '~/helpers/favorites';
@@ -16,35 +16,44 @@
     import IconButton from './common/IconButton.svelte';
     import ListItemAutoSize from './common/ListItemAutoSize.svelte';
 
-    // let { colorOnSurfaceVariant } = $colors;
-    // $: ({ colorOnSurfaceVariant } = $colors);
+    interface Props {
+        startQuery?: string;
+        // the page searches cities by default, those props let it search any other kind of place
+        title?: string;
+        hint?: string;
+        search?: (query: string) => Promise<any[]>;
+        getInfo?: (item) => { title: string; lines: string[] };
+        icon?: string;
+        showFavorite?: boolean;
+        // adds a button removing the current choice: the page then returns null
+        clearable?: boolean;
+    }
+    const {
+        startQuery = null,
+        title = lc('search_city'),
+        hint = lc('search'),
+        search = photonSearch,
+        getInfo = (item: FavoriteLocation) => ({
+            title: getLocationName(item),
+            lines: [item.sys.state, item.sys.country].filter((text) => !!text)
+        }),
+        icon = 'mdi-map-marker-circle',
+        showFavorite = true,
+        clearable = false
+    }: Props = $props();
 
     let textField: NativeViewElementNode<TextField>;
-    let loading = false;
+    let loading = $state(false);
     // modern: a "no results" message once a search found nothing
-    let searchedText: string = null;
-    let searchResults: ObservableArray<FavoriteLocation> = new ObservableArray();
+    let searchedText = $state<string>(null);
+    let searchResults = $state.raw<ObservableArray<FavoriteLocation>>(new ObservableArray());
     // modern: a rounded search field and the results in one card
-    $: modern = $designStyle === 'modern';
+    const modern = $derived($designStyle === 'modern');
     function resultGroupPosition(item: FavoriteLocation) {
         return modern ? groupPosition(searchResults.indexOf(item), searchResults.length, () => undefined) : null;
     }
     let searchAsTypeTimer: NodeJS.Timeout;
-    let currentSearchText: string;
-
-    export let startQuery: string = null;
-    // the page searches cities by default, those props let it search any other kind of place
-    export let title = lc('search_city');
-    export let hint = lc('search');
-    export let search: (query: string) => Promise<any[]> = photonSearch;
-    export let getInfo: (item) => { title: string; lines: string[] } = (item: FavoriteLocation) => ({
-        title: getLocationName(item),
-        lines: [item.sys.state, item.sys.country].filter((text) => !!text)
-    });
-    export let icon = 'mdi-map-marker-circle';
-    export let showFavorite = true;
-    // adds a button removing the current choice: the page then returns null
-    export let clearable = false;
+    let currentSearchText = $state<string>();
 
     function focus() {
         textField && textField.nativeView.requestFocus();
@@ -53,8 +62,8 @@
         clearSearchTimeout();
     }
 
-    function onTextChange(e) {
-        const query = e.value;
+    function onTextChange(event: { value: string }) {
+        const query = event.value;
         clearSearchTimeout();
 
         if (query && query.length > 2) {
@@ -105,7 +114,7 @@
         closeModal(item);
     }
     let firstLayout = true;
-    function onLayoutChange(e) {
+    function onLayoutChange() {
         if (firstLayout) {
             firstLayout = false;
             // we need to wait a bit before requesting focus or the keyboard wont show on android
@@ -122,7 +131,7 @@
     async function toggleItemFavorite(item: FavoriteLocation) {
         try {
             item = await toggleFavorite(item);
-            const index = searchResults.findIndex((s) => s.coord.lat === item.coord.lat && s.coord.lon === item.coord.lon);
+            const index = searchResults.findIndex((result) => result.coord.lat === item.coord.lat && result.coord.lon === item.coord.lon);
             if (index > -1) {
                 searchResults.setItem(index, item);
             }
@@ -153,13 +162,13 @@
 
 <!-- <frame backgroundColor="transparent"> -->
 <page actionBarHidden={true}>
-    <gridlayout class="pageContent" rows="auto,auto,*" on:layoutChanged={onLayoutChange}>
+    <gridlayout class="pageContent" rows="auto,auto,*" onlayoutChanged={onLayoutChange}>
         <CActionBar modalWindow {title}>
             {#if !modern}
                 <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
             {/if}
             {#if clearable}
-                <mdbutton class="actionBarButton" text="mdi-trash-can" variant="text" on:tap={() => close(null)} />
+                <mdbutton class="actionBarButton" text="mdi-trash-can" variant="text" ontap={() => close(null)} />
             {/if}
         </CActionBar>
         {#if modern}
@@ -175,12 +184,12 @@
                     returnKeyType="search"
                     text={startQuery}
                     variant="none"
-                    on:textChange={onTextChange}
-                    on:returnPress={searchCity} />
-                <IconButton col={2} gray={true} isHidden={!currentSearchText} size={40} text="mdi-close" on:tap={clearSearch} />
+                    ontextChange={onTextChange}
+                    onreturnPress={searchCity} />
+                <IconButton col={2} gray={true} isHidden={!currentSearchText} size={40} text="mdi-close" ontap={clearSearch} />
             </gridlayout>
         {:else}
-            <textfield bind:this={textField} floating="false" {hint} returnKeyType="search" row={1} text={startQuery} on:textChange={onTextChange} on:returnPress={searchCity} />
+            <textfield bind:this={textField} floating="false" {hint} returnKeyType="search" row={1} text={startQuery} ontextChange={onTextChange} onreturnPress={searchCity} />
         {/if}
         {#if modern}
             <!-- same indeterminate bar as the main page, then the empty result message -->
@@ -195,10 +204,10 @@
                 </stacklayout>
             {/if}
         {/if}
-        <collectionview items={searchResults} paddingBottom={$windowInset.bottom} row={2}>
-            <Template let:item>
+        <CollectionViewList items={searchResults} paddingBottom={$windowInset.bottom} row={2}>
+            {#snippet children({ item })}
                 {#if modern}
-                    <gridlayout class={groupRowClass(resultGroupPosition(item))} columns="auto,*,auto" padding="10 4 10 14" rippleColor={$colors.colorOnSurface} on:tap={() => close(item)}>
+                    <gridlayout class={groupRowClass(resultGroupPosition(item))} columns="auto,*,auto" padding="10 4 10 14" rippleColor={$colors.colorOnSurface} ontap={() => close(item)}>
                         <label class="modernMenuIcon modernSecondary" text={icon} verticalAlignment="center" />
                         <stacklayout col={1} verticalAlignment="center">
                             <label class="modernTitle modernStrong" lineBreak="end" maxLines={2} text={getInfo(item).title} textWrap={true} />
@@ -212,11 +221,11 @@
                                 rippleColor="#EFB644"
                                 text={favoriteIcon(item)}
                                 variant="text"
-                                on:tap={() => toggleItemFavorite(item)} />
+                                ontap={() => toggleItemFavorite(item)} />
                         {/if}
                     </gridlayout>
                 {:else}
-                    <ListItemAutoSize disableCss={false} item={getItem(item)} on:tap={() => close(item)}>
+                    <ListItemAutoSize disableCss={false} item={getItem(item)} ontap={() => close(item)}>
                         {#if showFavorite}
                             <mdbutton
                                 class="icon-btn"
@@ -226,7 +235,7 @@
                                 text={favoriteIcon(item)}
                                 variant="text"
                                 verticalAlignment="top"
-                                on:tap={() => toggleItemFavorite(item)} />
+                                ontap={() => toggleItemFavorite(item)} />
                         {/if}
                     </ListItemAutoSize>
                 {/if}
@@ -238,8 +247,8 @@
                         <cspan text={'\n' + item.sys.country} visibility={item.sys.state ? 'visible' : 'hidden'} />
                     </label>
                 </gridlayout> -->
-            </Template>
-        </collectionview>
+            {/snippet}
+        </CollectionViewList>
     </gridlayout>
 </page>
 <!-- </frame> -->

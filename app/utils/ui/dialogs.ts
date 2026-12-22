@@ -79,6 +79,6 @@ export function confirm(options: ConfirmOptions & MDCAlertControlerOptions) {
 }
 export function prompt(options: PromptOptions & MDCAlertControlerOptions) {
     // modern: an outlined field, styled from css (mdtextfield in app/_modern.scss)
-    const modernPrompt = get(designStyle) === 'modern' ? { ...options, textFieldProperties: { variant: 'outline', ...options.textFieldProperties } } : options;
+    const modernPrompt = get(designStyle) === 'modern' ? { ...options, textFieldProperties: { variant: 'outline' as const, ...options.textFieldProperties } } : options;
     return showModern(materialPrompt, modernPrompt);
 }

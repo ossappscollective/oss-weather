@@ -10,7 +10,7 @@ import { ComponentInstanceInfo, hideLoading, resolveComponentElement } from '@sh
 import { showSnack } from './snack';
 import { ComponentProps } from 'svelte';
 import { get } from 'svelte/store';
-import type OptionSelect__SvelteComponent_ from '~/components/common/OptionSelect.svelte';
+import type OptionSelectComponent from '~/components/common/OptionSelect.svelte';
 import { ALERT_OPTION_MAX_HEIGHT } from '~/helpers/constants';
 import { l, lc } from '~/helpers/locale';
 import { colors, designStyle, fontScale, screenWidthDips } from '~/variables';
@@ -26,22 +26,22 @@ function dialogListHeight(height: number | string | null, screenHeightDips: numb
 
 export * from '@shared/utils/ui';
 
-export async function showAlertOptionSelect<T>(props?: ComponentProps<OptionSelect__SvelteComponent_>, options?: Partial<AlertOptions & MDCAlertControlerOptions>) {
+export async function showAlertOptionSelect<T>(props?: ComponentProps<typeof OptionSelectComponent>, options?: Partial<AlertOptions & MDCAlertControlerOptions>) {
     const component = (await import('~/components/common/OptionSelect.svelte')).default;
-    let componentInstanceInfo: ComponentInstanceInfo<GridLayout, OptionSelect__SvelteComponent_>;
+    let componentInstanceInfo: ComponentInstanceInfo<GridLayout>;
     try {
         componentInstanceInfo = resolveComponentElement(component, {
             onClose: (result) => {
                 view.bindingContext.closeCallback(result);
             },
-            onCheckBox(item, value, e) {
+            onCheckBox(item) {
                 view.bindingContext.closeCallback(item);
             },
             trackingScrollView: 'collectionView',
             titleFontWeight: __IOS__ ? 'bold' : null,
             ...props,
             height: dialogListHeight(props?.height ?? null, Screen.mainScreen.heightDIPs)
-        }) as ComponentInstanceInfo<GridLayout, OptionSelect__SvelteComponent_>;
+        });
         const view: View = componentInstanceInfo.element.nativeView;
         const result = await alert({
             view,
@@ -132,7 +132,7 @@ export function createView<T extends View>(claz: new () => T, props: Partial<Pic
     const view: T = new claz();
     Object.assign(view, props);
     if (events) {
-        Object.keys(events).forEach((k) => view.on(k, events[k]));
+        Object.keys(events).forEach((eventName) => view.on(eventName, events[eventName]));
     }
     return view;
 }
@@ -222,12 +222,12 @@ export async function selectValue<T = any>(
     options: { data: T; title: string }[],
     currentValue: T,
     alertOptions?: Partial<AlertOptions & MDCAlertControlerOptions>,
-    props?: Partial<ComponentProps<OptionSelect__SvelteComponent_>>
+    props?: Partial<ComponentProps<typeof OptionSelectComponent>>
 ) {
     // return tryCatch(async () => {
     let selectedIndex = -1;
-    options = options.map((d, index) => {
-        const selected = currentValue === d.data;
+    options = options.map((option, index) => {
+        const selected = currentValue === option.data;
         if (selected) {
             selectedIndex = index;
         }
@@ -235,7 +235,7 @@ export async function selectValue<T = any>(
             boxType: 'circle',
             type: 'checkbox',
             value: selected,
-            ...d
+            ...option
         };
     });
     const result = await showAlertOptionSelect(
@@ -249,7 +249,7 @@ export async function selectValue<T = any>(
         },
         alertOptions
     );
-    return result?.data as T;
+    return result?.data;
     // });
 }
 

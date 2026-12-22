@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { Align, Canvas, Paint } from '@nativescript-community/ui-canvas';
     import { CombinedChart } from '@nativescript-community/ui-chart';
     import { XAxisPosition } from '@nativescript-community/ui-chart/components/XAxis';
@@ -16,6 +16,7 @@
     import { WeatherProps, defaultPropUnit, getWeatherDataIcon, getWeatherDataTitle, propToUnit } from '~/services/weatherData';
     import { modernDataColor, modernLineStyle, styledDataIcon, textFontFamily } from '~/utils/design/designStyle';
     import type { MetarPoint } from './report';
+    import { untrack } from 'svelte';
     import { accentFontWeight, colors, designStyle, fontScale, fonts } from '~/variables';
     import type { HighlightCardContent } from '~/utils/charts/chartDraw';
 
@@ -26,16 +27,12 @@
     const pointPaint = new Paint();
     const labelPaint = new Paint();
     labelPaint.setTextAlign(Align.CENTER);
-</script>
 
-<script lang="ts">
     import { TimezoneInput } from '~/utils/time/dayBounds';
-    export let series: { weatherProp: WeatherProps; points: MetarPoint[] }[] = [];
-    export let timezone: TimezoneInput;
+    const { series = [], timezone, ...rest }: { series?: { weatherProp: WeatherProps; points: MetarPoint[] }[]; timezone: TimezoneInput; [key: string]: any } = $props();
 
-    let { colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorSurface } = $colors;
-    $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorSurface } = $colors);
-    $: modern = $designStyle === 'modern';
+    const { colorOnSurface, colorSurface } = $derived($colors);
+    const modern = $derived($designStyle === 'modern');
 
     interface ChartSeries {
         weatherProp: WeatherProps;
@@ -44,12 +41,12 @@
         entries: { hours: number; value: number; raw: number }[];
     }
 
-    let chartView: NativeViewElementNode<CombinedChart>;
+    let chartView = $state.raw<NativeViewElementNode<CombinedChart>>();
     let chartInitialized = false;
     // the x axis is in hours since this hour-aligned time
-    let startTimestamp = 0;
-    let chartSeries: ChartSeries[] = [];
-    let hidden: WeatherProps[] = [];
+    let startTimestamp = $state(0);
+    let chartSeries = $state.raw<ChartSeries[]>([]);
+    let hidden = $state.raw<WeatherProps[]>([]);
 
     function isShown(item: ChartSeries) {
         return hidden.indexOf(item.weatherProp) === -1;
@@ -159,13 +156,15 @@
         chart.notifyDataSetChanged();
     }
 
-    $: if (chartView && series.length && $designStyle) {
-        try {
-            updateChartData();
-        } catch (error) {
-            console.error('MetarChartView', error);
+    $effect(() => {
+        if (chartView && series.length && $designStyle) {
+            try {
+                untrack(updateChartData);
+            } catch (error) {
+                console.error('MetarChartView', error);
+            }
         }
-    }
+    });
 
     function toggleSeries(weatherProp: WeatherProps) {
         hidden = hidden.indexOf(weatherProp) === -1 ? [...hidden, weatherProp] : hidden.filter((item) => item !== weatherProp);
@@ -177,13 +176,15 @@
         }
     }
 
-    $: legendItems = chartSeries.map((item) => ({
-        weatherProp: item.weatherProp,
-        color: item.color,
-        name: getWeatherDataTitle(item.weatherProp),
-        icon: styledDataIcon($designStyle, getWeatherDataIcon(item.weatherProp)),
-        enabled: hidden.indexOf(item.weatherProp) === -1
-    }));
+    const legendItems = $derived(
+        chartSeries.map((item) => ({
+            weatherProp: item.weatherProp,
+            color: item.color,
+            name: getWeatherDataTitle(item.weatherProp),
+            icon: styledDataIcon($designStyle, getWeatherDataIcon(item.weatherProp)),
+            enabled: hidden.indexOf(item.weatherProp) === -1
+        }))
+    );
 
     function drawPoint(canvas: Canvas, pointX: number, pointY: number, color: string) {
         pointPaint.setColor(colorSurface);
@@ -222,7 +223,7 @@
     }
 </script>
 
-<stacklayout {...$$restProps}>
+<stacklayout {...rest}>
     <BaseChart height={220} {highlightCard} onDrawn={onChartDrawn} {startTimestamp} {timezone} bind:chartView />
     <wraplayout padding="4 11 8 11">
         {#each legendItems as legend (legend.weatherProp)}
@@ -233,12 +234,12 @@
                     margin={3}
                     opacity={legend.enabled ? 1 : 0.5}
                     verticalTextAlignment="center"
-                    on:tap={() => toggleSeries(legend.weatherProp)}>
+                    ontap={() => toggleSeries(legend.weatherProp)}>
                     <cspan color={legend.color} fontFamily={$fonts[legend.icon?.fontFamily]} fontSize={16 * $fontScale} text={legend.icon?.icon} />
                     <cspan text={' ' + legend.name} />
                 </label>
             {:else}
-                <label margin={3} opacity={legend.enabled ? 1 : 0.5} padding="5 10 5 10" verticalTextAlignment="center" on:tap={() => toggleSeries(legend.weatherProp)}>
+                <label margin={3} opacity={legend.enabled ? 1 : 0.5} padding="5 10 5 10" verticalTextAlignment="center" ontap={() => toggleSeries(legend.weatherProp)}>
                     <cspan color={legend.color} fontFamily={$fonts[legend.icon?.fontFamily]} fontSize={16 * $fontScale} text={legend.icon?.icon} />
                     <cspan text={' ' + legend.name} />
                 </label>

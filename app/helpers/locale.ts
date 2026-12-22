@@ -1,4 +1,4 @@
-import { capitalize, l, lc, loadLocaleJSON, lt, lu, overrideNativeLocale, titlecase } from '@nativescript-community/l';
+import { capitalize, l as localize, lc, loadLocaleJSON, lt, lu, overrideNativeLocale, titlecase } from '@nativescript-community/l';
 import { Application, ApplicationSettings, Device, File, Utils } from '@nativescript/core';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
@@ -83,7 +83,7 @@ function setLang(newLang) {
                 const strLangTags = appLocale
                     .toLanguageTags()
                     .split(',')
-                    .filter((s) => s !== 'und');
+                    .filter((tag) => tag !== 'und');
                 if (strLangTags.length !== appLocale.size()) {
                     appLocale = androidx.core.os.LocaleListCompat.forLanguageTags(strLangTags.join(','));
                 }
@@ -150,9 +150,7 @@ export function isSameDay(timestamp1?: number | string | dayjs.Dayjs | Date, tim
 
 export function formatDate(date: number | string | dayjs.Dayjs | Date, formatStr: string = 'dddd LT', timezone?: TimezoneInput) {
     if (date) {
-        if (!date['format']) {
-            date = getLocalTime(date, timezone);
-        }
+        const dayjsDate = dayjs.isDayjs(date) ? date : getLocalTime(date, timezone);
 
         if (clock_24 && formatStr.indexOf('LT') >= 0) {
             formatStr.replace(/LT/g, 'HH:mm');
@@ -160,7 +158,7 @@ export function formatDate(date: number | string | dayjs.Dayjs | Date, formatStr
             // formatStr = 'HH:mm:ss';
             formatStr.replace(/LTS/g, 'HH:mm:ss');
         }
-        return capitalize((date as dayjs.Dayjs).format(formatStr));
+        return capitalize(dayjsDate.format(formatStr));
     }
     return '';
 }
@@ -174,10 +172,10 @@ export function formatDate(date: number | string | dayjs.Dayjs | Date, formatStr
  */
 export function formatDateWithoutYear(date: number | string | dayjs.Dayjs | Date, style: 'll' | 'LL' = 'll', timezone?: TimezoneInput): string {
     if (!date) return '';
-    const d: dayjs.Dayjs = date['format'] ? (date as dayjs.Dayjs) : getLocalTime(date, timezone);
-    const localeName: string = d.locale() || (dayjs as any).locale?.() || 'en';
+    const dayjsDate = dayjs.isDayjs(date) ? date : getLocalTime(date, timezone);
+    const localeName: string = dayjsDate.locale() || dayjs.locale() || 'en';
     // Access dayjs locale formats (LL is the long date format stored by the LocalizedFormat plugin)
-    const localeFormats: Record<string, string> | undefined = (dayjs as any).Ls?.[localeName]?.formats;
+    const localeFormats: Record<string, string> | undefined = dayjs['Ls']?.[localeName]?.formats;
     if (localeFormats) {
         // LL is stored in locale as-is; ll is the abbreviated form derived from LL
         let rawFormat: string = localeFormats['LL'] ?? 'MMMM D, YYYY';
@@ -186,25 +184,23 @@ export function formatDateWithoutYear(date: number | string | dayjs.Dayjs | Date
         }
         // Strip year token(s) (YYYY / YY / yyyy / yy) and surrounding separator chars
         const noYearFormat = rawFormat.replace(/[\s,./-]*(?:YYYY|YY|yyyy|yy)[\s,./-]*/g, '').trim();
-        return capitalize(d.format(noYearFormat));
+        return capitalize(dayjsDate.format(noYearFormat));
     }
     // Fallback: format with the style token then strip the 4-digit year and separators
-    const formatted = capitalize(d.format(style));
-    const yearStr = d.format('YYYY');
+    const formatted = capitalize(dayjsDate.format(style));
+    const yearStr = dayjsDate.format('YYYY');
     return formatted.replace(new RegExp('[\\s,./-]*' + yearStr + '[\\s,./-]*'), '').trim();
 }
 
 export function formatTime(date: number | dayjs.Dayjs | string | Date, formatStr: string = 'LT', timezone?: TimezoneInput) {
     if (date) {
-        if (!date['format']) {
-            date = getLocalTime(date, timezone);
-        }
+        const dayjsDate = dayjs.isDayjs(date) ? date : getLocalTime(date, timezone);
         if (clock_24 && formatStr === 'LT') {
             formatStr = 'HH:mm';
         } else if (clock_24 && formatStr === 'LTS') {
             formatStr = 'HH:mm:ss';
         }
-        return (date as dayjs.Dayjs).format(formatStr);
+        return dayjsDate.format(formatStr);
     }
     return '';
 }
@@ -231,10 +227,10 @@ prefs.on('key:clock_24', () => {
 
 export function getLocaleDisplayName(locale?, canReturnEmpty = false) {
     if (__IOS__) {
-        const localeStr = (getCurrentLocale(lang) as NSLocale).displayNameForKeyValue(NSLocaleIdentifier, locale || lang);
+        const localeStr = getCurrentLocale(lang).displayNameForKeyValue(NSLocaleIdentifier, locale || lang);
         return localeStr ? capitalize(localeStr) : canReturnEmpty ? undefined : locale || lang;
     } else {
-        return capitalize(java.util.Locale.forLanguageTag(locale || lang).getDisplayName(getCurrentLocale(lang) as java.util.Locale));
+        return capitalize(java.util.Locale.forLanguageTag(locale || lang).getDisplayName(getCurrentLocale(lang)));
     }
 }
 export function getCurrentISO3Language() {
@@ -245,13 +241,13 @@ async function internalSelectLanguage() {
     const actions = SUPPORTED_LOCALES;
     const currentLanguage = ApplicationSettings.getString(SETTINGS_LANGUAGE, DEFAULT_LOCALE);
     let selectedIndex = -1;
-    const options = [{ name: lc('auto'), data: 'auto' }].concat(actions.map((k) => ({ name: getLocaleDisplayName(k.replace('_', '-')), data: k }))).map((d, index) => {
-        const selected = currentLanguage === d.data;
+    const options = [{ name: lc('auto'), data: 'auto' }].concat(actions.map((locale) => ({ name: getLocaleDisplayName(locale.replace('_', '-')), data: locale }))).map((option, index) => {
+        const selected = currentLanguage === option.data;
         if (selected) {
             selectedIndex = index;
         }
         return {
-            ...d,
+            ...option,
             boxType: 'circle',
             type: 'checkbox',
             value: selected
@@ -298,8 +294,8 @@ if (__ANDROID__) {
     });
 }
 
-export { l, lc, lt, lu, titlecase };
-export const sl = derived([$lang], () => l);
+export { localize as l, lc, lt, lu, titlecase };
+export const sl = derived([$lang], () => localize);
 export const slc = derived([$lang], () => lc);
 export const slt = derived([$lang], () => lt);
 export const slu = derived([$lang], () => lu);

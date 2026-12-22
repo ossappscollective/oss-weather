@@ -1,12 +1,12 @@
-import L from 'leaflet';
+import leaflet from 'leaflet';
 import * as Util from 'leaflet/src/core/Util';
 import * as DomUtil from 'leaflet/src/dom/DomUtil';
 
 async function fetchImage(url, callback, headers, abort, requests) {
     const _headers = {};
     if (headers) {
-        headers.forEach((h) => {
-            _headers[h.header] = h.value;
+        headers.forEach((header) => {
+            _headers[header.header] = header.value;
         });
     }
     const controller = new AbortController();
@@ -29,20 +29,20 @@ async function fetchImage(url, callback, headers, abort, requests) {
         mode: 'cors',
         signal
     })
-        .then(async (f) => {
-            const blob = await f.blob();
+        .then(async (response) => {
+            const blob = await response.blob();
             callback(blob);
         })
-        .catch((e => {}));
+        .catch(() => {});
 }
 
-declare class WMSHeaderClass extends L.TileLayer.WMS {
-    constructor(baseUrl: string, options: L.WMSOptions, header: { header: string; value: string }[], abort?: any, results?: any);
+declare class WMSHeaderClass extends leaflet.TileLayer.WMS {
+    constructor(baseUrl: string, options: leaflet.WMSOptions, header: { header: string; value: string }[], abort?: any, results?: any);
 }
-export const WMSHeader = L.TileLayer.WMS.extend({
+export const WMSHeader = leaflet.TileLayer.WMS.extend({
     initialize(url, options, headers, abort) {
         //@ts-ignore
-        L.TileLayer.WMS.prototype.initialize.call(this, url, options);
+        leaflet.TileLayer.WMS.prototype.initialize.call(this, url, options);
         this.headers = headers;
         this.abort = abort;
         this.requests = [];
@@ -58,7 +58,9 @@ export const WMSHeader = L.TileLayer.WMS.extend({
             (resp) => {
                 const reader = new FileReader();
                 reader.onload = () => {
-                    img.src = reader.result as any;
+                    if (typeof reader.result === 'string') {
+                        img.src = reader.result;
+                    }
                 };
                 reader.readAsDataURL(resp);
                 done(null, img);
@@ -70,23 +72,23 @@ export const WMSHeader = L.TileLayer.WMS.extend({
         return img;
     },
     _abortLoading() {
-        for (const i in this._tiles) {
-            if (this._tiles[i].coords.z !== this._tileZoom) {
+        for (const tileKey in this._tiles) {
+            if (this._tiles[tileKey].coords.z !== this._tileZoom) {
                 // try {
-                const tile = this._tiles[i].el;
+                const tile = this._tiles[tileKey].el;
 
                 tile.onload = Util.falseFn;
                 tile.onerror = Util.falseFn;
 
                 const url = tile.getAttribute('data-url');
-                const j = this.requests.findIndex((r) => r && r.url === url);
-                if (j >= 0) {
-                    this.requests[j].controller.abort('cancel');
+                const requestIndex = this.requests.findIndex((request) => request && request.url === url);
+                if (requestIndex >= 0) {
+                    this.requests[requestIndex].controller.abort('cancel');
 
                     tile.src = Util.emptyImageUrl;
                     DomUtil.remove(tile);
-                    delete this._tiles[i];
-                    delete this.requests[j];
+                    delete this._tiles[tileKey];
+                    delete this.requests[requestIndex];
                 }
                 // } catch (error) {}
             }
@@ -96,5 +98,6 @@ export const WMSHeader = L.TileLayer.WMS.extend({
 
 export function wmsHeader(url, options, headers, abort) {
     //@ts-ignore
-    return new WMSHeader(url, options, headers, abort) as WMSHeaderClass;
+    const layer: WMSHeaderClass = new WMSHeader(url, options, headers, abort);
+    return layer;
 }

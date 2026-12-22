@@ -1,7 +1,7 @@
 <script lang="ts">
     import { CollectionView } from '@nativescript-community/ui-collectionview';
     import { Color } from '@nativescript/core';
-    import { Template } from '@nativescript-community/svelte-native/components';
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import HourlyItem from '~/components/HourlyItem.svelte';
     import { formatDate } from '~/helpers/locale';
@@ -10,19 +10,20 @@
     import { iconService } from '~/services/icon';
     import { accentFontWeight, colors, designStyle, fontScale, onUnitsChanged } from '~/variables';
 
-    let { colorBackground, colorOnSurface, colorOutline } = $colors;
-    $: ({ colorBackground, colorOnSurface, colorOutline } = $colors);
+    const { items, ...rest }: { items: any[]; [key: string]: any } = $props();
+    const { colorBackground, colorOnSurface, colorOutline } = $derived($colors);
     // modern: the hourly views sit in cards, the edges fade into the card color
-    $: edgeColor = $designStyle === 'modern' ? $modernColors.colorModernCard : colorBackground;
+    const edgeColor = $derived($designStyle === 'modern' ? $modernColors.colorModernCard : colorBackground);
 
-    export let items: any[];
-    let collectionView: NativeViewElementNode<CollectionView>;
-    let showLeftShadowOpacity = 0;
-    let showRightShadowOpacity = 1;
+    let collectionView = $state.raw<NativeViewElementNode<CollectionView>>();
+    let showLeftShadowOpacity = $state(0);
+    let showRightShadowOpacity = $state(1);
     // modern: a chip on the left names the day of the first visible hour, once scrolled
-    let firstVisibleIndex = 0;
-    $: columnWidth = 68 * $fontScale;
-    $: dayChipText = $designStyle === 'modern' && firstVisibleIndex > 0 && items?.[firstVisibleIndex] ? formatDate(items[firstVisibleIndex].time, 'ddd', items[firstVisibleIndex].timezoneOffset) : '';
+    let firstVisibleIndex = $state(0);
+    const columnWidth = $derived(68 * $fontScale);
+    const dayChipText = $derived(
+        $designStyle === 'modern' && firstVisibleIndex > 0 && items?.[firstVisibleIndex] ? formatDate(items[firstVisibleIndex].time, 'ddd', items[firstVisibleIndex].timezoneOffset) : ''
+    );
 
     function onDataPopulated() {
         showLeftShadowOpacity = 0;
@@ -52,9 +53,9 @@
     }
 </script>
 
-<gridlayout borderBottomColor={colorOutline} borderBottomWidth={$isEInkStore ? 1 : 0} {...$$restProps}>
-    <collectionview
-        bind:this={collectionView}
+<gridlayout borderBottomColor={colorOutline} borderBottomWidth={$isEInkStore ? 1 : 0} {...rest}>
+    <CollectionViewList
+        bind:element={collectionView}
         id="hourly"
         colWidth={68 * $fontScale}
         height="100%"
@@ -65,15 +66,15 @@
         nestedScrollingEnabled={false}
         orientation="horizontal"
         rowHeight="100%"
-        on:dataPopulated={onDataPopulated}
-        on:scroll={onScrollEvent}>
-        <Template key="animated" let:item>
+        ondataPopulated={onDataPopulated}
+        onscroll={onScrollEvent}>
+        {#snippet template_animated({ item })}
             <HourlyItem animated={true} {item} />
-        </Template>
-        <Template let:item>
+        {/snippet}
+        {#snippet children({ item })}
             <HourlyItem {item} />
-        </Template>
-    </collectionview>
+        {/snippet}
+    </CollectionViewList>
     <absolutelayout
         background={`linear-gradient(to right, ${edgeColor}, ${new Color(edgeColor).setAlpha(0)})`}
         height="100%"

@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { WIDGET_NAMES, WeatherWidgetData, WidgetConfig, WidgetConfigManager, WidgetDataManager } from 'plugin-widgets';
     import { onMount } from 'svelte';
     import CActionBar from '~/components/common/CActionBar.svelte';
@@ -13,14 +13,12 @@
         config: WidgetConfig;
         sizes: { width: number; height: number }[];
     }
-</script>
 
-<script lang="ts">
     // debug: every widget preview at each of its preview sizes, with the live weather data
-    $: ({ colorOnSurface, colorOnSurfaceVariant } = $colors);
+    const { colorOnSurface, colorOnSurfaceVariant } = $derived($colors);
 
-    let widgets: GalleryWidget[] = [];
-    let data: WeatherWidgetData = null;
+    let widgets = $state.raw<GalleryWidget[]>([]);
+    let data = $state.raw<WeatherWidgetData>(null);
 
     onMount(async () => {
         const names = Object.keys(WIDGET_NAMES);
@@ -46,13 +44,14 @@
         <scrollview row={1}>
             <stacklayout padding={`8 14 ${16 + $windowInset.bottom} 14`}>
                 {#if data}
-                    {#each widgets as widget}
+                    {#each widgets as widget (widget.name)}
                         <label color={colorOnSurface} fontSize={16} fontWeight="bold" marginTop={16} text={WIDGET_NAMES[widget.name]} />
-                        {#each widget.sizes as size}
+                        {#each widget.sizes as size (`${size.width}x${size.height}`)}
+                            {@const Widget = widget.component}
                             <label color={colorOnSurfaceVariant} fontSize={12} marginTop={8} text={`${widget.name} ${size.width}x${size.height}`} />
                             <!-- neutral backdrop, like a home screen -->
                             <gridlayout backgroundColor={new Color(colorOnSurface).setAlpha(20).hex} borderRadius={16} horizontalAlignment="left" marginTop={4} padding={12}>
-                                <svelte:component this={widget.component} backgroundColor={widgetBackground()} config={widget.config} {data} {size} />
+                                <Widget backgroundColor={widgetBackground()} config={widget.config} {data} {size} />
                             </gridlayout>
                         {/each}
                     {/each}

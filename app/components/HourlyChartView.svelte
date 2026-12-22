@@ -1,6 +1,4 @@
-<svelte:options accessors />
-
-<script context="module" lang="ts">
+<script lang="ts">
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { Align, Canvas, LinearGradient, Paint, Path, Rect, RectF, Style } from '@nativescript-community/ui-canvas';
     import { CombinedChart } from '@nativescript-community/ui-chart';
@@ -26,7 +24,7 @@
     import { AxisDependency } from '@nativescript-community/ui-chart/components/YAxis';
     import { BarData } from '@nativescript-community/ui-chart/data/BarData';
     import { BarDataSet } from '@nativescript-community/ui-chart/data/BarDataSet';
-    import { onDestroy, onMount } from 'svelte';
+    import { untrack } from 'svelte';
     import BaseChart from '~/components/common/BaseChart.svelte';
     import { iconService } from '~/services/icon';
     import { WeatherProps, appPaint, convertWeatherValueToUnit, defaultPropUnit, getWeatherDataColor, getWeatherDataTitle, propToUnit, wdPaint, weatherDataService } from '~/services/weatherData';
@@ -64,51 +62,66 @@
     // itself through `ignoreForMinMax` and the `drawFill` custom renderer
     const NOT_SCALED: WeatherProps[] = [WeatherProps.iconId, WeatherProps.windBearing, WeatherProps.cloudCover];
     const NOT_HIGHLIGHTED: string[] = NOT_SCALED;
-</script>
-
-<script lang="ts">
     import { PROVIDER_PADDING } from '~/helpers/constants';
 
-    let { colorOnSurface, colorOnSurfaceVariant, colorOutline, colorSurface, colorSurfaceContainer } = $colors;
-    $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutline, colorSurface, colorSurfaceContainer } = $colors);
+    const { colorOnSurface, colorOnSurfaceVariant, colorSurface } = $derived($colors);
 
     const currentData = weatherDataService.currentWeatherData;
     const screenOrientation = undefined;
     const combinedChartData = new CombinedData();
     const hidden: string[] = [];
 
-    export let hourly: Hourly[];
-    export let dataToShow = [...new Set([WeatherProps.precipAccumulation].filter((s) => currentData.includes(s)).concat([WeatherProps.windBearing, WeatherProps.iconId, WeatherProps.temperature]))];
-    export let temperatureLineWidth = 3;
-    export let barWidth = 0.8;
-    export let fixedBarScale = false;
-    export let rightAxisSuggestedMaximum = 10;
-    // hours shown at once in portrait (default: about 10px per hour)
-    export let visibleHours: number = null;
-    export let showCurrentTimeLimitLine = true;
-    // modern: day name pills on each day change (useless for a single day chart)
-    export let showDayLabels = true;
-    export let onChartConfigure: (chart: CombinedChart) => void = null;
-    export let maxDatalength = 0;
-    export const legends = new ObservableArray([]);
-    export let startTime: number = null;
+    interface Props {
+        hourly: Hourly[];
+        dataToShow?: WeatherProps[];
+        temperatureLineWidth?: number;
+        barWidth?: number;
+        fixedBarScale?: boolean;
+        rightAxisSuggestedMaximum?: number;
+        // hours shown at once in portrait (default: about 10px per hour)
+        visibleHours?: number;
+        showCurrentTimeLimitLine?: boolean;
+        // modern: day name pills on each day change (useless for a single day chart)
+        showDayLabels?: boolean;
+        onChartConfigure?: (chart: CombinedChart) => void;
+        startTime?: number;
+        // filled by the chart with its series, for the legend of the page
+        legends?: ObservableArray<any>;
+        [key: string]: any;
+    }
+    const {
+        hourly,
+        dataToShow = [...new Set([WeatherProps.precipAccumulation].filter((prop) => currentData.includes(prop)).concat([WeatherProps.windBearing, WeatherProps.iconId, WeatherProps.temperature]))],
+        temperatureLineWidth = 3,
+        barWidth = 0.8,
+        fixedBarScale = false,
+        rightAxisSuggestedMaximum = 10,
+        visibleHours = null,
+        showCurrentTimeLimitLine = true,
+        showDayLabels = true,
+        onChartConfigure = null,
+        startTime = null,
+        legends = new ObservableArray([]),
+        ...rest
+    }: Props = $props();
 
-    let chartView: NativeViewElementNode<CombinedChart>;
+    let chartView = $state.raw<NativeViewElementNode<CombinedChart>>();
 
     let temperatureData: ValueRange;
     // plotted raw, so the left axis describes it. Every other line metric is remapped into its range
     let referenceProp: WeatherProps;
     // modern night ranges, in hours from the start
-    let nightRanges: { from: number; to: number }[] = [];
-    let startTimestamp = 0;
+    let nightRanges = $state.raw<{ from: number; to: number }[]>([]);
+    let startTimestamp = $state(0);
     let timeRange = 0;
-    let timezone;
+    let timezone = $state<string>();
+    let maxDatalength = $state(0);
     let chartNeedsZoomUpdate = false;
-    let iconCache: { [k: string]: ImageSource } = {};
-    export let chartInitialized = false;
+    let iconCache: { [key: string]: ImageSource } = {};
+    let chartInitialized = false;
     // the first frames lack the plot padding and the gradient: stay hidden until they are applied
-    let chartReady = false;
-    let nowHours: number = null;
+    let chartReady = $state(false);
+    let nowHours = $state<number>(null);
 
     export function getChart() {
         return chartView?.nativeElement;
@@ -132,16 +145,15 @@
         }
         return icon;
     }
-    onMount(async () => {
+    $effect(() => {
         Application.on(Application.orientationChangedEvent, onOrientationChanged);
-    });
-
-    onDestroy(() => {
-        Application.off(Application.orientationChangedEvent, onOrientationChanged);
-        if (__ANDROID__) {
-            Object.values(iconCache).forEach((item) => (item.android as android.graphics.Bitmap)?.recycle());
-            iconCache = null;
-        }
+        return () => {
+            Application.off(Application.orientationChangedEvent, onOrientationChanged);
+            if (__ANDROID__) {
+                Object.values(iconCache).forEach((item) => item.android?.recycle());
+                iconCache = null;
+            }
+        };
     });
 
     let lastIconHour: number;
@@ -159,7 +171,7 @@
         if (lineProps.length < 2) {
             return scaledKeys;
         }
-        const referenceRange = referenceProp === WeatherProps.temperature ? temperatureData : computeDataRange(data.map((d) => d[referenceProp]));
+        const referenceRange = referenceProp === WeatherProps.temperature ? temperatureData : computeDataRange(data.map((entry) => entry[referenceProp]));
         // a flat reference leaves nothing to map the others into, better keep the chart as it was
         if (!referenceRange || referenceRange.max <= referenceRange.min) {
             return scaledKeys;
@@ -168,7 +180,7 @@
             if (key === referenceProp) {
                 continue;
             }
-            const sourceRange = getNaturalRange(key) || computeDataRange(data.map((d) => d[key]));
+            const sourceRange = getNaturalRange(key) || computeDataRange(data.map((entry) => entry[key]));
             if (!sourceRange) {
                 continue;
             }
@@ -202,9 +214,9 @@
                     if (entry.deltaHours < min - 1 || entry.deltaHours > max + 1 || !(entry.cloudCover > 0)) {
                         continue;
                     }
-                    const x = chart.getPixelForValues(entry.deltaHours, 0, AxisDependency.LEFT).x;
+                    const pixelX = chart.getPixelForValues(entry.deltaHours, 0, AxisDependency.LEFT).x;
                     const top = contentRect.bottom - (Math.min(100, entry.cloudCover) / 100) * maxHeight;
-                    canvas.drawRoundRect(x - halfWidth, top, x + halfWidth, contentRect.bottom, radius, radius, cloudPaint);
+                    canvas.drawRoundRect(pixelX - halfWidth, top, pixelX + halfWidth, contentRect.bottom, radius, radius, cloudPaint);
                 }
             } else if (dataSet.label === WeatherProps.cloudCover) {
                 const scale = chart.yChartMax / 100;
@@ -216,17 +228,17 @@
                 superMethod();
             }
         },
-        drawIcon(canvas: Canvas, chart: CombinedChart, dataSet, dataSetIndex, entry, entryIndex, icon: any, x: number, y: number) {
+        drawIcon(canvas: Canvas, chart: CombinedChart, dataSet, dataSetIndex, entry, entryIndex, icon: any, posX: number, posY: number) {
             const date = getLocalTime(startTimestamp + entry['deltaHours'] * 3600 * 1000, timezone);
             const scaleX = chart.viewPortHandler.scaleX;
             const hour = date.valueOf() / (3600 * 1000);
             const modulo = Math.max(Math.round(timeRange / (scaleX * 10)), 1);
             if (dataSet.label === WeatherProps.iconId) {
-                const imageSource = icon as ImageSource;
+                const imageSource = icon;
                 const iconSize = 30;
                 const padding = iconService.usingProvider ? PROVIDER_PADDING : 0;
                 if ((icon && Math.abs(hour - lastIconHour) >= modulo) || (lastIconHour === undefined && hour % modulo === 0)) {
-                    const drawOffsetX = x - iconSize / 2;
+                    const drawOffsetX = posX - iconSize / 2;
                     const drawOffsetY = 0;
                     canvas.drawBitmap(
                         imageSource,
@@ -238,100 +250,100 @@
                 }
             } else if (dataSet.label === WeatherProps.windBearing) {
                 if (Math.abs(hour - lastWindIconHour) >= modulo || (lastWindIconHour === undefined && hour % modulo === 0)) {
-                    const item = entry as Hourly | DailyData;
+                    const item = entry;
                     const drawOffsetY = 40;
                     if ($designStyle === 'modern') {
                         // Tabler arrow from the data icon font, colored by speed
                         wdPaint.setTextAlign(Align.CENTER);
                         wdPaint.setTextSize(12);
                         wdPaint.setColor(isEInk ? dataSet.color : windSpeedColor(item.windSpeed, modernDataColor(WeatherProps.windBearing) ?? colorOnSurface));
-                        canvas.drawText(styledDataIcon('modern', { fontFamily: 'app', icon: icon as string }).icon, x, drawOffsetY, wdPaint);
+                        canvas.drawText(styledDataIcon('modern', { fontFamily: 'app', icon: icon }).icon, posX, drawOffsetY, wdPaint);
                     } else {
                         appPaint.setTextSize(10);
                         appPaint.color = !isEInk ? (item.windSpeed >= 70 ? '#ff0353' : item.windSpeed > 40 ? '#FFBC03' : dataSet.color) : dataSet.color;
-                        canvas.drawText(icon as string, x, drawOffsetY, appPaint);
+                        canvas.drawText(icon, posX, drawOffsetY, appPaint);
                     }
                     lastWindIconHour = hour;
                 }
             }
         },
-        drawValue(c: Canvas, chart, dataSet, dataSetIndex: number, entry, entryIndex: number, valueText: string, x: number, y: number, color: string | Color, paint: Paint) {
+        drawValue(canvas: Canvas, chart, dataSet, dataSetIndex: number, entry, entryIndex: number, valueText: string, posX: number, posY: number, color: string | Color, paint: Paint) {
             // the label keeps the real prop even when the set is plotted from a scaled one
             const yProperty = dataSet.label;
-            const value = entry as CommonWeatherData;
+            const value = entry;
             if ($designStyle === 'modern' && yProperty !== WeatherProps.temperature) {
                 return;
             }
             if (valuesToDraw.indexOf(entryIndex) !== -1) {
                 const prevValue: CommonWeatherData = entryIndex > 0 ? dataSet.getEntryForIndex(entryIndex - 1) : null;
                 // const nextValue: CommonWeatherData = entryIndex < dataSet.entryCount - 1 ? dataSet.getEntryForIndex(entryIndex + 1) : null;
-                const current = convertWeatherValueToUnit(value, yProperty as WeatherProps);
-                // const next = nextValue ? convertWeatherValueToUnit(nextValue, yProperty as WeatherProps) : null;
-                const prev = prevValue ? convertWeatherValueToUnit(prevValue, yProperty as WeatherProps) : null;
+                const current = convertWeatherValueToUnit(value, yProperty);
+                // const next = nextValue ? convertWeatherValueToUnit(nextValue, yProperty) : null;
+                const prev = prevValue ? convertWeatherValueToUnit(prevValue, yProperty) : null;
                 const showUnder = prev && current[0] < prev[0];
                 if ($designStyle === 'modern') {
                     // value labels sit 3.5px above their point when circles are off
-                    const pointY = y + 3.5;
+                    const pointY = posY + 3.5;
                     // same scale and raw (celsius) value as the line gradient (generateGradient uses -20..30)
                     pointPaint.setColor(colorSurface);
-                    c.drawCircle(x, pointY, 4.5, pointPaint);
+                    canvas.drawCircle(posX, pointY, 4.5, pointPaint);
                     pointPaint.setColor(tempColor(value.temperature, -20, 30));
-                    c.drawCircle(x, pointY, 3, pointPaint);
+                    canvas.drawCircle(posX, pointY, 3, pointPaint);
                     paint.setFontWeight($accentFontWeight);
                     paint.setColor(colorOnSurface);
-                    c.drawText(current.join(''), x, showUnder ? pointY + 16 : y - 4, paint);
+                    canvas.drawText(current.join(''), posX, showUnder ? pointY + 16 : posY - 4, paint);
                     paint.setFontWeight('normal');
                     return;
                 }
                 paint.setColor(color);
-                c.drawText(current.join(''), x, y + (showUnder ? 14 : 0), paint);
+                canvas.drawText(current.join(''), posX, posY + (showUnder ? 14 : 0), paint);
             }
         },
-        drawBar(c: Canvas, e, dataSet, left: number, top: number, right: number, bottom: number, paint: Paint) {
+        drawBar(canvas: Canvas, entry, dataSet, left: number, top: number, right: number, bottom: number, paint: Paint) {
             const chart = chartView.nativeView;
-            const precipProbability = e.precipProbability;
+            const precipProbability = entry.precipProbability;
             // a highlighted bar is drawn more opaque instead of getting a dot
-            const highlighted = chart.highlighted?.some((highlight) => highlight.x === e.deltaHours) ?? false;
+            const highlighted = chart.highlighted?.some((highlight) => highlight.x === entry.deltaHours) ?? false;
             if (isEInk) {
                 // same pattern and outline as the classic hourly bars, with our own paints: the
                 // chart paint is reused to draw the labels
                 einkBarPaint.setShader(getEInkShader());
-                c.drawRect(left, top, right, bottom, einkBarPaint);
+                canvas.drawRect(left, top, right, bottom, einkBarPaint);
                 einkOutlinePaint.setColor(colorOnSurface);
-                c.drawRect(left, top, right, bottom, einkOutlinePaint);
+                canvas.drawRect(left, top, right, bottom, einkOutlinePaint);
                 return;
             }
-            if ($designStyle === 'modern' && !hasSnowFall && e.precipColor) {
-                const fill = precipitationFill('modern', precipKind({ precipShowSnow: e.precipShowSnow, mixedRainSnow: e.mixedRainSnow }), e.precipColor, precipProbability);
+            if ($designStyle === 'modern' && !hasSnowFall && entry.precipColor) {
+                const fill = precipitationFill('modern', precipKind({ precipShowSnow: entry.precipShowSnow, mixedRainSnow: entry.mixedRainSnow }), entry.precipColor, precipProbability);
                 paint.setColor(fill.color);
                 paint.setAlpha(highlightedAlpha(fill.alpha, highlighted));
                 const radius = Math.min(MODERN_BAR_RADIUS, (right - left) / 2, (bottom - top) / 2);
-                c.drawRoundRect(left + 1, top, right - 1, bottom, radius, radius, paint);
+                canvas.drawRoundRect(left + 1, top, right - 1, bottom, radius, radius, paint);
                 return;
             }
             if ($designStyle === 'modern' && hasSnowFall) {
                 // stacked rain and snow (colors from the set): only the top of the stack is rounded
                 paint.setAlpha(highlightedAlpha(precipitationFill('modern', 'rain', '', precipProbability).alpha, highlighted));
-                const total = (e.yVals ?? []).reduce((sum, value) => sum + value, 0);
-                if (Math.abs(chart.getPixelForValues(e.deltaHours, total, AxisDependency.RIGHT).y - top) < 1) {
+                const total = (entry.yVals ?? []).reduce((sum, value) => sum + value, 0);
+                if (Math.abs(chart.getPixelForValues(entry.deltaHours, total, AxisDependency.RIGHT).y - top) < 1) {
                     const radius = Math.min(MODERN_BAR_RADIUS, (right - left) / 2, bottom - top);
                     // rounded on top only: the bottom corners are clipped away
-                    c.save();
-                    c.clipRect(left, top, right, bottom);
-                    c.drawRoundRect(left + 1, top, right - 1, bottom + radius, radius, radius, paint);
-                    c.restore();
+                    canvas.save();
+                    canvas.clipRect(left, top, right, bottom);
+                    canvas.drawRoundRect(left + 1, top, right - 1, bottom + radius, radius, radius, paint);
+                    canvas.restore();
                 } else {
-                    c.drawRect(left + 1, top, right - 1, bottom, paint);
+                    canvas.drawRect(left + 1, top, right - 1, bottom, paint);
                 }
                 return;
             }
             paint.setAlpha(highlightedAlpha(precipProbability === -1 ? 125 : precipProbability * 2.55, highlighted));
             if (hasSnowFall) {
-                c.drawRect(left + 1, top + 1, right - 0.5, bottom - 0.5, paint);
-            } else if (e.precipColor) {
-                paint.setColor(e.precipColor);
+                canvas.drawRect(left + 1, top + 1, right - 0.5, bottom - 0.5, paint);
+            } else if (entry.precipColor) {
+                paint.setColor(entry.precipColor);
                 paint.setAlpha(highlightedAlpha(precipProbability === -1 ? 125 : precipProbability * 2.55, highlighted));
-                c.drawRect(left, top, right, bottom, paint);
+                canvas.drawRect(left, top, right, bottom, paint);
             }
         }
     };
@@ -460,32 +472,32 @@
                 let lastDrawnValue: number;
                 valuesToDraw = [];
                 const nbData = sourceData.length;
-                const data = sourceData.map((d: DailyData | Hourly, index) => {
-                    const result = { ...d, deltaHours: (d.time - startTimestamp) / (3600 * 1000) };
+                const data = sourceData.map((source: DailyData | Hourly, index) => {
+                    const result = { ...source, deltaHours: (source.time - startTimestamp) / (3600 * 1000) };
                     if (result['snowfall'] > 0) {
                         hasSnowFall = true;
                     }
-                    dataToShow.forEach((k) => {
-                        if (result.hasOwnProperty(k)) {
-                            if (k === WeatherProps.iconId || k === WeatherProps.windBearing) {
+                    dataToShow.forEach((prop) => {
+                        if (result.hasOwnProperty(prop)) {
+                            if (prop === WeatherProps.iconId || prop === WeatherProps.windBearing) {
                                 result['setFakeKey'] = 1;
-                            } else if (k === WeatherProps.precipAccumulation) {
-                                // result.snow = convertWeatherValueToUnit(d, k, { round: false })[0];
-                            } else if (k === WeatherProps.temperature) {
-                                const value = d[k];
+                            } else if (prop === WeatherProps.precipAccumulation) {
+                                // result.snow = convertWeatherValueToUnit(source, prop, { round: false })[0];
+                            } else if (prop === WeatherProps.temperature) {
+                                const value = source[prop];
                                 if (value !== undefined && value !== null && !isNaN(value)) {
                                     tempMin = Math.min(tempMin, value);
                                     tempMax = Math.max(tempMax, value);
                                 }
-                                // result[k] = convertWeatherValueToUnit(d, k, { round: false })[0];
+                                // result[prop] = convertWeatherValueToUnit(source, prop, { round: false })[0];
 
                                 // compute values to draw
                                 // TODO: still needs improvement. Some "peaks/trough" are not drawn
                                 const prevValue = index > 0 ? sourceData[index - 1] : null;
                                 const nextValue = index < nbData - 1 ? sourceData[index + 1] : null;
-                                const current = convertWeatherValueToUnit(d, k);
-                                const next = nextValue ? convertWeatherValueToUnit(nextValue, k) : null;
-                                const prev = prevValue ? convertWeatherValueToUnit(prevValue, k) : null;
+                                const current = convertWeatherValueToUnit(source, prop);
+                                const next = nextValue ? convertWeatherValueToUnit(nextValue, prop) : null;
+                                const prev = prevValue ? convertWeatherValueToUnit(prevValue, prop) : null;
                                 if (
                                     next === null ||
                                     prev === null ||
@@ -496,7 +508,7 @@
                                     lastDrawnValue = current[0];
                                 }
                             } else {
-                                // result[k] = convertWeatherValueToUnit(d, k, { round: false })[0];
+                                // result[prop] = convertWeatherValueToUnit(source, prop, { round: false })[0];
                             }
                         }
                     });
@@ -512,7 +524,7 @@
                 if (modern && dataToShow.indexOf(WeatherProps.temperature) !== -1) {
                     // label the actual highs and lows
                     valuesToDraw = extremaIndexes(
-                        sourceData.map((d) => convertWeatherValueToUnit(d, WeatherProps.temperature)[0]),
+                        sourceData.map((entry) => convertWeatherValueToUnit(entry, WeatherProps.temperature)[0]),
                         1
                     );
                 }
@@ -601,9 +613,9 @@
                         }
                         case 'precipitationchart': {
                             const values = hasSnowFall
-                                ? data.map((d) => ({
-                                      ...d,
-                                      yVals: [d['rain'] || 0, d['snowfall'] || 0]
+                                ? data.map((entry) => ({
+                                      ...entry,
+                                      yVals: [entry['rain'] || 0, entry['snowfall'] || 0]
                                   }))
                                 : data;
                             const set = new BarDataSet(values, key, 'deltaHours', hasSnowFall ? undefined : key);
@@ -754,9 +766,11 @@
             showError(error);
         }
     }
-    $: if (dataToShow && chartView && hourly && $designStyle) {
-        updateLineChart(true);
-    }
+    $effect(() => {
+        if (dataToShow && chartView && hourly && $designStyle) {
+            untrack(() => updateLineChart(true));
+        }
+    });
 
     onThemeChanged(() => {
         const chart = chartView?.nativeView;
@@ -860,18 +874,20 @@
         const nextDay = (day: number) => getStartOfDay(day + 36 * 3600 * 1000, timezone).valueOf();
         // hourly data can come without a timezone (local time)
         for (let day = nextDay(getStartOfDay(startTimestamp, timezone).valueOf()); day <= end; day = nextDay(day)) {
-            const x = chart.getPixelForValues((day - startTimestamp) / (3600 * 1000), 0, AxisDependency.LEFT).x;
+            const labelX = chart.getPixelForValues((day - startTimestamp) / (3600 * 1000), 0, AxisDependency.LEFT).x;
             const dayText = formatTime(day, `ddd ${dailyDateFormat}`, timezone);
             nightPaint.setColor(colorSurface);
             nightPaint.setAlpha(220);
-            canvas.drawRoundRect(x + 2, labelTop, x + 10 * $fontScale + dayLabelPaint.measureText(dayText), labelTop + labelHeight, labelHeight / 2, labelHeight / 2, nightPaint);
-            canvas.drawText(dayText, x + 6 * $fontScale, labelTop + 12 * $fontScale, dayLabelPaint);
+            canvas.drawRoundRect(labelX + 2, labelTop, labelX + 10 * $fontScale + dayLabelPaint.measureText(dayText), labelTop + labelHeight, labelHeight / 2, labelHeight / 2, nightPaint);
+            canvas.drawText(dayText, labelX + 6 * $fontScale, labelTop + 12 * $fontScale, dayLabelPaint);
         }
         canvas.restore();
     }
-    $: if (visibleHours && maxDatalength && chartView?.nativeView) {
-        chartView.nativeView.setScale(zoomScale(), 1);
-    }
+    $effect(() => {
+        if (visibleHours && maxDatalength && chartView?.nativeView) {
+            chartView.nativeView.setScale(zoomScale(), 1);
+        }
+    });
     // modern chart page reset button: back to the asked visible hours after a pinch or a pan
     export function resetVisibleHours() {
         const chart = chartView?.nativeView;
@@ -910,7 +926,7 @@
     function onChartPostDraw(event) {
         if (!lastGradient) {
             // we need to wait for offsets to be calculated before we can compute the gradient
-            const chart = event.object as CombinedChart;
+            const chart = event.object;
             updateGradient();
             setTimeout(() => {
                 chart.invalidate();
@@ -931,22 +947,22 @@
     }
 
     // the dot of the temperature follows the color of its line at that point
-    function highlightColor(dataSet, highlight: Highlight) {
-        return dataSet.label === WeatherProps.temperature ? tempColor((highlight.entry as CommonWeatherData).temperature, -20, 30) : undefined;
+    function highlightColor(dataSet, highlight: Highlight<CommonWeatherData>) {
+        return dataSet.label === WeatherProps.temperature ? tempColor(highlight.entry.temperature, -20, 30) : undefined;
     }
 
     function highlightOnDate(timestamp: number) {
         const chart = chartView?.nativeView;
-        const x = highlightHour(timestamp, startTimestamp);
-        if (chart && x !== null) {
-            // DEV_LOG && console.log('highlightOnDate', timestamp,  dayjs(timestamp),startTimestamp, x);
-            const highlights = chart.getHighlightByXValue(x);
+        const hourX = highlightHour(timestamp, startTimestamp);
+        if (chart && hourX !== null) {
+            // DEV_LOG && console.log('highlightOnDate', timestamp,  dayjs(timestamp),startTimestamp, hourX);
+            const highlights = chart.getHighlightByXValue(hourX);
             chart.highlight(highlights);
         }
     }
     // the whole hour at the highlighted time, like the hourly popover
-    function highlightCard(highlights: Highlight[]) {
-        const item = highlights[0].entry as CommonWeatherData;
+    function highlightCard(highlights: Highlight<CommonWeatherData>[]) {
+        const item = highlights[0].entry;
         return hourlyCardContent(item, {
             legendKeys: dataToShow,
             image: getIcon(item.iconId, item.isDay),
@@ -1096,7 +1112,7 @@
     // }
 </script>
 
-<gridlayout {...$$restProps}>
+<gridlayout {...rest}>
     <BaseChart
         customRenderer={hourlyRenderer}
         {highlightCard}

@@ -1,11 +1,11 @@
 import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
-import { Color, View } from '@nativescript/core';
+import { Color } from '@nativescript/core';
 import { screenHeightDips } from '~/variables';
 
-export async function pickColor(color: Color | string, { alpha = true, anchor }: { alpha?: boolean; anchor?: View } = {}) {
+export async function pickColor(color: Color | string, { alpha = true }: { alpha?: boolean } = {}) {
     const ColorPicker = (await import('@shared/components/ColorPicker.svelte')).default;
     return showBottomSheet<Color>({
-        parent: anchor,
+        parent: null,
         view: ColorPicker,
         skipCollapsedState: true,
         props: {

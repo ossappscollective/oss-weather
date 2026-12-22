@@ -1,6 +1,6 @@
 <script lang="ts">
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { titlecase } from '@nativescript-community/l';
-    import { Template } from '@nativescript-community/svelte-native/components';
     import { Color, Screen } from '@nativescript/core';
     import { formatDate, l, lc } from '~/helpers/locale';
     import type { Alert } from '~/services//providers/weather';
@@ -11,13 +11,12 @@
         return alert.start > now ? 'upcoming' : 'active';
     }
 
-    export let alerts: Alert[];
     // alerts carry no timezone: the end time is shown in the location's local time
-    export let timezone: string = undefined;
+    const { alerts, timezone }: { alerts: Alert[]; timezone?: string } = $props();
     // the sheet opens at its `peekHeight`; a full height content lets it expand up to the top while scrolling
-    $: sheetHeight = Screen.mainScreen.heightDIPs - $windowInset.top;
-    $: ({ colorOnSurfaceVariant, colorOutlineVariant, colorSurface } = $colors);
-    $: modern = $designStyle === 'modern';
+    const sheetHeight = $derived(Screen.mainScreen.heightDIPs - $windowInset.top);
+    const { colorOnSurfaceVariant, colorOutlineVariant, colorSurface } = $derived($colors);
+    const modern = $derived($designStyle === 'modern');
     const now = Date.now();
 </script>
 
@@ -29,8 +28,8 @@
             <label class="modernCardTitle" padding="10 0 0 0" text={alerts.length > 1 ? alerts.length + ' ' + l('alerts') : titlecase(l('alerts'))} />
         </stacklayout>
     {/if}
-    <collectionview id="scrollView" height={sheetHeight} iosIgnoreSafeArea={true} items={alerts} row={1}>
-        <Template let:item>
+    <CollectionViewList id="scrollView" height={sheetHeight} iosIgnoreSafeArea={true} items={alerts} row={1}>
+        {#snippet children({ item })}
             {#if modern}
                 <gridlayout class="modernCard" columns="auto,*" padding="12 14" rows="auto,auto,auto">
                     <label class="modernTile modernTileRound" color={item.color || '#EF9F27'} text="mdi-alert" verticalAlignment="top" verticalTextAlignment="center" />
@@ -67,6 +66,6 @@
                     </gridlayout>
                 </gridlayout>
             {/if}
-        </Template>
-    </collectionview>
+        {/snippet}
+    </CollectionViewList>
 </gesturerootview>

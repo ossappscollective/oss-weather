@@ -30,7 +30,7 @@ const weatherLocation: WeatherLocation = { name: 'Dublin', coord: { lat: 53.4, l
 const METAR_ICON = 300;
 const PROVIDER_ICON = 804;
 
-function weatherData(currently: object) {
+function weatherData(currently: object): any {
     const startOfHour = now.startOf('h').valueOf();
     return {
         time: now.valueOf(),
@@ -38,7 +38,7 @@ function weatherData(currently: object) {
         daily: { data: [{ time: now.startOf('d').valueOf(), iconId: PROVIDER_ICON }] },
         hourly: [{ time: startOfHour, iconId: PROVIDER_ICON, temperature: 10 }],
         alerts: []
-    } as any;
+    };
 }
 
 function currentItem(currently: object) {

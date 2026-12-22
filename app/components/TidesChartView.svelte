@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { Align, Canvas, Paint } from '@nativescript-community/ui-canvas';
     import { CombinedChart } from '@nativescript-community/ui-chart';
     import { AxisBase } from '@nativescript-community/ui-chart/components/AxisBase';
@@ -7,6 +7,7 @@
     import { CombinedData } from '@nativescript-community/ui-chart/data/CombinedData';
     import { LineData } from '@nativescript-community/ui-chart/data/LineData';
     import { LineDataSet, Mode } from '@nativescript-community/ui-chart/data/LineDataSet';
+    import { ValueFormatter } from '@nativescript-community/ui-chart/formatter/ValueFormatter';
     import type { Highlight } from '@nativescript-community/ui-chart/highlight/Highlight';
     import { Color } from '@nativescript/core';
     import BaseChart from '~/components/common/BaseChart.svelte';
@@ -15,10 +16,24 @@
     import { formatTime, getStartOfDay, lc } from '~/helpers/locale';
     import { modernColors } from '~/helpers/modernTheme';
     import type { Tide } from '~/services/providers/weather';
-    import { colors, designStyle, fontScale, onFontScaleChanged } from '~/variables';
+    import { colors, designStyle, fontScale, onFontScaleChanged, onUnitsChanged, unitsSettings } from '~/variables';
+    import { formatValueToUnit } from '~/helpers/formatter';
     import { onThemeChanged } from '~/helpers/theme';
+    import { UNITS, UNIT_FAMILIES } from '~/helpers/units';
     import { DAY_X, MINUTES_PER_X, labelPlacement, tideAtX, tideChartData, tideX } from './TidesChart';
+    import { untrack } from 'svelte';
     import { get } from 'svelte/store';
+
+    // digits: 10 for 1 decimal, 100 for 2
+    function formatHeight(height: number, digits: number) {
+        return formatValueToUnit(height, unitsSettings[UNIT_FAMILIES.Distance], UNITS.Meters, { digits });
+    }
+
+    class MetersFormatter extends ValueFormatter {
+        getFormattedValue(value: number) {
+            return formatHeight(value, 100);
+        }
+    }
 
     const labelPaint = new Paint();
     labelPaint.setTextAlign(Align.CENTER);
@@ -26,20 +41,14 @@
     const seaLevelPaint = new Paint();
     const HIGH_COLOR = '#0288d1';
     const LOW_COLOR = '#80cbc4';
-</script>
-
-<script lang="ts">
     import type { Dayjs } from 'dayjs';
 
-    export let tides: Tide[] = [];
-    export let startTime: Dayjs;
-    export let timezone;
+    const { tides = [], startTime, timezone, ...rest }: { tides?: Tide[]; startTime: Dayjs; timezone: string; [key: string]: any } = $props();
 
-    let { colorOnSurface } = $colors;
-    $: ({ colorOnSurface } = $colors);
-    $: modern = $designStyle === 'modern';
+    const { colorOnSurface } = $derived($colors);
+    const modern = $derived($designStyle === 'modern');
 
-    let chartView: NativeViewElementNode<CombinedChart>;
+    let chartView = $state.raw<NativeViewElementNode<CombinedChart>>();
     let chartInitialized = false;
 
     function updateTheme() {
@@ -58,9 +67,9 @@
             chart.leftAxis.textColor = chart.xAxis.textColor = newColor;
             const dataSets = chart.data?.dataSets;
             if (dataSets) {
-                dataSets.forEach((d) => {
-                    if (d.drawValuesEnabled) {
-                        d.valueTextColor = newColor;
+                dataSets.forEach((dataSet) => {
+                    if (dataSet.drawValuesEnabled) {
+                        dataSet.valueTextColor = newColor;
                     }
                 });
                 chart.invalidate();
@@ -68,6 +77,7 @@
         }
     });
 
+    onUnitsChanged(() => chartView?.nativeView?.invalidate());
     onFontScaleChanged(() => {
         chartView?.nativeView?.invalidate();
     });
@@ -146,11 +156,7 @@
             tidesSet.drawValuesEnabled = true;
             tidesSet.valueTextSize = 11 * $fontScale;
             tidesSet.valueTextColor = colorOnSurface;
-            tidesSet.valueFormatter = {
-                getFormattedValue(value: number, entry?) {
-                    return value.toFixed(2) + 'm';
-                }
-            } as any;
+            tidesSet.valueFormatter = new MetersFormatter();
 
             const data = new CombinedData();
             data.lineData = new LineData([curveSet, tidesSet]);
@@ -168,32 +174,30 @@
         chart.invalidate();
     }
 
-    $: {
-        try {
-            if (chartView) {
-                updateChartData();
-            }
-        } catch (err) {
-            // ignore
+    $effect(() => {
+        if (chartView) {
+            void tides;
+            void startTime;
+            untrack(updateChartData);
         }
-    }
+    });
 
     function highlightCard(highlights: Highlight[], chart: CombinedChart): HighlightCardContent {
-        const x = highlights[0].x;
+        const highlightX = highlights[0].x;
         const time = getComputeStartTime()
-            .add(x * MINUTES_PER_X, 'minutes')
+            .add(highlightX * MINUTES_PER_X, 'minutes')
             .valueOf();
-        const tide = tideAtX(tides, getComputeStartTime().valueOf(), x);
+        const tide = tideAtX(tides, getComputeStartTime().valueOf(), highlightX);
         if (tide) {
             const isHigh = tide.type === 'high';
             return {
                 title: formatTime(tide.time, undefined, timezone),
                 rows: [
-                    { name: lc(isHigh ? 'tide_high' : 'tide_low'), color: isHigh ? HIGH_COLOR : LOW_COLOR, text: tide.height.toFixed(2) + 'm', extra: tide.coef != null ? `(${tide.coef})` : undefined }
+                    { name: lc(isHigh ? 'tide_high' : 'tide_low'), color: isHigh ? HIGH_COLOR : LOW_COLOR, text: formatHeight(tide.height, 100), extra: tide.coef != null ? `(${tide.coef})` : undefined }
                 ]
             };
         }
-        return { title: formatTime(time, undefined, timezone), rows: [{ name: lc('tides'), color: HIGH_COLOR, text: highlights[0].entry['y'].toFixed(2) + 'm' }] };
+        return { title: formatTime(time, undefined, timezone), rows: [{ name: lc('tides'), color: HIGH_COLOR, text: formatHeight(highlights[0].entry['y'], 100) }] };
     }
 
     // the curve only is highlighted: its points are every 10 minutes
@@ -203,11 +207,11 @@
 
     // the height of a tide at the start or the end of the day stays in the chart
     const customRenderer = {
-        drawValue(canvas: Canvas, chart: CombinedChart, dataSet, dataSetIndex: number, entry, entryIndex: number, valueText: string, x: number, y: number, color: string | Color, paint: Paint) {
+        drawValue(canvas: Canvas, chart: CombinedChart, dataSet, dataSetIndex: number, entry, entryIndex: number, valueText: string, posX: number, posY: number, color: string | Color, paint: Paint) {
             const content = chart.viewPortHandler.contentRect;
             const halfWidth = paint.measureText(valueText) / 2;
             paint.setColor(color);
-            canvas.drawText(valueText, Math.min(Math.max(x, content.left + halfWidth), content.right - halfWidth), y, paint);
+            canvas.drawText(valueText, Math.min(Math.max(posX, content.left + halfWidth), content.right - halfWidth), posY, paint);
         }
     };
 
@@ -224,16 +228,16 @@
         tides.forEach((tide) => {
             const isHigh = tide.type === 'high';
             const timeText = (isHigh ? '▲ ' : '▼ ') + formatTime(tide.time, undefined, timezone);
-            const heightText = tide.height.toFixed(1) + 'm' + (tide.coef != null ? ` (${tide.coef})` : '');
+            const heightText = formatHeight(tide.height, 10) + (tide.coef != null ? ` (${tide.coef})` : '');
             const pointX = chart.getTransformer(AxisDependency.LEFT).getPixelForValues(tideX(tide, dayStart), 0).x;
             const halfWidth = Math.max(labelPaint.measureText(timeText), labelPaint.measureText(heightText)) / 2;
             // a tide at the start or the end of the day keeps its labels in the chart: against its edge
-            const { align, x } = labelPlacement(pointX, halfWidth, content.left, content.right);
+            const { align, x: labelX } = labelPlacement(pointX, halfWidth, content.left, content.right);
             labelPaint.setTextAlign(align === 'left' ? Align.LEFT : align === 'right' ? Align.RIGHT : Align.CENTER);
             labelPaint.color = isHigh ? HIGH_COLOR : LOW_COLOR;
-            canvas.drawText(timeText, x, content.bottom + 18 * $fontScale, labelPaint);
+            canvas.drawText(timeText, labelX, content.bottom + 18 * $fontScale, labelPaint);
             labelPaint.color = colorOnSurface;
-            canvas.drawText(heightText, x, content.bottom + 34 * $fontScale, labelPaint);
+            canvas.drawText(heightText, labelX, content.bottom + 34 * $fontScale, labelPaint);
             labelPaint.setTextAlign(Align.CENTER);
         });
     }
@@ -255,4 +259,4 @@
     timeGrid={false}
     {timezone}
     bind:chartView
-    {...$$restProps} />
+    {...rest} />

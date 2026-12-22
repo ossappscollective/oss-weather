@@ -1,0 +1,20 @@
+{
+  "app/components/settings/Settings.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "map/src/App.svelte": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "svelte-native/no-event-directive": {
+      "count": 4
+    }
+  },
+  "plugin-widgets/src/android/widgetconfigactivity.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  }
+}

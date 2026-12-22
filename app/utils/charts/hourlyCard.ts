@@ -27,8 +27,8 @@ export function hourlyCardData(item: CommonWeatherData, legendKeys: string[] = [
         data = data.filter((entry) => isChartedKey(entry.key, legendKeys));
     }
     const shownKeys = data.map((entry) => entry.key);
-    const missingChartKeys = legendKeys.filter((key) => shownKeys.indexOf(key) === -1 && PRECIPITATION_KEYS.indexOf(key) === -1 && key !== WeatherProps.iconId && key !== WeatherProps.windBearing);
-    data = data.concat(missingChartKeys.map((key) => weatherDataService.getChartItemData(key as WeatherProps, item, 'hourly')).filter((entry) => !!entry));
+    const missingChartKeys = legendKeys.filter((key): key is WeatherProps => shownKeys.indexOf(key) === -1 && PRECIPITATION_KEYS.indexOf(key) === -1 && key !== WeatherProps.iconId && key !== WeatherProps.windBearing);
+    data = data.concat(missingChartKeys.map((key) => weatherDataService.getChartItemData(key, item, 'hourly')).filter((entry) => !!entry));
     return data;
 }
 

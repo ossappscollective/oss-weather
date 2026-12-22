@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts">
     // Auto-generated Svelte Native component for widget "DailyWeatherWidget"
     import { Template } from '@nativescript-community/svelte-native/components';
     import { formatDate, l, lc } from '~/helpers/locale';
@@ -8,18 +8,21 @@
     import { colors } from '~/variables';
     import WidgetChips from 'plugin-widgets/svelte/WidgetChips.svelte';
     import type { WeatherWidgetData, WidgetConfig } from 'plugin-widgets/WidgetTypes';
-</script>
-<script lang="ts">
-    export let config: WidgetConfig;
-    export let data: WeatherWidgetData;
-    export let size: { width: number; height: number };
 
-    $: fontScaleFactor = (config?.settings?.fontScale ?? 100) / 100;
-    $: ({ colorOnSurface, colorSurfaceVariant } = $colors);
-    $: widgetColor = config.settings.color === null ? colorOnSurface : config.settings.color;
+    interface Props {
+        config: WidgetConfig;
+        data: WeatherWidgetData;
+        size: { width: number; height: number };
+        [key: string]: any;
+    }
+    const { config, data, size, ...rest }: Props = $props();
+
+    const fontScaleFactor = $derived((config?.settings?.fontScale ?? 100) / 100);
+    const { colorOnSurface, colorSurfaceVariant } = $derived($colors);
+    const widgetColor = $derived(config.settings.color === null ? colorOnSurface : config.settings.color);
 </script>
 
-<gridlayout width={size.width} height={size.height} {...$$restProps} class="widget-container">
+<gridlayout width={size.width} height={size.height} {...rest} class="widget-container">
     {#if size.width >= 250 && size.height < 170}
         <stacklayout paddingLeft={12} paddingRight={12} paddingTop={10} paddingBottom={10} orientation="vertical">
             <gridlayout columns="*,auto,4,auto" rows="auto">
@@ -29,7 +32,7 @@
                 <label text={data.description} fontSize={(12) * fontScaleFactor} maxLines={1} opacity={0.6} color={widgetColor} col={3} verticalAlignment="center"></label>
             </gridlayout>
                 <gridlayout columns={(data.dailyData?.slice(0, size.width >= 340 ? 5 : 4) ?? []).map(() => '*').join(',')} rows="auto">
-                    {#each (data.dailyData?.slice(0, size.width >= 340 ? 5 : 4) ?? []) as item, index}
+                    {#each (data.dailyData?.slice(0, size.width >= 340 ? 5 : 4) ?? []) as item, index (index)}
                     <stacklayout orientation="vertical" col={index}>
                         <label text={item.day} fontSize={(13) * fontScaleFactor} maxLines={1} fontWeight="500" color={widgetColor} horizontalAlignment="center"></label>
                         <absolutelayout height={2} horizontalAlignment="center"></absolutelayout>
@@ -59,7 +62,7 @@
                 <label text={data.description} fontSize={(12) * fontScaleFactor} maxLines={1} opacity={0.6} color={widgetColor} col={3} verticalAlignment="center"></label>
             </gridlayout>
             <stacklayout orientation="vertical">
-                {#each (data.dailyData?.slice(0, size.height >= 394 ? 8 : size.height >= 351 ? 7 : size.height >= 308 ? 6 : size.height >= 265 ? 5 : size.height >= 222 ? 4 : size.height >= 179 ? 3 : 2) ?? []) as item, index}
+                {#each (data.dailyData?.slice(0, size.height >= 394 ? 8 : size.height >= 351 ? 7 : size.height >= 308 ? 6 : size.height >= 265 ? 5 : size.height >= 222 ? 4 : size.height >= 179 ? 3 : 2) ?? []) as item, index (index)}
                 {#if size.width < 250}
                     <gridlayout paddingTop={3} paddingBottom={3} columns="auto,6,auto,4,*,auto" rows="auto">
                         <image src={(typeof item.iconPath === 'string' && item.iconPath.startsWith('/') ? item.iconPath : iconService.getIconPath(item.iconPath, true, false, config.iconSet))} width={22} height={22} col={0} verticalAlignment="center"></image>

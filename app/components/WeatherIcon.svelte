@@ -1,50 +1,31 @@
-<script context="module" lang="ts">
-    import { iconService } from '~/services/icon';
-    import { conditionalEvent, createEventDispatcher } from '@shared/utils/svelte/ui';
-    import { PROVIDER_PADDING } from '~/helpers/constants';
-</script>
-
 <script lang="ts">
-    const dispatch = createEventDispatcher();
-    export let isUserInteractionEnabled = true;
-    export let iconData: [number, boolean];
-    export let size: number = 40;
-    // export let autoPlay = true;
-    export let animated = false;
-    let usingProvider = false;
+    import { iconService } from '~/services/icon';
+    import { PROVIDER_PADDING } from '~/helpers/constants';
 
-    $: usingLottie = animated && iconService.usingLottie;
-    let iconSrc: string;
-    $: {
-        if (iconData) {
-            iconSrc = iconService.getIconPath(iconData[0], iconData[1], animated);
-            usingProvider = iconService.usingProvider;
-        } else {
-            iconSrc = null;
-        }
-    }
+    const {
+        isUserInteractionEnabled = true,
+        iconData,
+        size = 40,
+        animated = false,
+        ontap,
+        ...rest
+    }: { isUserInteractionEnabled?: boolean; iconData: [number, boolean]; size?: number; animated?: boolean; ontap?: (event) => void; [key: string]: any } = $props();
+
+    const usingLottie = $derived(animated && iconService.usingLottie);
+    const icon = $derived(iconData ? { src: iconService.getIconPath(iconData[0], iconData[1], animated), usingProvider: iconService.usingProvider } : { src: null, usingProvider: false });
+    const tapHandler = $derived(isUserInteractionEnabled ? ontap : undefined);
 </script>
 
 {#if usingLottie}
-    <lottie
-        {...$$restProps}
-        async={false}
-        autoPlay={true}
-        height={size}
-        {isUserInteractionEnabled}
-        loop={true}
-        progress={0.5}
-        src={iconSrc}
-        width={size}
-        use:conditionalEvent={{ condition: !!isUserInteractionEnabled, event: 'tap', callback: (event) => dispatch('tap', event) }} />
+    <lottie {...rest} async={false} autoPlay={true} height={size} {isUserInteractionEnabled} loop={true} ontap={tapHandler} progress={0.5} src={icon.src} width={size} />
 {:else}
     <image
-        height={size - (usingProvider ? 2 * PROVIDER_PADDING : 0)}
+        height={size - (icon.usingProvider ? 2 * PROVIDER_PADDING : 0)}
         horizontalAlignment="center"
         {isUserInteractionEnabled}
-        src={iconSrc}
+        ontap={tapHandler}
+        src={icon.src}
         verticalAlignment="center"
-        width={size - (usingProvider ? 2 * PROVIDER_PADDING : 0)}
-        {...$$restProps}
-        use:conditionalEvent={{ condition: !!isUserInteractionEnabled, event: 'tap', callback: (event) => dispatch('tap', event) }} />
+        width={size - (icon.usingProvider ? 2 * PROVIDER_PADDING : 0)}
+        {...rest} />
 {/if}

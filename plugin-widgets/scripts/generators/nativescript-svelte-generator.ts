@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * NativeScript Svelte Component Generator
- * Generates Svelte Native (Svelte 4) components from JSON widget layouts.
+ * Generates Svelte Native (Svelte 5, runes) components from JSON widget layouts.
  *
- * - All static element properties (color, text, size...) are exported as Svelte `export let` props
+ * - All static element properties (color, text, size...) are declared as Svelte `$props()`
  *   so consumers can override them.
  * - Dynamic bindings ({{...}} placeholders) are converted into Svelte expressions
  *   and reference `data` or `item` depending on context.
@@ -1263,7 +1263,7 @@ function generateMarkup(
         }
         if (innerTemplate) {
             const templateIndent = indent + '    ';
-            childrenMarkup = `\n${templateIndent}{#each ${forEachItems} as item, index}\n${innerTemplate}\n${templateIndent}{/each}\n${indent}`;
+            childrenMarkup = `\n${templateIndent}{#each ${forEachItems} as item, index (index)}\n${innerTemplate}\n${templateIndent}{/each}\n${indent}`;
         }
     } else if (childMarkups.length > 0) {
         childrenMarkup = '\n' + childMarkups.join('\n') + '\n' + indent;
@@ -1325,7 +1325,7 @@ function generateSvelteComponent(layout: WidgetLayout): string {
     // Check if widget uses dayMonth date style (needs formatDateWithoutYear helper)
     const usesDayMonth = JSON.stringify(layout).includes('"style":"dayMonth"');
 
-    let script = `<script context="module" lang="ts">\n`;
+    let script = `<script lang="ts">\n`;
     script += `    // Auto-generated Svelte Native component for widget "${layout.name}"\n`;
     // script += `    import type { Writable } from 'svelte/store';\n`;
     script += `    import { Template } from '@nativescript-community/svelte-native/components';\n`;
@@ -1339,16 +1339,14 @@ function generateSvelteComponent(layout: WidgetLayout): string {
     if (JSON.stringify(layout).includes('"type":"chips"')) script += `    import WidgetChips from 'plugin-widgets/svelte/WidgetChips.svelte';\n`;
     if (JSON.stringify(layout).includes('"type":"hourlyChart"')) script += `    import WidgetHourlyChart from 'plugin-widgets/svelte/WidgetHourlyChart.svelte';\n`;
     script += `    import type { WeatherWidgetData, WidgetConfig } from 'plugin-widgets/WidgetTypes';\n`;
-    script += `</script>\n`;
-    script += `<script lang="ts">\n`;
-
-    // Export props with proper typing
-    script += `    export let config: WidgetConfig;\n`;
-    script += `    export let data: WeatherWidgetData;\n`;
-    // script += `    export let width: number = ${layout.supportedSizes?.[0]?.width ?? 160};\n`;
-    // script += `    export let height: number = ${layout.supportedSizes?.[0]?.height ?? 160};\n`;
-    script += `    export let size: { width: number; height: number };\n\n`;
-    script += `    $: fontScaleFactor = (config?.settings?.fontScale ?? 100) / 100;\n`;
+    script += `\n    interface Props {\n`;
+    script += `        config: WidgetConfig;\n`;
+    script += `        data: WeatherWidgetData;\n`;
+    script += `        size: { width: number; height: number };\n`;
+    script += `        [key: string]: any;\n`;
+    script += `    }\n`;
+    script += `    const { config, data, size, ...rest }: Props = $props();\n\n`;
+    script += `    const fontScaleFactor = $derived((config?.settings?.fontScale ?? 100) / 100);\n`;
 
     // Compile top-level color if present
     let defaultColorRef: string | undefined;
@@ -1361,7 +1359,7 @@ function generateSvelteComponent(layout: WidgetLayout): string {
     // If we have used color tokens, generate reactive destructuring from $colors
     if (usedColors.size > 0) {
         const vars = Array.from(usedColors).sort().join(', ');
-        script += `    $: ({ ${vars} } = $colors);\n`;
+        script += `    const { ${vars} } = $derived($colors);\n`;
     }
 
     if (colorAttr) {
@@ -1370,7 +1368,7 @@ function generateSvelteComponent(layout: WidgetLayout): string {
         if (match) {
             const colorExpr = match[1] || match[2];
             // Add widgetColor const declaration after script imports
-            script += `    $: widgetColor = ${colorExpr};\n`;
+            script += `    const widgetColor = $derived(${colorExpr});\n`;
             defaultColorRef = 'widgetColor';
         }
     }
@@ -1386,7 +1384,7 @@ function generateSvelteComponent(layout: WidgetLayout): string {
 
     // Build top-level wrapper element (container)
     const wrapperAttrs: string[] = [];
-    wrapperAttrs.push(`width={size.width}`, `height={size.height}`, `{...$$restProps}`);
+    wrapperAttrs.push(`width={size.width}`, `height={size.height}`, `{...rest}`);
     if (layout.background?.color) {
         const v = layout.background.color;
         const attrBg = buildAttribute(widgetName, 'backgroundColor', v, ['root'], 'data', usedColors);

@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { showSnack } from '~/utils/ui/snack';
     import { Color, ObservableArray, Page, Screen, View, path } from '@nativescript/core';
     import { modernColors } from '~/helpers/modernTheme';
@@ -24,7 +24,6 @@
     import { VerticalPosition } from '@nativescript-community/ui-popover';
     import { closePopover } from '@nativescript-community/ui-popover/svelte5';
     import IconButton from '@shared/components/IconButton.svelte';
-    import { Template } from 'svelte-native/components';
     import { NativeViewElementNode } from 'svelte-native/dom';
     import { queryTimezone } from '~/helpers/favorites';
     import { onThemeChanged } from '~/helpers/theme';
@@ -36,45 +35,41 @@
         const data = (await import(`plugin-widgets/widgets/${widgetClass}.json`)).default;
         return data;
     }
-</script>
 
-<script lang="ts">
-    let { colorOnBackground, colorOnSurface, colorOnSurfaceVariant, colorOutline, colorPrimary, colorSurfaceContainer } = $colors;
-    $: ({ colorOnBackground, colorOnSurface, colorOnSurfaceVariant, colorOutline, colorPrimary, colorSurfaceContainer } = $colors);
+    type SettingsItem = Record<string, any>;
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
+    const { colorOnBackground, colorOnSurface, colorOnSurfaceVariant, colorOutline } = $derived($colors);
 
-    // Props
-    export let widgetClass: string = '';
-    export let widgetId: string = '';
-    export let modalMode: boolean = false;
-    export let isKindConfig: boolean = false; // true for per-kind config, false for per-instance
-    export let onMenuIcon = null;
+    interface Props {
+        widgetClass?: string;
+        widgetId?: string;
+        modalMode?: boolean;
+        // true for per-kind config, false for per-instance
+        isKindConfig?: boolean;
+        onMenuIcon?: () => void;
+    }
+    const { widgetClass = '', widgetId = '', modalMode = false, isKindConfig = false, onMenuIcon = null }: Props = $props();
 
-    let collectionView: NativeViewElementNode<CollectionView>;
+    let collectionView = $state.raw<NativeViewElementNode<CollectionView>>();
     let page: NativeViewElementNode<Page>;
 
     // State
-    let config: WidgetConfig = null;
-    let previewData: WeatherWidgetData = null;
-    let actualPreviewData: WeatherWidgetData = null;
-    let previewConfig: {
+    // replaced as a whole when it changes: the template reads it
+    let config = $state.raw<WidgetConfig>(null);
+    let previewData = $state.raw<WeatherWidgetData>(null);
+    let previewConfig = $state.raw<{
         name: string;
         displayName: string;
         description: string;
         supportedSizes: { width: number; height: number; family: string }[];
         preview: { sizes: { width: number; height: number }[]; fakeData: WeatherWidgetData };
         settings?: Record<string, any>;
-    } = null;
+    }>(null);
     // const previewSet: string = 'default';
-    let previewSize: { width: number; height: number } = null;
+    let previewSize = $state.raw<{ width: number; height: number }>(null);
     loadConfig();
 
-    $: {
-        if (previewData) {
-            actualPreviewData = Object.assign({}, previewData, { locationName: config?.locationName });
-        } else {
-            actualPreviewData = null;
-        }
-    }
+    const actualPreviewData = $derived(previewData ? Object.assign({}, previewData, { locationName: config?.locationName }) : null);
     function getWidgetTitle(): string {
         if (widgetClass && WIDGET_NAMES[widgetClass]) {
             const baseName = WIDGET_NAMES[widgetClass];
@@ -210,9 +205,9 @@
         try {
             const result = await selectValue(
                 [{ title: lc('auto'), data: null }].concat(
-                    getWeatherProviderKeys().map((p) => ({
-                        title: lc('provider.' + p),
-                        data: p
+                    getWeatherProviderKeys().map((provider) => ({
+                        title: lc('provider.' + provider),
+                        data: provider
                     }))
                 ),
                 config.provider,
@@ -231,9 +226,9 @@
     async function selectModel(item) {
         try {
             const modelOptions = [{ title: lc('auto'), data: null }].concat(
-                Object.keys(OpenMeteoModels).map((k) => ({
-                    title: OpenMeteoModels[k],
-                    data: k
+                Object.keys(OpenMeteoModels).map((key) => ({
+                    title: OpenMeteoModels[key],
+                    data: key
                 }))
             );
 
@@ -377,26 +372,29 @@
     onFontScaleChanged(refreshCollectionViewVisibleItems);
     onThemeChanged(refreshCollectionView);
 
-    let widgetComponent = null;
-    if (widgetClass) {
-        import(`plugin-widgets/svelte/generated/${widgetClass}View.generated.svelte`).then((component) => {
-            DEV_LOG && console.log('widgetComponent', component);
-            widgetComponent = component.default;
-        });
-    }
-    $: widgetSize = previewSize ?? { width: 160, height: 160 };
+    let widgetComponent = $state.raw(null);
+    $effect(() => {
+        if (widgetClass) {
+            import(`plugin-widgets/svelte/generated/${widgetClass}View.generated.svelte`).then((component) => {
+                DEV_LOG && console.log('widgetComponent', component);
+                widgetComponent = component.default;
+            });
+        }
+    });
+    const widgetSize = $derived(previewSize ?? { width: 160, height: 160 });
 
-    DEV_LOG && console.log('widgetComponent', !!widgetComponent);
-    $: DEV_LOG && console.log('previewData', JSON.stringify(previewData));
-    $: DEV_LOG && console.log('widgetSize', widgetSize);
+    $effect(() => {
+        DEV_LOG && console.log('previewData', JSON.stringify(previewData));
+        DEV_LOG && console.log('widgetSize', widgetSize);
+    });
 
     async function changeColor(item, event) {
         try {
-            const newColor = await pickColor(item.color, { anchor: event.object });
+            const newColor = await pickColor(item.color);
             if (newColor) {
                 item.color = newColor.hex;
                 config.settings[item.id] = item.color;
-                config = config;
+                config = { ...config };
                 DEV_LOG && console.log('changeColor', newColor.hex, config);
                 saveConfig();
                 updateItem(item);
@@ -408,7 +406,7 @@
     async function clearColor(item, event) {
         item.color = item.id === 'color' ? colorOnSurface : widgetBackground().hex;
         delete config.settings[item.id];
-        config = config;
+        config = { ...config };
         saveConfig();
         updateItem(item);
     }
@@ -436,7 +434,7 @@
             valueFormatter: (value) => `${Math.round(value)}%`,
             onChange(value) {
                 config.settings[item.id] = Math.round(value / item.step) * item.step;
-                config = config;
+                config = { ...config };
                 saveConfig();
                 updateItem(item);
             }
@@ -452,45 +450,45 @@
     }
 
     async function refresh() {
-        const newItems = (
-            [
-                // {
-                //     id: 'preview_set',
-                //     title: lc('widget.preview_set'),
-                //     description: () => lc(`widget.preview_set.${previewSet}`) || previewSet
-                // },
-                // {
-                //     id: 'preview_size',
-                //     title: lc('widget.preview_size'),
-                //     description: () => lc(previewSize['family'] || `${previewSize.width}x${previewSize.height}`)
-                // }
-            ] as any[]
-        )
-            .concat(isKindConfig ? [{ type: 'info', title: lc('default_widget_settings_note') }] : [])
-            .concat([
-                {
-                    type: 'rightIcon',
-                    id: 'location',
-                    rightBtnIcon: 'mdi-map',
-                    title: lc('location_name'),
-                    description: getLocationDescription,
-                    onRightIconTap: selectLocationOnMap
-                },
-                {
-                    type: 'sectionheader',
-                    title: lc('providers')
-                },
-                {
-                    id: 'provider',
-                    title: lc('provider.title'),
-                    description: getProviderDescription
-                },
-                {
-                    id: 'model',
-                    title: lc('model'),
-                    description: getModelDescription
-                }
-            ]);
+        const newItems: SettingsItem[] = [
+            // {
+            //     id: 'preview_set',
+            //     title: lc('widget.preview_set'),
+            //     description: () => lc(`widget.preview_set.${previewSet}`) || previewSet
+            // },
+            // {
+            //     id: 'preview_size',
+            //     title: lc('widget.preview_size'),
+            //     description: () => lc(previewSize['family'] || `${previewSize.width}x${previewSize.height}`)
+            // }
+        ];
+        if (isKindConfig) {
+            newItems.push({ type: 'info', title: lc('default_widget_settings_note') });
+        }
+        newItems.push(
+            {
+                type: 'rightIcon',
+                id: 'location',
+                rightBtnIcon: 'mdi-map',
+                title: lc('location_name'),
+                description: getLocationDescription,
+                onRightIconTap: selectLocationOnMap
+            },
+            {
+                type: 'sectionheader',
+                title: lc('providers')
+            },
+            {
+                id: 'provider',
+                title: lc('provider.title'),
+                description: getProviderDescription
+            },
+            {
+                id: 'model',
+                title: lc('model'),
+                description: getModelDescription
+            }
+        );
 
         newItems.push(
             {
@@ -524,14 +522,14 @@
                 image: () => iconService.getPackIcon(config.iconSet ?? iconService.iconSet),
                 async onTap(item) {
                     const data = await selectValue<string>(
-                        (await iconService.getAvailableThemes()).map((k) => ({
-                            title: k.name,
-                            subtitle: k.description,
-                            data: k.id,
+                        (await iconService.getAvailableThemes()).map((iconTheme) => ({
+                            title: iconTheme.name,
+                            subtitle: iconTheme.description,
+                            data: iconTheme.id,
                             type: 'checkbox_image',
-                            image: k.icon,
-                            imageWidth: k.imageWidth,
-                            imageMargin: k.imageMargin
+                            image: iconTheme.icon,
+                            imageWidth: iconTheme.imageWidth,
+                            imageMargin: iconTheme.imageMargin
                         })),
                         config.iconSet ?? iconService.iconSet,
                         {
@@ -540,7 +538,7 @@
                     );
                     if (data) {
                         config.iconSet = data;
-                        config = config;
+                        config = { ...config };
                         saveConfig(true);
                         updateItem(item, 'id');
                     }
@@ -581,7 +579,7 @@
 
     const items = new ObservableArray([]);
     // modern: rows grouped in cards like the settings, section headers as small labels
-    $: modern = $designStyle === 'modern';
+    const modern = $derived($designStyle === 'modern');
     function rowGroupPosition(item) {
         return modern ? (groupPosition(items.indexOf(item), items.length, (index) => items.getItem(index)?.type) ?? null) : null;
     }
@@ -589,7 +587,7 @@
     refresh();
 
     function updateItem(item, key = 'id') {
-        const index = items.findIndex((it) => it[key] === item[key]);
+        const index = items.findIndex((entry) => entry[key] === item[key]);
         if (index !== -1) {
             items.setItem(index, item);
         }
@@ -621,7 +619,7 @@
 
                     // config.settings = { [item.id]: value };
 
-                    config = config;
+                    config = { ...config };
                     saveConfig();
                     break;
             }
@@ -650,7 +648,8 @@
             } else {
                 if (item.type === 'checkbox' || item.type === 'switch') {
                     // we dont want duplicate events so let s timeout and see if we clicking diretly on the checkbox
-                    const checkboxView: CheckBox = ((event.object as View).parent as View).getViewById('checkbox');
+                    const row = event.object instanceof View ? event.object.parent : null;
+                    const checkboxView: CheckBox = row instanceof View ? row.getViewById('checkbox') : null;
                     clearCheckboxTimer();
                     checkboxTapTimer = setTimeout(() => {
                         checkboxView.checked = !checkboxView.checked;
@@ -689,7 +688,7 @@
                 case 'backgroundOpacity':
                 case 'fontScale':
                     delete config.settings[item.id];
-                    config = config;
+                    config = { ...config };
                     saveConfig();
                     updateItem(item);
                     break;
@@ -727,6 +726,7 @@
     <gridlayout class="pageContent" rows="auto,auto,*">
         <!-- Preview Section -->
         {#if widgetComponent && previewData && previewSize}
+            {@const Widget = widgetComponent}
             <!-- modern: the preview sits on a neutral card, like a home screen -->
             <gridlayout
                 backgroundColor={modern ? new Color(colorOnSurface).setAlpha(20).hex : undefined}
@@ -734,49 +734,49 @@
                 margin={modern ? '8 14 4 14' : 0}
                 padding={modern ? 20 : 0}
                 row={1}>
-                <svelte:component this={widgetComponent} backgroundColor={previewBackground(config?.settings)} {config} data={actualPreviewData} horizontalAlignment="center" size={widgetSize} />
+                <Widget backgroundColor={previewBackground(config?.settings)} {config} data={actualPreviewData} horizontalAlignment="center" size={widgetSize} />
             </gridlayout>
         {/if}
-        <collectionview bind:this={collectionView} itemTemplateSelector={selectTemplate} {items} row={2} android:paddingBottom={$windowInset.bottom}>
-            <Template key="sectionheader" let:item>
+        <CollectionViewList bind:element={collectionView} itemTemplateSelector={selectTemplate} {items} row={2} android:paddingBottom={$windowInset.bottom}>
+            {#snippet template_sectionheader({ item })}
                 {#if modern}
                     <label color={colorOnSurfaceVariant} fontSize={13 * $fontScale} padding="18 28 6 28" {...item.additionalProps || {}} text={item.title} />
                 {:else}
                     <label class="sectionHeader" {...item.additionalProps || {}} text={item.title} />
                 {/if}
-            </Template>
-            <Template key="switch" let:item>
+            {/snippet}
+            {#snippet template_switch({ item })}
                 <ListItemAutoSize
                     fontSize={20}
                     groupPosition={rowGroupPosition(item)}
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item) }}
                     leftIcon={item.icon}
-                    on:tap={(event) => onTap(item, event)}>
-                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} verticalAlignment="center" on:loaded={styleModernSwitch} on:checkedChange={(e) => onCheckBox(item, e)} />
+                    ontap={(event) => onTap(item, event)}>
+                    <switch id="checkbox" checked={item.value} col={1} marginLeft={10} verticalAlignment="center" onloaded={styleModernSwitch} oncheckedChange={(event) => onCheckBox(item, event)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="checkbox" let:item>
+            {/snippet}
+            {#snippet template_checkbox({ item })}
                 <ListItemAutoSize
                     fontSize={20}
                     groupPosition={rowGroupPosition(item)}
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item) }}
                     leftIcon={item.icon}
-                    on:tap={(event) => onTap(item, event)}>
-                    <checkbox id="checkbox" checked={item.value} col={1} on:checkedChange={(e) => onCheckBox(item, e)} />
+                    ontap={(event) => onTap(item, event)}>
+                    <checkbox id="checkbox" checked={item.value} col={1} oncheckedChange={(event) => onCheckBox(item, event)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="rightIcon" let:item>
+            {/snippet}
+            {#snippet template_rightIcon({ item })}
                 <ListItemAutoSize
                     fontSize={20}
                     groupPosition={rowGroupPosition(item)}
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item) }}
                     onLongPress={(event) => onLongPress(item, event)}
                     showBottomLine={false}
-                    on:tap={(event) => onTap(item, event)}>
-                    <IconButton col={1} text={item.rightBtnIcon} on:tap={(event) => onRightIconTap(item, event)} />
+                    ontap={(event) => onTap(item, event)}>
+                    <IconButton col={1} text={item.rightBtnIcon} ontap={(event) => onRightIconTap(item, event)} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="leftIcon" let:item>
+            {/snippet}
+            {#snippet template_leftIcon({ item })}
                 <ListItemAutoSize
                     columns="auto,*,auto"
                     fontSize={20}
@@ -784,17 +784,17 @@
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item) }}
                     mainCol={1}
                     showBottomLine={false}
-                    on:tap={(event) => onTap(item, event)}>
+                    ontap={(event) => onTap(item, event)}>
                     <label col={0} color={colorOnBackground} fontFamily={$fonts.mdi} fontSize={24} padding="0 10 0 0" text={item.icon} verticalAlignment="center" />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="color" let:item>
+            {/snippet}
+            {#snippet template_color({ item })}
                 <ListItemAutoSize
                     fontSize={20}
                     groupPosition={rowGroupPosition(item)}
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item), color: null }}
                     onLongPress={(event) => clearColor(item, event)}
-                    on:tap={(e) => changeColor(item, e)}>
+                    ontap={(event) => changeColor(item, event)}>
                     <!-- modern: a small swatch with a hairline border -->
                     <absolutelayout
                         backgroundColor={item.color}
@@ -807,31 +807,31 @@
                         verticalAlignment="center"
                         width={modern ? 24 : 40} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="image" let:item>
+            {/snippet}
+            {#snippet template_image({ item })}
                 <ListItemAutoSize
                     fontSize={20}
                     groupPosition={rowGroupPosition(item)}
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item) }}
                     showBottomLine={false}
-                    on:tap={(event) => onTap(item, event)}>
+                    ontap={(event) => onTap(item, event)}>
                     <image col={1} height={45} src={item.image()} />
                 </ListItemAutoSize>
-            </Template>
-            <Template key="info" let:item>
+            {/snippet}
+            {#snippet template_info({ item })}
                 <label color={colorOnSurfaceVariant} fontSize={14} margin="16" text={item.title} textWrap={true} />
-            </Template>
-            <Template let:item>
+            {/snippet}
+            {#snippet children({ item })}
                 <ListItemAutoSize
                     fontSize={20}
                     groupPosition={rowGroupPosition(item)}
                     item={{ ...item, title: getTitle(item), subtitle: getDescription(item) }}
                     onLongPress={(event) => onLongPress(item, event)}
                     showBottomLine={false}
-                    on:tap={(event) => onTap(item, event)}>
+                    ontap={(event) => onTap(item, event)}>
                 </ListItemAutoSize>
-            </Template>
-        </collectionview>
+            {/snippet}
+        </CollectionViewList>
         <CActionBar modalWindow={modalMode} {onMenuIcon} title={getWidgetTitle()} />
     </gridlayout>
 </page>

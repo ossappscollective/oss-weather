@@ -1,15 +1,13 @@
 <script lang="ts">
     import { colors, fonts } from '~/variables';
 
-    export let icon: string;
-    export let modern = false;
-    export let color: string = undefined;
+    const { icon, modern = false, color = undefined, ...rest }: { icon: string; modern?: boolean; color?: string; [key: string]: any } = $props();
     // an undefined color would crash the native label
-    $: iconColor = color || $colors.colorOnBackground;
+    const iconColor = $derived(color || $colors.colorOnBackground);
 </script>
 
 <label
-    {...$$restProps}
+    {...rest}
     class={modern ? 'modernTile themedIcon' : 'themedIcon'}
     color={iconColor}
     fontFamily={$fonts.mdi}

@@ -263,10 +263,10 @@ export function getFullCachedWeather(provider: ProviderType, weatherLocation: We
         const result = (
             usedWeatherData.indexOf(WeatherProps.aqi) !== -1 ? [getCachedWeather('aqi', getAqiProviderForType(weatherLocation.providerAqi).id, weatherLocation, { ignoreCache: false }, 0)] : []
         ).concat(weatherLocation.providerMarine ? [getCachedWeather('marine', getMarineProvider(weatherLocation.providerMarine).id, weatherLocation, { ignoreCache: false }, 0)] : []);
-        const dataToMerge = result.filter((r) => !!r);
+        const dataToMerge = result.filter((item) => !!item);
         // mergeWeatherData(weatherData, ...result.filter((r) => !!r));
         if (dataToMerge.length) {
-            dataToMerge.forEach((r) => mergeWeatherData(weatherData, r));
+            dataToMerge.forEach((item) => mergeWeatherData(weatherData, item));
         }
     }
     return weatherData;

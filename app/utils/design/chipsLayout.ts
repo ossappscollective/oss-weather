@@ -5,15 +5,15 @@ export interface ChipsLayout {
 
 export function layoutChips(widths: number[], maxWidth: number, gap: number, align: 'left' | 'center' | 'right' = 'left'): ChipsLayout {
     const chips: ChipsLayout['chips'] = [];
-    let x = 0;
+    let offset = 0;
     let line = 0;
     for (const width of widths) {
-        if (x > 0 && x + width > maxWidth) {
+        if (offset > 0 && offset + width > maxWidth) {
             line++;
-            x = 0;
+            offset = 0;
         }
-        chips.push({ x, line });
-        x += width + gap;
+        chips.push({ x: offset, line });
+        offset += width + gap;
     }
     if (align !== 'left') {
         // shift each line by its free space, all of it (right) or half (center)

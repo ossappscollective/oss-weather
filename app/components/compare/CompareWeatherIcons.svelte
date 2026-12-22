@@ -1,8 +1,8 @@
-<script context="module" lang="ts">
+<script lang="ts">
     import { Align, Canvas, CanvasView, FontMetrics, LayoutAlignment, Paint, Rect, StaticLayout } from '@nativescript-community/ui-canvas';
     import { ImageSource, ScrollView } from '@nativescript/core';
     import dayjs from 'dayjs';
-    import { onDestroy } from 'svelte';
+    import { onDestroy, untrack } from 'svelte';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { formatDate, formatTime, getLocalTime, getStartOfDay, lc } from '~/helpers/locale';
     import { onThemeChanged } from '~/helpers/theme';
@@ -16,17 +16,14 @@
 
     const mFontMetricsBuffer = new FontMetrics();
     paint.getFontMetrics(mFontMetricsBuffer);
-</script>
 
-<script lang="ts">
+    import CollectionViewList from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { showError } from '@shared/utils/showError';
-    import { Template } from '@nativescript-community/svelte-native/components';
     import { loadImage } from '~/utils/utils.common';
     import { FavoriteLocation } from '~/helpers/favorites';
     import { PROVIDER_PADDING } from '~/helpers/constants';
 
-    let { colorBackground, colorOnSurface, colorOnSurfaceVariant, colorOutline } = $colors;
-    $: ({ colorBackground, colorOnSurface, colorOnSurfaceVariant, colorOutline } = $colors);
+    const { colorOnSurface, colorOnSurfaceVariant } = $derived($colors);
 
     interface Item {
         weatherData: { weatherData: WeatherData; model: { id: string; name: string; shortName: string; color: string } }[];
@@ -39,14 +36,9 @@
     const COLUMN_WIDTH = 40;
     const COLUMN_HEIGHT = 50;
     const ICON_SIZE = 30;
-    export let item: Item;
-    export let weatherLocation: FavoriteLocation;
-    // export let screenOrientation: string = null;
+    const { item, weatherLocation, ...rest }: { item: Item; weatherLocation: FavoriteLocation; [key: string]: any } = $props();
 
-    let width;
-    let columns;
-
-    let iconCache: { [k: string]: ImageSource } = {};
+    let iconCache: { [key: string]: ImageSource } = {};
     function getIcon(iconId, isDay): ImageSource {
         const realIcon = iconService.getIconPath(iconId, isDay, false);
         if (!realIcon) {
@@ -64,37 +56,37 @@
     }
     onDestroy(() => {
         if (__ANDROID__) {
-            Object.values(iconCache).forEach((item) => (item.android as android.graphics.Bitmap)?.recycle());
+            Object.values(iconCache).forEach((icon) => icon.android?.recycle());
             iconCache = null;
         }
     });
     // modern: a wider model name column (names on one line next to their color dot)
-    $: nameColumn = $designStyle === 'modern' ? 116 : 90;
-    $: {
-        columns = Math.max(...(item.forecast === 'daily' ? item.weatherData.map((w) => w.weatherData.daily.data.length) : item.weatherData.map((w) => w.weatherData.hourly.length)));
-        width = columns * COLUMN_WIDTH + nameColumn;
-    }
-    $: height = item.weatherData.length * (COLUMN_HEIGHT + 6) + 30;
+    const nameColumn = $derived($designStyle === 'modern' ? 116 : 90);
+    const columns = $derived(
+        Math.max(...(item.forecast === 'daily' ? item.weatherData.map((data) => data.weatherData.daily.data.length) : item.weatherData.map((data) => data.weatherData.hourly.length)))
+    );
+    const width = $derived(columns * COLUMN_WIDTH + nameColumn);
+    const height = $derived(item.weatherData.length * (COLUMN_HEIGHT + 6) + 30);
 
-    $: if (item) {
-        redraw();
-    }
-    // export let startingSide;
-
-    let canvasView: NativeViewElementNode<CanvasView>;
+    let canvasView = $state.raw<NativeViewElementNode<CanvasView>>();
     let headerScrollView: NativeViewElementNode<ScrollView>;
 
     function redraw() {
         canvasView?.nativeView.invalidate();
     }
+    $effect(() => {
+        void item;
+        void $fontScale;
+        void $designStyle;
+        untrack(redraw);
+    });
 
     onThemeChanged(redraw);
-    fontScale.subscribe(redraw);
     const srcRect = new Rect(0, 0, 0, 0);
     const dstRect = new Rect(0, 0, 0, 0);
 
-    function drawWeatherItem(d: CommonWeatherData, canvas: Canvas, dx, dy) {
-        const icon = getIcon(d.iconId, d.isDay);
+    function drawWeatherItem(weather: CommonWeatherData, canvas: Canvas, dx, dy) {
+        const icon = getIcon(weather.iconId, weather.isDay);
         if (!icon) {
             return;
         }
@@ -108,7 +100,7 @@
         );
         // modern: icons only, like a table
         if ($designStyle !== 'modern') {
-            paint.color = d.color;
+            paint.color = weather.color;
             paint.setAlpha(150);
             canvas.drawRect(dx, dy, dx + COLUMN_WIDTH, dy + COLUMN_HEIGHT, paint);
         }
@@ -145,27 +137,27 @@
             let lastTimestamp;
 
             if (item.forecast === 'hourly') {
-                data.weatherData.hourly.forEach((d) => {
-                    if (d.time >= startOfHourTimeStamp) {
-                        const deltaHours = lastTimestamp ? Math.round((d.time - lastTimestamp) / 3600000) : -1;
+                data.weatherData.hourly.forEach((hour) => {
+                    if (hour.time >= startOfHourTimeStamp) {
+                        const deltaHours = lastTimestamp ? Math.round((hour.time - lastTimestamp) / 3600000) : -1;
                         if (deltaHours > 1) {
                             dx += COLUMN_WIDTH * (deltaHours - 1);
                         }
-                        drawWeatherItem(d, canvas, dx, dy);
+                        drawWeatherItem(hour, canvas, dx, dy);
                         dx += COLUMN_WIDTH;
-                        lastTimestamp = d.time;
+                        lastTimestamp = hour.time;
                     }
                 });
             } else {
-                data.weatherData.daily.data.forEach((d) => {
-                    if (d.time >= startOfDayTimeStamp) {
-                        const deltaDays = lastTimestamp ? Math.round((d.time - lastTimestamp) / (24 * 3600000)) : -1;
+                data.weatherData.daily.data.forEach((day) => {
+                    if (day.time >= startOfDayTimeStamp) {
+                        const deltaDays = lastTimestamp ? Math.round((day.time - lastTimestamp) / (24 * 3600000)) : -1;
                         if (deltaDays > 1) {
                             dx += COLUMN_WIDTH * (deltaDays - 1);
                         }
-                        drawWeatherItem(d, canvas, dx, dy);
+                        drawWeatherItem(day, canvas, dx, dy);
                         dx += COLUMN_WIDTH;
-                        lastTimestamp = d.time;
+                        lastTimestamp = day.time;
                     }
                 });
             }
@@ -174,9 +166,8 @@
     }
     function onDrawHeader({ canvas }: { canvas: Canvas }) {
         try {
-            const w = canvas.getWidth();
-            const h = canvas.getHeight();
-            const dy = h - 5;
+            const canvasHeight = canvas.getHeight();
+            const dy = canvasHeight - 5;
             let dx = nameColumn;
             const now = getLocalTime(undefined, weatherLocation.timezone);
             const startOfHour = now.startOf('h');
@@ -205,24 +196,24 @@
     }
 </script>
 
-<gridlayout rows="auto,auto,*" {...$$restProps}>
+<gridlayout rows="auto,auto,*" {...rest}>
     {#if $designStyle === 'modern'}
         <ModernCardTitle icon="mdi-weather-partly-cloudy" iconColor="#888780" title={lc('conditions_by_model')} />
     {:else}
         <label class="sectionHeader" paddingTop={10} text={`${item.id} (${lc(item.forecast)})`} />
     {/if}
     <scrollview bind:this={headerScrollView} height={30} isUserInteractionEnabled={false} orientation="horizontal" row={1} scrollBarIndicatorVisible={false}>
-        <canvasview height="100%" horizontalAlignment="left" {width} on:draw={onDrawHeader} />
+        <canvasview height="100%" horizontalAlignment="left" {width} ondraw={onDrawHeader} />
     </scrollview>
-    <collectionview items={[item]} row={2} rowHeight={height}>
-        <Template let:item>
+    <CollectionViewList items={[item]} row={2} rowHeight={height}>
+        {#snippet children({ item })}
             <gridlayout>
-                <collectionview colWidth={width} items={[item]} orientation="horizontal" on:scroll={onScroll}>
-                    <Template let:item>
-                        <canvasview bind:this={canvasView} {height} {width} on:draw={onDraw} />
-                    </Template>
-                </collectionview>
+                <CollectionViewList colWidth={width} items={[item]} orientation="horizontal" onscroll={onScroll}>
+                    {#snippet children({ item })}
+                        <canvasview bind:this={canvasView} {height} {width} ondraw={onDraw} />
+                    {/snippet}
+                </CollectionViewList>
             </gridlayout>
-        </Template>
-    </collectionview>
+        {/snippet}
+    </CollectionViewList>
 </gridlayout>

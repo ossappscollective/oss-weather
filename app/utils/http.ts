@@ -1,6 +1,6 @@
 export function queryString(params: { [k: string]: any }, location: string): string {
     const obj = {};
-    let i, len, key, value;
+    let index, len, key, value;
 
     if (typeof params === 'string') {
         value = location.match(new RegExp('[?&]' + params + '=?([^&]*)[&#$]?'));
@@ -11,8 +11,8 @@ export function queryString(params: { [k: string]: any }, location: string): str
     // _params[0] is the url
 
     const parts = [];
-    for (i = 0, len = locSplit.length; i < len; i++) {
-        const theParts = locSplit[i].split('=');
+    for (index = 0, len = locSplit.length; index < len; index++) {
+        const theParts = locSplit[index].split('=');
         if (!theParts[0]) {
             continue;
         }
@@ -25,8 +25,8 @@ export function queryString(params: { [k: string]: any }, location: string): str
     if (Array.isArray(params)) {
         let data;
 
-        for (i = 0, len = params.length; i < len; i++) {
-            data = params[i];
+        for (index = 0, len = params.length; index < len; index++) {
+            data = params[index];
             if (typeof data === 'string') {
                 parts.push(data);
             } else if (Array.isArray(data)) {

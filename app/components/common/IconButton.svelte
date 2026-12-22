@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script module lang="ts">
     import { Canvas, CanvasView, LayoutAlignment, Paint, StaticLayout } from '@nativescript-community/ui-canvas';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { conditionalEvent } from '@shared/utils/svelte/ui';
@@ -8,35 +8,62 @@
 </script>
 
 <script lang="ts">
-    let { colorOnSurface, colorOnSurfaceVariant, colorPrimary } = $colors;
-    $: ({ colorOnSurface, colorOnSurfaceVariant, colorPrimary } = $colors);
-    $: iconPaint.fontFamily = $fonts.mdi;
-    export let isVisible = true;
-    export let isHidden = false;
-    export let white = false;
-    export let isEnabled = true;
-    export let small = false;
-    export let gray = false;
-    export let isSelected = false;
-    export let text = null;
-    export let fontFamily = $fonts.mdi;
-    export let selectedColor = white ? 'white' : undefined;
-    export let color = null;
-    export let onLongPress: Function = null;
-    export let fontSize = 0;
-    export let size: any = small ? 30 : $actionBarButtonHeight;
-    export let tooltip = null;
-    export let rounded = true;
-    export let shape = null;
-    export let height = null;
-    export let width = null;
+    interface Props {
+        isVisible?: boolean;
+        isHidden?: boolean;
+        white?: boolean;
+        isEnabled?: boolean;
+        small?: boolean;
+        gray?: boolean;
+        isSelected?: boolean;
+        text?: string;
+        fontFamily?: string;
+        selectedColor?: string;
+        color?: string;
+        onLongPress?: (event) => void;
+        fontSize?: number;
+        size?: number;
+        tooltip?: string;
+        rounded?: boolean;
+        shape?: string;
+        height?: number | string;
+        width?: number | string;
+        [key: string]: any;
+    }
+    const {
+        color = null,
+        fontFamily = null,
+        fontSize = 0,
+        gray = false,
+        height = null,
+        isEnabled = true,
+        isHidden = false,
+        isSelected = false,
+        isVisible = true,
+        onLongPress = null,
+        rounded = true,
+        selectedColor = null,
+        shape = null,
+        size = null,
+        small = false,
+        text = null,
+        tooltip = null,
+        white = false,
+        width = null,
+        ...rest
+    }: Props = $props();
+
+    const { colorOnSurface, colorOnSurfaceVariant, colorPrimary } = $derived($colors);
+    $effect.pre(() => {
+        iconPaint.fontFamily = $fonts.mdi;
+    });
 
     let canvas: NativeViewElementNode<CanvasView>;
 
-    // let actualColor = null;
-    // $: actualColor = white ? 'white' : !isEnabled || gray ? colorOnSurfaceVariant : color;
-    $: actualColor = color || (!isEnabled || gray ? colorOnSurfaceVariant : colorOnSurface);
-    $: actualLongPress =
+    const actualSize = $derived(size ?? (small ? 30 : $actionBarButtonHeight));
+    const actualSelectedColor = $derived(selectedColor ?? (white ? 'white' : undefined));
+    const actualColor = $derived(color || (!isEnabled || gray ? colorOnSurfaceVariant : colorOnSurface));
+    const actualLongPress = $derived(
         onLongPress || tooltip
             ? (event) => {
                   if (event.ios && event.ios.state !== 3) {
@@ -48,52 +75,33 @@
                       //   showToolTip(tooltip);
                   }
               }
-            : null;
-    $: refresh(text);
-
-    function refresh(...args) {
+            : null
+    );
+    $effect(() => {
+        void text;
         canvas?.nativeView?.redraw();
-    }
+    });
+
     function onCanvasDraw({ canvas, object }: { canvas: Canvas; object: CanvasView }) {
         iconPaint.fontFamily = fontFamily || $fonts.mdi;
         iconPaint.textSize = fontSize ? fontSize : small ? 16 : 24;
-        iconPaint.color = isEnabled ? (isSelected ? selectedColor || colorPrimary : actualColor) : 'lightgray';
-        const w = canvas.getWidth();
-        const w2 = w / 2;
+        iconPaint.color = isEnabled ? (isSelected ? actualSelectedColor || colorPrimary : actualColor) : 'lightgray';
+        const canvasWidth = canvas.getWidth();
         const h2 = canvas.getHeight() / 2;
-        const staticLayout = new StaticLayout(text, iconPaint, w, LayoutAlignment.ALIGN_CENTER, 1, 0, true);
+        const staticLayout = new StaticLayout(text, iconPaint, canvasWidth, LayoutAlignment.ALIGN_CENTER, 1, 0, true);
         canvas.translate(0, h2 - staticLayout.getHeight() / 2);
         staticLayout.draw(canvas);
-        // canvas.drawText(text, w2, w2+ textSize/3, iconPaint);
     }
 </script>
 
 <canvasview
     bind:this={canvas}
-    borderRadius={shape === 'round' || (rounded && !shape) ? size / 2 : null}
+    borderRadius={shape === 'round' || (rounded && !shape) ? actualSize / 2 : null}
     disableCss={true}
     rippleColor={actualColor}
     visibility={isVisible ? 'visible' : isHidden ? 'hidden' : 'collapse'}
-    on:draw={onCanvasDraw}
-    {...$$restProps}
-    height={height || size}
-    width={width || size}
-    on:tap
+    ondraw={onCanvasDraw}
+    {...rest}
+    height={height || actualSize}
+    width={width || actualSize}
     use:conditionalEvent={{ condition: !!actualLongPress, event: 'longPress', callback: actualLongPress }} />
-<!-- <mdbutton
-    {isEnabled}
-    {text}
-    variant="text"
-    shape={shape || (rounded ? 'round' : null)}
-    disableCss={true}
-    rippleColor={actualColor}
-    {fontFamily}
-    visibility={isVisible ? 'visible' : isHidden ? 'hidden' : 'collapse'}
-    color={isSelected ? selectedColor : actualColor}
-    {...$$restProps}
-    on:tap
-    on:longPress={actualLongPress}
-    width={width || size}
-    height={height || size}
-    fontSize={fontSize ? fontSize : small ? 16 : 24}
-/> -->

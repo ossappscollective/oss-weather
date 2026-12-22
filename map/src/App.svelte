@@ -5,7 +5,6 @@
     import './global.css';
     import './rainviewer.css';
     import { onDestroy } from 'svelte';
-    // import RainViewerLegend from './RainViewerLegend.svelte';
     import RangeSlider from 'svelte-range-slider-pips';
     import { LIBREWXR_MODES, LibreWXRLayer } from './LibreWXRLayer';
     let weatherLayer: TileLayer;
@@ -27,6 +26,11 @@
             return acc;
         }, {});
     }
+    // "lat,lng" url parameter as the [lng, lat] maplibre expects
+    function parseLngLat(value: string | undefined): LngLatLike | undefined {
+        const [lat, lng] = (value ?? '').split(',').map(parseFloat);
+        return Number.isFinite(lat) && Number.isFinite(lng) ? [lng, lat] : undefined;
+    }
     const urlParamers = GetURLParameters();
     let map: InstanceType<typeof MapMLGL>;
 
@@ -38,8 +42,8 @@
         forecastLabel: urlParamers['forecastLabel'] || 'forecast',
         source: urlParamers['source'],
         layer: urlParamers['layer'] ?? 'radar',
-        position: urlParamers['position']?.split(',').map(parseFloat).reverse() as LngLatLike,
-        mapCenter: (urlParamers['mapCenter'] || '45.18453,5.75').split(',').map(parseFloat).reverse() as LngLatLike,
+        position: parseLngLat(urlParamers['position']),
+        mapCenter: parseLngLat(urlParamers['mapCenter'] || '45.18453,5.75'),
         zoom: parseFloat(urlParamers['zoom'] || '8'),
         useToPickLocation: parseFloat(urlParamers['useToPickLocation'] || '0') === 1,
         layerOpacity: parseFloat(urlParamers['opacity'] || '0.8'),
@@ -277,17 +281,17 @@
                 }
                 if (options.useToPickLocation) {
                     let positionMarker: Marker;
-                    map.on('click', (e) => {
+                    map.on('click', (event) => {
                         if (!positionMarker) {
                             const el = document.createElement('div');
                             el.className = 'marker';
-                            positionMarker = new Marker({ element: el }).setLngLat(e.lngLat).addTo(map);
+                            positionMarker = new Marker({ element: el }).setLngLat(event.lngLat).addTo(map);
                         } else {
-                            positionMarker.setLngLat(e.lngLat);
+                            positionMarker.setLngLat(event.lngLat);
                         }
                         if (window['nsWebViewBridge']) {
                             // console.log('emitNSEvent ', name, value);
-                            window['nsWebViewBridge'].emit('position', e.lngLat);
+                            window['nsWebViewBridge'].emit('position', event.lngLat);
                         }
                     });
                 } else if (isLibreWXR) {
@@ -354,14 +358,14 @@
             }
             return;
         }
-        const d = weatherLayer.getAnimationTimeDate();
-        // console.log('refreshTime', d);
+        const date = weatherLayer.getAnimationTimeDate();
+        // console.log('refreshTime', date);
         if (options.modern) {
-            showModernTime(d, +d > Date.now());
+            showModernTime(date, +date > Date.now());
         } else {
-            document.getElementById('timestamp').innerHTML = d.toLocaleString(options.language, { timeStyle: 'medium', dateStyle: 'short' });
+            document.getElementById('timestamp').innerHTML = date.toLocaleString(options.language, { timeStyle: 'medium', dateStyle: 'short' });
         }
-        sliderValue = +d;
+        sliderValue = +date;
         // timeTextDiv.innerText = d.toString();
     }
 
@@ -532,7 +536,7 @@
         <!-- modern: round play button, the time and its day, then a thin slider filled up to the handle -->
         <div class="popup modernPlayback">
             <div class="modernPlaybackRow">
-                <span class="playWrap" on:click={startStopAnimation}><button id={isPlaying ? 'pauseBtn' : 'playBtn'} class="button" /></span>
+                <span class="playWrap" onclick={startStopAnimation}><button id={isPlaying ? 'pauseBtn' : 'playBtn'} class="button" /></span>
                 <div class="modernPlaybackText">
                     <div id="timestamp" class="label modernTime"></div>
                     <div id="timestampSub" class="modernTimeSub"></div>
@@ -547,7 +551,7 @@
                 step={isLibreWXR ? 1 : options.timeInterval * 60 * 1000}
                 values={[sliderValue]}
                 on:start={pauseAnimation}
-                on:change={(e) => setIndex(e.detail.value)} />
+                on:change={(event) => setIndex(event.detail.value)} />
         </div>
     {:else if !options.useToPickLocation}
         <div style="position: absolute; bottom:5px; width: 90%; height: 60px;  align-content: center;flex-direction: row;display: flex;" class="popup">
@@ -555,7 +559,7 @@
                 <div style="display: flex;flex-direction: row;flex-grow:1;">
                     <div style="text-align:left; height: 30px;flex-direction: row;flex-grow: 1;">
                         <!-- <button id="prevBtn" style="width:30px;height:30px;" class="button" on:click={showPreviousFrame} /> -->
-                        <button id={isPlaying ? 'pauseBtn' : 'playBtn'} style="width:30px;height:30px;" class="button" on:click={startStopAnimation} />
+                        <button id={isPlaying ? 'pauseBtn' : 'playBtn'} style="width:30px;height:30px;" class="button" onclick={startStopAnimation} />
                         <!-- <button id="nextBtn" style="width:30px;height:30px;" class="button" on:click={showNextFrame} /> -->
                     </div>
                     <div id="timestamp" style="text-align:center; font-weight:bold;padding:4px" class="label"></div>
@@ -571,7 +575,7 @@
                         step={isLibreWXR ? 1 : options.timeInterval * 60 * 1000}
                         values={[sliderValue]}
                         on:start={pauseAnimation}
-                        on:change={(e) => setIndex(e.detail.value)} />
+                        on:change={(event) => setIndex(event.detail.value)} />
                 </div>
             </div>
         </div>

@@ -40,10 +40,10 @@ class CustomActivityCallbacksImplementation implements AndroidActivityCallbacks 
         return this._rootView;
     }
 
-    public onCreate(activity: androidx.appcompat.app.AppCompatActivity, savedInstanceState: android.os.Bundle, intentOrSuperFunc: android.content.Intent | Function, superFunc?: Function): void {
-        const intent: android.content.Intent = superFunc ? (intentOrSuperFunc as android.content.Intent) : undefined;
+    public onCreate(activity: androidx.appcompat.app.AppCompatActivity, savedInstanceState: android.os.Bundle, intentOrSuperFunc: any, superFunc?: Function): void {
+        const intent: android.content.Intent = superFunc ? intentOrSuperFunc : undefined;
         if (!superFunc) {
-            superFunc = intentOrSuperFunc as Function;
+            superFunc = intentOrSuperFunc;
         }
 
         // If there is savedInstanceState this call will recreate all fragments that were previously in the navigation.
@@ -64,12 +64,13 @@ class CustomActivityCallbacksImplementation implements AndroidActivityCallbacks 
         }
 
         if (intent && intent.getAction()) {
-            Application.android.notify({
+            const eventData: AndroidActivityNewIntentEventData = {
                 eventName: Application.android.activityNewIntentEvent,
                 object: Application.android,
                 activity,
                 intent
-            } as AndroidActivityNewIntentEventData);
+            };
+            Application.android.notify(eventData);
         }
 
         this.setActivityContent(activity, savedInstanceState, true, intent);
@@ -91,12 +92,13 @@ class CustomActivityCallbacksImplementation implements AndroidActivityCallbacks 
         superFunc.call(activity, intent);
         superSetIntentFunc.call(activity, intent);
 
-        Application.android.notify({
+        const eventData: AndroidActivityNewIntentEventData = {
             eventName: Application.android.activityNewIntentEvent,
             object: Application.android,
             activity,
             intent
-        } as AndroidActivityNewIntentEventData);
+        };
+        Application.android.notify(eventData);
     }
 
     public onStart(activity: any, superFunc: Function): void {
@@ -158,12 +160,12 @@ class CustomActivityCallbacksImplementation implements AndroidActivityCallbacks 
             Trace.write('FloatingActivity.onBackPressed;', Trace.categories.NativeLifecycle);
         }
 
-        const args = {
+        const args: AndroidActivityBackPressedEventData = {
             eventName: 'activityBackPressed',
             object: Application.android,
             activity,
             cancel: false
-        } as AndroidActivityBackPressedEventData;
+        };
         Application.android.notify(args);
         if (args.cancel) {
             return;
@@ -174,12 +176,12 @@ class CustomActivityCallbacksImplementation implements AndroidActivityCallbacks 
         if (view instanceof Frame) {
             callSuper = !view.goBack();
         } else {
-            const viewArgs = {
+            const viewArgs: AndroidActivityBackPressedEventData = {
                 eventName: 'activityBackPressed',
                 object: view,
                 activity,
                 cancel: false
-            } as AndroidActivityBackPressedEventData;
+            };
             view.notify(viewArgs);
 
             if (!viewArgs.cancel && !view.onBackPressed()) {
@@ -197,14 +199,15 @@ class CustomActivityCallbacksImplementation implements AndroidActivityCallbacks 
             Trace.write('FloatingActivity.onRequestPermissionsResult;', Trace.categories.NativeLifecycle);
         }
 
-        Application.android.notify({
+        const eventData: AndroidActivityRequestPermissionsEventData = {
             eventName: 'activityRequestPermissions',
             object: Application.android,
             activity,
             requestCode,
             permissions,
             grantResults
-        } as AndroidActivityRequestPermissionsEventData);
+        };
+        Application.android.notify(eventData);
     }
 
     public onActivityResult(activity: any, requestCode: number, resultCode: number, data: android.content.Intent, superFunc: Function): void {
@@ -213,14 +216,15 @@ class CustomActivityCallbacksImplementation implements AndroidActivityCallbacks 
             Trace.write(`FloatingActivity.onActivityResult(${requestCode}, ${resultCode}, ${data})`, Trace.categories.NativeLifecycle);
         }
 
-        Application.android.notify({
+        const eventData: AndroidActivityResultEventData = {
             eventName: 'activityResult',
             object: Application.android,
             activity,
             requestCode,
             resultCode,
             intent: data
-        } as AndroidActivityResultEventData);
+        };
+        Application.android.notify(eventData);
     }
 
     public resetActivityContent(activity: androidx.appcompat.app.AppCompatActivity): void {
@@ -250,7 +254,7 @@ class CustomActivityCallbacksImplementation implements AndroidActivityCallbacks 
 
             activityRootViewsMap.set(rootView._domId, new WeakRef(rootView));
             const rootViewCssClasses = CSSUtils.getSystemCssClasses();
-            rootViewCssClasses.forEach((c) => this._rootView.cssClasses.add(c));
+            rootViewCssClasses.forEach((cssClass) => this._rootView.cssClasses.add(cssClass));
         }
 
         // setup view as styleScopeHost
@@ -275,6 +279,11 @@ class CustomActivityCallbacksImplementation implements AndroidActivityCallbacks 
             const name = uri.getQueryParameter('name');
             const address = JSON.parse(uri.getQueryParameter('address') || '{}');
             const BottomSheetWeatherPage = (await import('~/components/BottomSheetWeatherPage.svelte')).default;
+            const weatherLocation: WeatherLocation = {
+                name,
+                coord: { lat, lon },
+                sys: { ...address, name }
+            };
             await showBottomSheet({
                 parent: rootView,
                 view: BottomSheetWeatherPage,
@@ -283,11 +292,7 @@ class CustomActivityCallbacksImplementation implements AndroidActivityCallbacks 
                 dismissOnBackgroundTap: true,
                 dismissOnDraggingDownSheet: true,
                 props: {
-                    weatherLocation: {
-                        name,
-                        coord: { lat, lon },
-                        sys: { ...address, name }
-                    } as WeatherLocation,
+                    weatherLocation,
                     name
                 }
             });

@@ -1,65 +1,88 @@
-<script context="module" lang="ts">
-    import { Canvas, Paint } from '@nativescript-community/ui-canvas';
-    import type { CombinedChart } from '@nativescript-community/ui-chart';
-    import { LimitLine } from '@nativescript-community/ui-chart/components/LimitLine';
-    import type { Highlight } from '@nativescript-community/ui-chart/highlight/Highlight';
-    import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
-    import { getLocalTime } from '~/helpers/locale';
-    import { modernColors } from '~/helpers/modernTheme';
-    import { onDestroy } from 'svelte';
-    import { chartScrolled } from '~/utils/charts/chartEvents';
-    import { colors, designStyle, fontScale } from '~/variables';
-    import { MODERN_NOW_COLOR, createTimeAxisRenderer, drawHighlightCard, drawNightShading } from '~/utils/charts/chartDraw';
-    import type { HighlightCardContent } from '~/utils/charts/chartDraw';
-    import { textFontFamily } from '~/utils/design/designStyle';
-
-    const highlightLinePaint = new Paint();
-    highlightLinePaint.strokeWidth = 1;
-    const highlightDotPaint = new Paint();
-</script>
-
 <!--
     The combined chart shared by the weather charts: modern/classic axis style, day grid and labels, night shading,
     now line, and the highlight (line, a dot per series and a card). A chart gives its data (through chartView)
     and options; it can hook the drawing with onDraw (before the chart) and onDrawn (after, under the card).
 -->
 <script lang="ts">
+    import { Canvas, Paint } from '@nativescript-community/ui-canvas';
+    import type { CombinedChart } from '@nativescript-community/ui-chart';
+    import type { HighlightEventData } from '@nativescript-community/ui-chart/charts/Chart';
+    import { LimitLine } from '@nativescript-community/ui-chart/components/LimitLine';
+    import type { Highlight } from '@nativescript-community/ui-chart/highlight/Highlight';
+    import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
+    import { getLocalTime } from '~/helpers/locale';
+    import { modernColors } from '~/helpers/modernTheme';
+    import { untrack } from 'svelte';
+    import { chartScrolled } from '~/utils/charts/chartEvents';
+    import { colors, designStyle, fontScale } from '~/variables';
+    import { MODERN_NOW_COLOR, createTimeAxisRenderer, drawHighlightCard, drawNightShading } from '~/utils/charts/chartDraw';
+    import type { HighlightCardContent } from '~/utils/charts/chartDraw';
+    import { textFontFamily } from '~/utils/design/designStyle';
     import { TimezoneInput } from '~/utils/time/dayBounds';
-    let { colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorSurface } = $colors;
-    $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorSurface } = $colors);
-    $: modern = $designStyle === 'modern';
 
-    export let chartView: NativeViewElementNode<CombinedChart>;
-    // the x values are hours since startTimestamp (ms), in the timezone of the location
-    export let startTimestamp = 0;
-    export let timezone: TimezoneInput;
-    // day separations (every 4 hours in classic) and multi-line labels on the x axis
-    export let timeGrid = true;
-    // colors, text size and offset of the axes. A chart with its own axis drawing can keep them
-    export let styleAxes = true;
-    // modern: hour ranges shaded as night
-    export let nightRanges: { from: number; to: number }[] = [];
-    // x value of the now line, null for none
-    export let nowHours: number = null;
-    // content of the highlight card, from the highlights of the shown series. null for no card
-    export let highlightCard: (highlights: Highlight[], chart: CombinedChart) => HighlightCardContent = null;
-    // the series with a dot and in the card
-    export let highlightFilter: (dataSet: any) => boolean = (dataSet) => dataSet.visible !== false;
-    // false for the series highlighted another way than with a dot (bars the chart draws more opaque...)
-    export let highlightDot: (dataSet: any) => boolean = () => true;
-    // color of the dot of a series, its line color by default (a series can be colored per point)
-    export let highlightColor: (dataSet: any, highlight: Highlight) => string | Color = null;
-    export let highlightPerDrag = false;
-    // false: the chart shows no highlight at all
-    export let highlightEnabled = true;
-    // renderers of the chart (drawFill, drawIcon, drawBar...), the highlight is drawn here
-    export let customRenderer: { [key: string]: any } = {};
-    export let onDraw: (canvas: Canvas, chart: CombinedChart) => void = null;
-    export let onDrawn: (canvas: Canvas, chart: CombinedChart) => void = null;
-    export let onLayoutChanged: (chart: CombinedChart) => void = null;
-    export let onFirstOffsetsCalculated: (chart: CombinedChart) => void = null;
-    // after the highlight changed, null when cleared
-    export let onHighlight: (highlight: Highlight) => void = null;
+    const highlightLinePaint = new Paint();
+    highlightLinePaint.strokeWidth = 1;
+    const highlightDotPaint = new Paint();
+
+    interface Props {
+        // the x values are hours since startTimestamp (ms), in the timezone of the location
+        chartView?: NativeViewElementNode<CombinedChart>;
+        startTimestamp?: number;
+        timezone: TimezoneInput;
+        // day separations (every 4 hours in classic) and multi-line labels on the x axis
+        timeGrid?: boolean;
+        // colors, text size and offset of the axes. A chart with its own axis drawing can keep them
+        styleAxes?: boolean;
+        // modern: hour ranges shaded as night
+        nightRanges?: { from: number; to: number }[];
+        // x value of the now line, null for none
+        nowHours?: number;
+        // content of the highlight card, from the highlights of the shown series. null for no card
+        highlightCard?: (highlights: Highlight[], chart: CombinedChart) => HighlightCardContent;
+        // the series with a dot and in the card
+        highlightFilter?: (dataSet: any) => boolean;
+        // false for the series highlighted another way than with a dot (bars the chart draws more opaque...)
+        highlightDot?: (dataSet: any) => boolean;
+        // color of the dot of a series, its line color by default (a series can be colored per point)
+        highlightColor?: (dataSet: any, highlight: Highlight) => string | Color;
+        highlightPerDrag?: boolean;
+        // false: the chart shows no highlight at all
+        highlightEnabled?: boolean;
+        // renderers of the chart (drawFill, drawIcon, drawBar...), the highlight is drawn here
+        customRenderer?: { [key: string]: any };
+        onDraw?: (canvas: Canvas, chart: CombinedChart) => void;
+        onDrawn?: (canvas: Canvas, chart: CombinedChart) => void;
+        onLayoutChanged?: (chart: CombinedChart) => void;
+        onFirstOffsetsCalculated?: (chart: CombinedChart) => void;
+        // after the highlight changed, null when cleared
+        onHighlight?: (highlight: Highlight) => void;
+        [key: string]: any;
+    }
+    let {
+        chartView = $bindable(),
+        startTimestamp = 0,
+        timezone,
+        timeGrid = true,
+        styleAxes = true,
+        nightRanges = [],
+        nowHours = null,
+        highlightCard = null,
+        highlightFilter = (dataSet) => dataSet.visible !== false,
+        highlightDot = () => true,
+        highlightColor = null,
+        highlightPerDrag = false,
+        highlightEnabled = true,
+        customRenderer = {},
+        onDraw = null,
+        onDrawn = null,
+        onLayoutChanged = null,
+        onFirstOffsetsCalculated = null,
+        onHighlight = null,
+        ...rest
+    }: Props = $props();
+
+    const { colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorSurface } = $derived($colors);
+    const modern = $derived($designStyle === 'modern');
 
     let highlighted: Highlight[] = [];
     let highlightedBeforeEvent = false;
@@ -67,7 +90,10 @@
     let shadingCanvas: Canvas = null;
     let classicAxisLineColor: string;
     let hasNowLine = false;
-    onDestroy(chartScrolled.subscribe(() => clearHighlight()));
+    $effect(() => {
+        void $chartScrolled;
+        untrack(clearHighlight);
+    });
 
     export function getChart() {
         return chartView?.nativeView;
@@ -79,32 +105,42 @@
         }
     }
 
-    $: if (chartView) {
-        const chart = chartView.nativeView;
-        chart.highlightsFilterByAxis = false;
-        // never set to false: it also turns off the pan gesture, and with it the drag of the chart
-        if (highlightEnabled) {
-            chart.highlightPerTapEnabled = true;
-            if (highlightPerDrag) {
-                chart.highlightPerDragEnabled = true;
+    $effect(() => {
+        if (chartView) {
+            const chart = chartView.nativeView;
+            chart.highlightsFilterByAxis = false;
+            // never set to false: it also turns off the pan gesture, and with it the drag of the chart
+            if (highlightEnabled) {
+                chart.highlightPerTapEnabled = true;
+                if (highlightPerDrag) {
+                    chart.highlightPerDragEnabled = true;
+                }
             }
         }
-    }
-    $: if (chartView) {
-        chartView.nativeView.customRenderer = { ...customRenderer, drawHighlight };
-    }
-    $: if (chartView && timeGrid) {
-        chartView.nativeView.xAxis.customRenderer = createTimeAxisRenderer(
-            (axisValue) => getLocalTime(startTimestamp + axisValue * 3600 * 1000, timezone).get('h'),
-            () => modern
-        );
-    }
-    $: if (chartView && styleAxes) {
-        applyStyle(modern, $modernColors, colorOnSurface, colorOnSurfaceVariant, $fontScale);
-    }
-    $: if (chartView) {
-        applyNowLine(nowHours, modern, colorOnSurfaceVariant);
-    }
+    });
+    $effect(() => {
+        if (chartView) {
+            chartView.nativeView.customRenderer = { ...customRenderer, drawHighlight };
+        }
+    });
+    $effect(() => {
+        if (chartView && timeGrid) {
+            chartView.nativeView.xAxis.customRenderer = createTimeAxisRenderer(
+                (axisValue) => getLocalTime(startTimestamp + axisValue * 3600 * 1000, timezone).get('h'),
+                () => modern
+            );
+        }
+    });
+    $effect(() => {
+        if (chartView && styleAxes) {
+            applyStyle(modern, $modernColors, colorOnSurface, colorOnSurfaceVariant, $fontScale);
+        }
+    });
+    $effect(() => {
+        if (chartView) {
+            applyNowLine(nowHours, modern, colorOnSurfaceVariant);
+        }
+    });
 
     function applyStyle(isModern: boolean, themeColors: typeof $modernColors, onSurface: string, onSurfaceVariant: string, scale: number) {
         const chart = chartView.nativeView;
@@ -177,13 +213,14 @@
     }
 
     // a tap highlights every series at that time (the chart only keeps the closest one)
-    function handleHighlight({ highlight, object: chart }: { object: CombinedChart; highlight: Highlight }) {
+    function handleHighlight({ highlight }: HighlightEventData) {
+        const chart = chartView?.nativeView;
         highlightedBeforeEvent = highlighted.length > 0;
-        const atSameX = highlight ? chart.getHighlightByXValue(highlight.x) : null;
+        const atSameX = highlight ? chart?.getHighlightByXValue(highlight.x) : null;
         // the chart draws, and so gives a drawX to, only its own highlight object: the one of a single series
         highlighted = !highlight ? [] : atSameX?.length > 1 ? atSameX : [highlight];
         if (highlighted.length > 1) {
-            chart.highlights(highlighted);
+            chart?.highlights(highlighted);
         }
         onHighlight?.(highlight);
     }
@@ -249,12 +286,12 @@
 
 <combinedchart
     bind:this={chartView}
-    {...$$restProps}
-    on:draw={onChartDraw}
-    on:postDraw={onChartDrawn}
-    on:highlight={handleHighlight}
-    on:tap={onTap}
-    on:pan={clearHighlight}
-    on:zoom={clearHighlight}
-    on:layoutChanged={(event) => onLayoutChanged?.(event.object)}
-    on:firstOffsetsCalculated={(event) => handleFirstOffsetsCalculated(event.object)} />
+    {...rest}
+    ondraw={onChartDraw}
+    onpostDraw={onChartDrawn}
+    onhighlight={handleHighlight}
+    ontap={onTap}
+    onpan={clearHighlight}
+    onzoom={clearHighlight}
+    onlayoutChanged={(event) => onLayoutChanged?.(event.object)}
+    onfirstOffsetsCalculated={(event) => handleFirstOffsetsCalculated(event.object)} />

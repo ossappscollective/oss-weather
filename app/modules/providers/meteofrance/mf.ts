@@ -9,8 +9,9 @@ import { Alert, Currently, DailyData, Hourly, MinutelyData, WeatherData } from '
 import { ApplicationSettings, knownFolders, path } from '@nativescript/core';
 import { NB_DAYS_FORECAST, NB_HOURS_FORECAST, NB_MINUTES_FORECAST } from '~/helpers/constants';
 import { prefs } from '~/services/preferences';
-import { request as httpsRequest } from '@nativescript-community/https';
+import { type HttpsRequestOptions, request as httpsRequest } from '@nativescript-community/https';
 import { logRequestAsCurl } from '@shared/utils/curlify';
+import { blank } from '~/utils/blank';
 
 interface MFParams extends Partial<Coord> {
     domain?: string;
@@ -31,7 +32,7 @@ export class MFProvider extends WeatherProvider {
 
     static async getBRA(massifId) {
         const url = `https://public-api.meteofrance.fr/public/DPBRA/v1/massif/BRA?id-massif=${massifId}&format=pdf`;
-        const params = {
+        const params: HttpsRequestOptions = {
             url,
             method: 'GET',
             headers: {
@@ -40,10 +41,10 @@ export class MFProvider extends WeatherProvider {
             }
         };
         if (__DEV__) {
-            logRequestAsCurl(url, params as any);
+            logRequestAsCurl(url, params);
             DEV_LOG && console.log('getBRA', massifId, url);
         }
-        const response = await httpsRequest(params as any);
+        const response = await httpsRequest(params);
         // Android does not reject on 4xx/5xx: the error body would be saved as the pdf
         if (response.statusCode < 200 || response.statusCode >= 300) {
             throw new Error(`BRA request failed with status ${response.statusCode}`);
@@ -130,7 +131,7 @@ export class MFProvider extends WeatherProvider {
             }
         }
 
-        const d = {
+        const daily = Object.assign(blank<DailyData>(), {
             time,
             description: dailyForecast.daily_weather_description == null ? '' : dailyForecast.daily_weather_description,
             iconId: this.convertMFICon(dailyForecast.daily_weather_icon),
@@ -145,20 +146,20 @@ export class MFProvider extends WeatherProvider {
             isDay: true
             // sunriseTime: dailyForecast.sunrise_time * 1000,
             // sunsetTime: dailyForecast.sunset_time * 1000
-        } as DailyData;
+        });
         if (precipProbability > 0) {
-            d.precipProbability = Math.round(precipProbability);
+            daily.precipProbability = Math.round(precipProbability);
         }
         const precipAccumulation = Math.max(precipitationTotal, dailyForecast.total_precipitation_24h);
         if (precipAccumulation > 0) {
-            d.precipAccumulation = precipAccumulation;
+            daily.precipAccumulation = precipAccumulation;
         }
 
         if (rainSnowLimitTotal.count > 0) {
-            d.rainSnowLimit = Math.round(rainSnowLimitTotal.total / rainSnowLimitTotal.count);
+            daily.rainSnowLimit = Math.round(rainSnowLimitTotal.total / rainSnowLimitTotal.count);
         }
         if (isoTotal.count > 0) {
-            d.iso = Math.round(isoTotal.total / isoTotal.count);
+            daily.iso = Math.round(isoTotal.total / isoTotal.count);
         }
         // console.log(
         //     'day:',
@@ -173,9 +174,9 @@ export class MFProvider extends WeatherProvider {
 
         // const probRain = Math.round(probRainPrecipitationTotal.total / (probRainPrecipitationTotal.count || 1));
         // const probSnow = Math.round(probSnowPrecipitationTotal.total / (probSnowPrecipitationTotal.count || 1));
-        // console.log('daily', d, WeatherDataType.DAILY, weatherLocation.coord, probRain, probSnow)
-        weatherDataIconColors(d, WeatherDataType.DAILY, weatherLocation.coord, snowfallTotal === 0 && rainTotal === 0 ? precipAccumulation : rainTotal, snowfallTotal);
-        return d;
+        // console.log('daily', daily, WeatherDataType.DAILY, weatherLocation.coord, probRain, probSnow)
+        weatherDataIconColors(daily, WeatherDataType.DAILY, weatherLocation.coord, snowfallTotal === 0 && rainTotal === 0 ? precipAccumulation : rainTotal, snowfallTotal);
+        return daily;
         // return new HalfDay(
         //     dailyForecast.weather12H == null ? WeatherCode.CLEAR : getWeatherCode(dailyForecast.weather12H.icon),
         //     new Temperature(temp, null, null, null, tempWindChill, null, null),
@@ -260,8 +261,8 @@ export class MFProvider extends WeatherProvider {
         let iceProbability = 0;
 
         let probabilityForecast: Probabilityforecast;
-        for (let i = 0; i < probabilityForecastResult.length; i++) {
-            probabilityForecast = probabilityForecastResult[i];
+        for (let index = 0; index < probabilityForecastResult.length; index++) {
+            probabilityForecast = probabilityForecastResult[index];
             /*
              * Probablity are given every 3 hours, sometimes every 6 hours.
              * Sometimes every 3 hour-schedule give 3 hours probability AND 6 hours probability,
@@ -326,8 +327,8 @@ export class MFProvider extends WeatherProvider {
 
         const result = await Promise.all([
             this.fetch<MFForecastResult>('v2/forecast', coords),
-            minutely !== false ? this.fetch<MFMinutely>('v3/nowcast/rain', coords) : Promise.resolve(undefined as RequestResult<MFMinutely>),
-            current !== false ? this.fetch<MFCurrent>('v2/observation', coords) : Promise.resolve(undefined as RequestResult<MFCurrent>)
+            minutely !== false ? this.fetch<MFMinutely>('v3/nowcast/rain', coords) : Promise.resolve<RequestResult<MFMinutely>>(undefined),
+            current !== false ? this.fetch<MFCurrent>('v2/observation', coords) : Promise.resolve<RequestResult<MFCurrent>>(undefined)
         ]);
         // if (forecast.position.dept) {
         // we are in france we can get more
@@ -349,65 +350,65 @@ export class MFProvider extends WeatherProvider {
         let hourlyData: Hourly[];
         if (forecastData) {
             const startOfHour = dayjs(now).startOf('h').valueOf() / 1000;
-            const firstHourIndex = forecastData.findIndex((d) => d.time > startOfHour);
-            let hourlyLastIndex = forecastData.findIndex((d) => d.weather_icon === null || d.T === null || (d.time - now / 1000) / 3600 > forecast_hours);
+            const firstHourIndex = forecastData.findIndex((item) => item.time > startOfHour);
+            let hourlyLastIndex = forecastData.findIndex((item) => item.weather_icon === null || item.T === null || (item.time - now / 1000) / 3600 > forecast_hours);
             if (hourlyLastIndex === -1) {
                 hourlyLastIndex = forecastData.length - 1;
             }
             hourlyData = forecastData?.slice(Math.max(firstHourIndex - 1, 0), hourlyLastIndex).map((data, index) => {
-                const d = {} as Hourly;
-                d.time = data.time * 1000;
+                const hour = blank<Hourly>();
+                hour.time = data.time * 1000;
                 const icon = data.weather_icon;
 
-                d.isDay = icon.endsWith('j');
-                d.iconId = this.convertMFICon(icon);
-                d.description = titlecase(data.weather_description);
-                d.temperature = feelsLikeTemperatures ? data.T_windchill : data.T;
-                d.apparentTemperature = data.T_windchill;
+                hour.isDay = icon.endsWith('j');
+                hour.iconId = this.convertMFICon(icon);
+                hour.description = titlecase(data.weather_description);
+                hour.temperature = feelsLikeTemperatures ? data.T_windchill : data.T;
+                hour.apparentTemperature = data.T_windchill;
 
-                d.windBearing = data.wind_direction;
-                d.sealevelPressure = data.P_sea;
-                d.relativeHumidity = data.relative_humidity;
+                hour.windBearing = data.wind_direction;
+                hour.sealevelPressure = data.P_sea;
+                hour.relativeHumidity = data.relative_humidity;
 
-                d.snowfall = data.snow_1h || data.snow_3h || data.snow_6h || data.snow_12h || data.snow_24h || 0;
-                d.rain = data.rain_1h || data.rain_3h || data.rain_6h || data.rain_12h || data.rain_24h || 0;
+                hour.snowfall = data.snow_1h || data.snow_3h || data.snow_6h || data.snow_12h || data.snow_24h || 0;
+                hour.rain = data.rain_1h || data.rain_3h || data.rain_6h || data.rain_12h || data.rain_24h || 0;
 
-                const acc = d.snowfall * 10 + d.rain;
+                const acc = hour.snowfall * 10 + hour.rain;
                 if (acc > 0) {
-                    d.precipAccumulation = acc;
+                    hour.precipAccumulation = acc;
                 }
 
                 const probabilities = this.getHourlyPrecipitationProbability(forecast.properties.probability_forecast || [], data.time);
                 const prob = Math.round(Math.max(probabilities.rain, probabilities.snow, probabilities.ice));
-                d.precipProbability = Math.round(Math.max(probabilities.rain, probabilities.snow, probabilities.ice));
-                if (d.precipAccumulation && prob === 0) {
-                    d.precipProbability = -1;
+                hour.precipProbability = Math.round(Math.max(probabilities.rain, probabilities.snow, probabilities.ice));
+                if (hour.precipAccumulation && prob === 0) {
+                    hour.precipProbability = -1;
                 }
                 if (prob >= 0) {
-                    d.precipProbability = prob;
+                    hour.precipProbability = prob;
                 }
-                // d.precipProbabilities = probabilities;
-                d.cloudCover = data.total_cloud_cover;
-                d.windGust = data.wind_speed_gust * 3.6;
-                d.windSpeed = data.wind_speed * 3.6;
-                d.iso = data.iso0;
+                // hour.precipProbabilities = probabilities;
+                hour.cloudCover = data.total_cloud_cover;
+                hour.windGust = data.wind_speed_gust * 3.6;
+                hour.windSpeed = data.wind_speed * 3.6;
+                hour.iso = data.iso0;
                 if (typeof data.rain_snow_limit === 'number') {
-                    d.rainSnowLimit = data.rain_snow_limit;
+                    hour.rainSnowLimit = data.rain_snow_limit;
                 }
-                // d.pressure = data.pressure;
-                // console.log('hourly', data.weather_icon, dayjs(d.time).format('ddd DD/MM'), d.rain, d.snowfall, d.precipAccumulation);
-                return weatherDataIconColors(d, WeatherDataType.HOURLY, weatherLocation.coord, d.rain, d.snowfall);
+                // hour.pressure = data.pressure;
+                // console.log('hourly', data.weather_icon, dayjs(hour.time).format('ddd DD/MM'), hour.rain, hour.snowfall, hour.precipAccumulation);
+                return weatherDataIconColors(hour, WeatherDataType.HOURLY, weatherLocation.coord, hour.rain, hour.snowfall);
             });
         }
 
         const currentConditions = currentData?.properties?.gridded;
         // DEV_LOG && console.log('current', JSON.stringify(currentData));
-        const r = {
+        const weatherData: WeatherData = {
             time: Date.now(), // we use phone local current time as reference
             // time: result[0].time,
             currently: currentConditions
                 ? weatherDataIconColors(
-                      {
+                      Object.assign(blank<Currently>(), {
                           time: currentConditions.time * 1000,
                           temperature: currentConditions.T,
                           //   apparentTemperature: currentConditions.T_windchill,
@@ -417,28 +418,27 @@ export class MFProvider extends WeatherProvider {
                           isDay: currentConditions.weather_icon ? currentConditions.weather_icon.endsWith('j') : undefined,
                           iconId: currentConditions.weather_icon ? this.convertMFICon(currentConditions.weather_icon) : undefined,
                           description: currentConditions.weather_description ? titlecase(currentConditions.weather_description) : undefined
-                      } as Currently,
+                      }),
                       WeatherDataType.CURRENT,
                       coords
                   )
-                : {},
+                : blank<Currently>(),
             daily: {
                 data: forecast.properties.daily_forecast.slice(0, forecast_days).map((data) => this.getDaily(weatherLocation, hourlyData, forecastData, data))
             },
             minutely: {
                 data:
                     rain?.properties?.forecast.map(
-                        (h) =>
-                            ({
-                                intensity: Math.max(h.rain_intensity - 1, 0),
-                                time: h.time * 1000
-                            }) as MinutelyData
+                        (minute): MinutelyData => ({
+                            intensity: Math.max(minute.rain_intensity - 1, 0),
+                            time: minute.time * 1000
+                        })
                     ) || []
             },
+            hourly: hourlyData || [],
             alerts
-        } as WeatherData;
-        r.hourly = hourlyData || [];
-        return r;
+        };
+        return weatherData;
     }
 
     private get warningLabels(): MFWarningLabels {
@@ -471,15 +471,15 @@ export class MFProvider extends WeatherProvider {
                     domain,
                     // needed for La Réunion
                     ...(domain === 'VIGI974' ? { warning_type: 'vigilance4colors' } : {})
-                }).catch(() => null as RequestResult<MFWarningsOverseas>),
-                this.fetch<MFWarningDictionary>('v2/warning/dictionary', { domain }).catch(() => null as RequestResult<MFWarningDictionary>)
+                }).catch((): RequestResult<MFWarningsOverseas> => null),
+                this.fetch<MFWarningDictionary>('v2/warning/dictionary', { domain }).catch((): RequestResult<MFWarningDictionary> => null)
             ]);
             return buildOverseasAlerts(warnings?.content, dictionary?.content, now, this.warningLabels);
         }
         const [today, tomorrow] = await Promise.all([
-            this.fetch<MFWarnings>('v3/warning/full', { domain, echeance: 'J0' }).catch(() => null as RequestResult<MFWarnings>),
+            this.fetch<MFWarnings>('v3/warning/full', { domain, echeance: 'J0' }).catch((): RequestResult<MFWarnings> => null),
             // tomorrow is not published yet right after midnight
-            this.fetch<MFWarnings>('v3/warning/full', { domain, echeance: 'J1' }).catch(() => null as RequestResult<MFWarnings>)
+            this.fetch<MFWarnings>('v3/warning/full', { domain, echeance: 'J1' }).catch((): RequestResult<MFWarnings> => null)
         ]);
         return buildAlertsFromWarnings(today?.content, tomorrow?.content, now, this.warningLabels);
     }
@@ -719,7 +719,7 @@ function getPhenomenonAlerts(warnings: MFWarnings, labels: MFWarningLabels): Ale
     if (!warnings?.timelaps) {
         return [];
     }
-    return warnings.timelaps.reduce((acc, timelaps) => {
+    return warnings.timelaps.reduce<Alert[]>((acc, timelaps) => {
         timelaps.timelaps_items
             ?.filter((item) => item.color_id > 1)
             .forEach((item) => {
@@ -734,7 +734,7 @@ function getPhenomenonAlerts(warnings: MFWarnings, labels: MFWarningLabels): Ale
                 });
             });
         return acc;
-    }, [] as Alert[]);
+    }, []);
 }
 
 /**
@@ -766,13 +766,13 @@ function dedupeAlerts(alerts: Alert[]): Alert[] {
 export function buildAlertsFromWarnings(today: MFWarnings, tomorrow: MFWarnings, now: number, labels: MFWarningLabels): Alert[] {
     const alerts = [today, tomorrow]
         .filter((warnings) => !!warnings)
-        .reduce((acc, warnings) => {
+        .reduce<Alert[]>((acc, warnings) => {
             const bulletin = getBulletinAlert(warnings, labels);
             if (bulletin) {
                 acc.push(bulletin);
             }
             return acc.concat(getPhenomenonAlerts(warnings, labels));
-        }, [] as Alert[]);
+        }, []);
     return sortAlerts(dedupeAlerts(alerts).filter((alert) => alert.end > now));
 }
 
