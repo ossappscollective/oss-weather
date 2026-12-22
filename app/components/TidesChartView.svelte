@@ -16,15 +16,22 @@
     import { formatTime, getStartOfDay, lc } from '~/helpers/locale';
     import { modernColors } from '~/helpers/modernTheme';
     import type { Tide } from '~/services/providers/weather';
-    import { colors, designStyle, fontScale, onFontScaleChanged } from '~/variables';
+    import { colors, designStyle, fontScale, onFontScaleChanged, onUnitsChanged, unitsSettings } from '~/variables';
+    import { formatValueToUnit } from '~/helpers/formatter';
     import { onThemeChanged } from '~/helpers/theme';
+    import { UNITS, UNIT_FAMILIES } from '~/helpers/units';
     import { DAY_X, MINUTES_PER_X, labelPlacement, tideAtX, tideChartData, tideX } from './TidesChart';
     import { untrack } from 'svelte';
     import { get } from 'svelte/store';
 
+    // digits: 10 for 1 decimal, 100 for 2
+    function formatHeight(height: number, digits: number) {
+        return formatValueToUnit(height, unitsSettings[UNIT_FAMILIES.Distance], UNITS.Meters, { digits });
+    }
+
     class MetersFormatter extends ValueFormatter {
         getFormattedValue(value: number) {
-            return value.toFixed(2) + 'm';
+            return formatHeight(value, 100);
         }
     }
 
@@ -70,6 +77,7 @@
         }
     });
 
+    onUnitsChanged(() => chartView?.nativeView?.invalidate());
     onFontScaleChanged(() => {
         chartView?.nativeView?.invalidate();
     });
@@ -170,11 +178,7 @@
         if (chartView) {
             void tides;
             void startTime;
-            try {
-                untrack(updateChartData);
-            } catch (err) {
-                // ignore
-            }
+            untrack(updateChartData);
         }
     });
 
@@ -189,11 +193,11 @@
             return {
                 title: formatTime(tide.time, undefined, timezone),
                 rows: [
-                    { name: lc(isHigh ? 'tide_high' : 'tide_low'), color: isHigh ? HIGH_COLOR : LOW_COLOR, text: tide.height.toFixed(2) + 'm', extra: tide.coef != null ? `(${tide.coef})` : undefined }
+                    { name: lc(isHigh ? 'tide_high' : 'tide_low'), color: isHigh ? HIGH_COLOR : LOW_COLOR, text: formatHeight(tide.height, 100), extra: tide.coef != null ? `(${tide.coef})` : undefined }
                 ]
             };
         }
-        return { title: formatTime(time, undefined, timezone), rows: [{ name: lc('tides'), color: HIGH_COLOR, text: highlights[0].entry['y'].toFixed(2) + 'm' }] };
+        return { title: formatTime(time, undefined, timezone), rows: [{ name: lc('tides'), color: HIGH_COLOR, text: formatHeight(highlights[0].entry['y'], 100) }] };
     }
 
     // the curve only is highlighted: its points are every 10 minutes
@@ -224,7 +228,7 @@
         tides.forEach((tide) => {
             const isHigh = tide.type === 'high';
             const timeText = (isHigh ? '▲ ' : '▼ ') + formatTime(tide.time, undefined, timezone);
-            const heightText = tide.height.toFixed(1) + 'm' + (tide.coef != null ? ` (${tide.coef})` : '');
+            const heightText = formatHeight(tide.height, 10) + (tide.coef != null ? ` (${tide.coef})` : '');
             const pointX = chart.getTransformer(AxisDependency.LEFT).getPixelForValues(tideX(tide, dayStart), 0).x;
             const halfWidth = Math.max(labelPaint.measureText(timeText), labelPaint.measureText(heightText)) / 2;
             // a tide at the start or the end of the day keeps its labels in the chart: against its edge
