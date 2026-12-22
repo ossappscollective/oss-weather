@@ -3,7 +3,7 @@ import { MDCAlertControlerOptions } from '@nativescript-community/ui-dialogs';
 import { alert, confirm } from './dialogs';
 import { HorizontalPosition, PopoverOptions, VerticalPosition } from '@nativescript-community/ui-popover';
 import { closePopover, showPopover } from '@nativescript-community/ui-popover/svelte5';
-import { AlertOptions, Application, GridLayout, Screen, View } from '@nativescript/core';
+import { ActionItem, AlertOptions, Application, GridLayout, Screen, View } from '@nativescript/core';
 import { debounce } from '@nativescript/core/utils';
 import { showError } from '@shared/utils/showError';
 import { ComponentInstanceInfo, hideLoading, resolveComponentElement } from '@shared/utils/ui';
@@ -73,6 +73,8 @@ export async function showPopoverMenu<T = any>({
     const { colorOutlineVariant, colorSurfaceContainer } = get(colors);
     const { colorModernHairlineStrong, colorModernSurface } = get(modernColors);
     const OptionSelect = (await import('~/components/common/OptionSelect.svelte')).default;
+    // the tap of an app bar item comes from its ActionItem: the menu opens under the right of the bar
+    const fromBarItem = anchor instanceof ActionItem;
     // modern: surface colored with a hairline border instead of a shadow, rounder, a bit wider, denser rows
     const modern = get(designStyle) === 'modern';
     const backgroundColor = modern ? colorModernSurface : colorSurfaceContainer;
@@ -80,9 +82,9 @@ export async function showPopoverMenu<T = any>({
     const result: T = await showPopover({
         backgroundColor,
         view: OptionSelect,
-        anchor,
-        horizPos: horizPos ?? HorizontalPosition.ALIGN_LEFT,
-        vertPos: vertPos ?? VerticalPosition.CENTER,
+        anchor: fromBarItem ? anchor.actionBar : anchor,
+        horizPos: horizPos ?? (fromBarItem ? HorizontalPosition.ALIGN_RIGHT : HorizontalPosition.ALIGN_LEFT),
+        vertPos: vertPos ?? (fromBarItem ? VerticalPosition.BELOW : VerticalPosition.CENTER),
         props: {
             borderRadius: modern ? 14 : 10,
             elevation: __IOS__ || modern ? 0 : 3,

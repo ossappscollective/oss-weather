@@ -18,7 +18,8 @@
     import dayjs from 'dayjs';
     import { onDestroy, onMount } from 'svelte';
     import WeatherComponent from '~/components/WeatherComponent.svelte';
-    import CActionBar from '~/components/common/CActionBar.svelte';
+    import PageAppBar from '~/components/common/PageAppBar.svelte';
+    import AppBarButton from '~/components/common/AppBarButton.svelte';
     import {
         DATA_VERSION,
         NB_DAYS_FORECAST,
@@ -35,7 +36,6 @@
         FavoriteLocation,
         duplicateFavorite,
         favoriteIcon,
-        favoriteIconColor,
         favorites,
         getFavoriteKey,
         isFavorite,
@@ -1223,7 +1223,23 @@
     }
 </script>
 
-<page bind:this={page} actionBarHidden={true}>
+<appPage bind:this={page}>
+    <PageAppBar backButton={false} title={getLocationName(weatherLocation)} onswipe={onSwipe}>
+        <!-- the root page has no back button: iOS has no navigation button there -->
+        {#if __IOS__}
+            <AppBarButton icon="mdi-menu" position="left" ontap={toggleDrawer} />
+        {:else}
+            <navigationButton class="mdi appBarIcon" icon={'font://mdi-menu'} ontap={toggleDrawer} />
+        {/if}
+        {#if weatherLocation}
+            <AppBarButton class={weatherLocation.isFavorite ? 'appBarWarning' : 'appBarMuted'} icon={favoriteIcon(weatherLocation)} ontap={() => toggleFavorite(weatherLocation, true)} />
+        {/if}
+        {#if !loading && weatherData?.alerts?.length > 0}
+            <AppBarButton class="appBarWarning" icon="mdi-alert" ontap={() => showAlerts()} />
+        {/if}
+        <AppBarButton icon="mdi-magnify" ontap={() => searchCity()} />
+        <AppBarButton icon="mdi-dots-vertical" ontap={showOptions} />
+    </PageAppBar>
     <drawer
         bind:this={drawer}
         class="pageContent"
@@ -1313,32 +1329,9 @@
                     </mdbutton>
                 </stackLayout>
             {/if}
-            <CActionBar onMenuIcon={toggleDrawer} showMenuIcon title={getLocationName(weatherLocation)} onswipe={onSwipe}>
-                {#snippet left()}<mdbutton class="actionBarButton"
-                    col={1}
-                    color={favoriteIconColor(weatherLocation)}
-                    rippleColor="#EFB644"
-                    text={favoriteIcon(weatherLocation)}
-                    variant="text"
-                    verticalAlignment="middle"
-                    visibility={weatherLocation ? 'visible' : 'collapse'}
-                    ontap={() => toggleFavorite(weatherLocation, true)} />{/snippet}
-                <mdbutton
-                    class="actionBarButton"
-                    color="#EFB644"
-                    rippleColor="#EFB644"
-                    text="mdi-alert"
-                    variant="text"
-                    verticalAlignment="middle"
-                    visibility={!loading && weatherData?.alerts?.length > 0 ? 'visible' : 'collapse'}
-                    ontap={() => showAlerts()} />
-                <mdbutton class="actionBarButton" text="mdi-magnify" variant="text" verticalAlignment="middle" ontap={() => searchCity()} />
-
-                <mdbutton id="menu_button" class="actionBarButton" text="mdi-dots-vertical" variant="text" verticalAlignment="middle" ontap={showOptions} />
-            </CActionBar>
             <progress backgroundColor="transparent" busy={loading} indeterminate={true} row={1} verticalAlignment="top" />
         </gridlayout>
-        <gridlayout prop:leftDrawer class="drawer" rows="auto,*,auto" width="300" android:marginTop={$windowInset.top}>
+        <gridlayout prop:leftDrawer class="drawer" rows="auto,*,auto" width="300">
             {#if modern}
                 <gridlayout columns="*,auto" padding="10 6 4 22">
                     <label class="actionBarTitle" text={$slc('favorites')} verticalTextAlignment="center" />
@@ -1434,4 +1427,4 @@
             {/if}
         </gridlayout>
     </drawer>
-</page>
+</appPage>

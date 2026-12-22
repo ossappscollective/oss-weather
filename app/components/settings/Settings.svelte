@@ -17,7 +17,8 @@
     import { navigate } from '@shared/utils/svelte/ui';
     import dayjs from 'dayjs';
     import { untrack } from 'svelte';
-    import CActionBar from '~/components/common/CActionBar.svelte';
+    import PageAppBar from '~/components/common/PageAppBar.svelte';
+    import AppBarButton from '~/components/common/AppBarButton.svelte';
     import ListItemAutoSize from '~/components/common/ListItemAutoSize.svelte';
     import SettingsRowIcon from '~/components/settings/SettingsRowIcon.svelte';
     import {
@@ -1847,7 +1848,12 @@
     }
 </script>
 
-<page bind:this={page} id={title || $slc('settings.title')} actionBarHidden={true} onloaded={onPageLoaded}>
+<appPage bind:this={page} id={title || $slc('settings.title')} onloaded={onPageLoaded}>
+    <PageAppBar title={title || $slc('settings.title')}>
+        {#each actionBarButtons as button (button.id)}
+            <AppBarButton icon={button.icon} ontap={(event) => onTap({ id: button.id }, event)} />
+        {/each}
+    </PageAppBar>
     <gridlayout class="pageContent" rows="auto,*">
         <CollectionViewList
             bind:element={collectionView}
@@ -2044,10 +2050,5 @@
                 <ListItemAutoSize groupPosition={rowGroupPosition(item)} item={rowItem(item)} showBottomLine={false} ontap={(event) => onTap(item, event)}></ListItemAutoSize>
             {/snippet}
         </CollectionViewList>
-        <CActionBar canGoBack title={title || $slc('settings.title')}>
-            {#each actionBarButtons as button (button.id)}
-                <mdbutton class="actionBarButton" text={button.icon} variant="text" ontap={(event) => onTap({ id: button.id }, event)} />
-            {/each}
-        </CActionBar>
     </gridlayout>
-</page>
+</appPage>

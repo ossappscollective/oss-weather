@@ -5,7 +5,7 @@
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { l, lc } from '~/helpers/locale';
     import type { WeatherData } from '~/services/providers/weather';
-    import { accentFontWeight, colors, designStyle, fontScale, fonts, screenWidthDips, windowInset } from '~/variables';
+    import { colors, designStyle, fontScale, fonts, screenWidthDips, windowInset } from '~/variables';
     import { styledDataIcon } from '~/utils/design/designStyle';
     import { modernColors } from '~/helpers/modernTheme';
 
@@ -19,12 +19,12 @@
 
     import { NavigatedData, Page } from '@nativescript/core';
     import { untrack } from 'svelte';
-    import CActionBar from '~/components/common/CActionBar.svelte';
+    import PageAppBar from '~/components/common/PageAppBar.svelte';
+    import AppBarButton from '~/components/common/AppBarButton.svelte';
     import { CHARTS_LANDSCAPE, CHARTS_PORTRAIT_FULLSCREEN } from '~/helpers/constants';
     import { FavoriteLocation } from '~/helpers/favorites';
     import { NetworkConnectionStateEvent, NetworkConnectionStateEventData, networkService } from '~/services/api';
     import { WeatherProps, getWeatherDataIcon, weatherDataService } from '~/services/weatherData';
-    import { actionBarButtonHeight } from '~/variables';
     import HourlyChartView from './HourlyChartView.svelte';
     import { isLandscape } from '~/utils/ui';
 
@@ -34,7 +34,7 @@
 
     const mFontMetricsBuffer = new FontMetrics();
 
-    const { colorOnSurface, colorOutline } = $derived($colors);
+    const { colorOnSurface } = $derived($colors);
     const modern = $derived($designStyle === 'modern');
     let zoomHours = $state(48);
     const currentData = weatherDataService.currentWeatherData;
@@ -155,7 +155,17 @@
     }
 </script>
 
-<page bind:this={page} id="comparesingle" actionBarHidden={true} {screenOrientation} onnavigatedTo={onNavigatedTo}>
+<appPage bind:this={page} id="comparesingle" {screenOrientation} onnavigatedTo={onNavigatedTo}>
+    <PageAppBar
+        subtitle={lc(forecast) + (modern && weatherData?.hourly?.length ? ' · ' + lc('days_count', Math.round(weatherData.hourly.length / 24)) : '')}
+        title={weatherLocation && weatherLocation.name}>
+        {#if loading}
+            <appBarItem><activityindicator busy={true} /></appBarItem>
+        {/if}
+        {#if modern}
+            <AppBarButton icon="mdi-restore" ontap={() => chartView?.resetVisibleHours()} />
+        {/if}
+    </PageAppBar>
     <gridlayout class="pageContent" rows="auto,*" android:paddingBottom={$windowInset.bottom}>
         {#if !networkConnected && !weatherData}
             <label horizontalAlignment="center" row={1} text={l('no_network').toUpperCase()} verticalAlignment="middle" />
@@ -199,16 +209,5 @@
                 </wraplayout>
             </gridlayout>
         {/if}
-        <CActionBar showMenuIcon titleProps={{ visibility: 'visible' }}>
-            {#snippet subtitle()}<span fontWeight={$accentFontWeight} text={weatherLocation && weatherLocation.name} />{/snippet}
-            {#snippet subtitle2()}<span color={colorOutline}
-                fontSize={12}
-                fontWeight="normal"
-                text={'\n' + lc(forecast) + (modern && weatherData?.hourly?.length ? ' · ' + lc('days_count', Math.round(weatherData.hourly.length / 24)) : '')} />{/snippet}
-            <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
-            {#if modern}
-                <mdbutton class="actionBarButton" text="mdi-restore" variant="text" ontap={() => chartView?.resetVisibleHours()} />
-            {/if}
-        </CActionBar>
     </gridlayout>
-</page>
+</appPage>

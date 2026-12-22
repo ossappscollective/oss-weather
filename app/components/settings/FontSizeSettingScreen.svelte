@@ -10,7 +10,7 @@
     import type { WeatherData } from '~/services/providers/weather';
     import { accentFontWeight, colors, designStyle, windowInset } from '~/variables';
     import { styleModernSlider } from '~/utils/ui/modernSlider';
-    import CActionBar from '../common/CActionBar.svelte';
+    import PageAppBar from '~/components/common/PageAppBar.svelte';
     import { SETTINGS_FONTSCALE } from '~/helpers/constants';
 
     const { colorOutline } = $derived($colors);
@@ -51,7 +51,12 @@
     }
 </script>
 
-<page actionBarHidden={true}>
+<appPage>
+    <PageAppBar title={lc('font_scale')}>
+        {#if modern}
+            <appBarItem text={lc('reset')} ontap={() => setFontScale(1)} />
+        {/if}
+    </PageAppBar>
     {#if modern}
         <!-- modern: the scale in a card (value, slider and its bounds), then the preview card, reset in the action bar -->
         <gridlayout class="pageContent" rows="auto,auto,auto,*" android:paddingBottom={$windowInset.bottom}>
@@ -70,9 +75,6 @@
             <gridlayout class="modernCard" row={3}>
                 <WeatherComponent {fakeNow} fullRefresh={false} {items} {weatherLocation} />
             </gridlayout>
-            <CActionBar title={lc('font_scale')}>
-                <mdbutton class="modernButtonText" text={lc('reset')} variant="text" verticalAlignment="middle" ontap={() => setFontScale(1)} />
-            </CActionBar>
         </gridlayout>
     {:else}
         <gridlayout class="pageContent" rows="auto,auto,*" android:paddingBottom={$windowInset.bottom}>
@@ -85,7 +87,6 @@
                 <textfield col={1} keyboardType="number" padding="4" text={fontScale.toFixed(2)} variant="outline" verticalTextAlignment="middle" width={70} ontextChange={onTextChange} />
                 <mdbutton col={2} text={lc('reset')} variant="text" verticalAlignment="middle" ontap={() => setFontScale(1)} />
             </gridlayout>
-            <CActionBar title={lc('font_scale')} />
         </gridlayout>
     {/if}
-</page>
+</appPage>

@@ -1,7 +1,7 @@
 <script lang="ts">
     import { WIDGET_NAMES, WeatherWidgetData, WidgetConfig, WidgetConfigManager, WidgetDataManager } from 'plugin-widgets';
     import { onMount } from 'svelte';
-    import CActionBar from '~/components/common/CActionBar.svelte';
+    import PageAppBar from '~/components/common/PageAppBar.svelte';
     import { lc } from '~/helpers/locale';
     import { colors, windowInset } from '~/variables';
     import { Color } from '@nativescript/core';
@@ -39,7 +39,8 @@
     });
 </script>
 
-<page actionBarHidden={true}>
+<appPage>
+    <PageAppBar title={lc('widgets_gallery')} />
     <gridlayout class="pageContent" rows="auto,*">
         <scrollview row={1}>
             <stacklayout padding={`8 14 ${16 + $windowInset.bottom} 14`}>
@@ -60,6 +61,5 @@
                 {/if}
             </stacklayout>
         </scrollview>
-        <CActionBar canGoBack title={lc('widgets_gallery')} />
     </gridlayout>
-</page>
+</appPage>

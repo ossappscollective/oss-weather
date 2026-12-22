@@ -7,7 +7,8 @@
     import dayjs from 'dayjs';
     import type { OptionType } from '~/components/common/OptionSelect.svelte';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
-    import CActionBar from '~/components/common/CActionBar.svelte';
+    import PageAppBar from '~/components/common/PageAppBar.svelte';
+    import AppBarButton from '~/components/common/AppBarButton.svelte';
     import { FavoriteLocation } from '~/helpers/favorites';
     import { lang, lc, lu } from '~/helpers/locale';
     import { NetworkConnectionStateEvent, NetworkConnectionStateEventData, networkService, request } from '~/services/api';
@@ -15,7 +16,7 @@
     import { share } from '@akylas/nativescript-app-utils/share';
     import { hideLoading, onBackButton, openLink, showLoading, showPopoverMenu } from '~/utils/ui';
     import { modernColors } from '~/helpers/modernTheme';
-    import { accentFontWeight, actionBarButtonHeight, actionBarHeight, colors, designStyle, imperial, systemFontScale, windowInset } from '~/variables';
+    import { accentFontWeight, actionBarHeight, colors, designStyle, imperial, systemFontScale, windowInset } from '~/variables';
 
     function parseUrl(str) {
         const [url, query] = str.split('?');
@@ -282,23 +283,18 @@
     }
 </script>
 
-<page bind:this={page} actionBarHidden={true} onnavigatedTo={onNavigatedTo}>
+<appPage bind:this={page} onnavigatedTo={onNavigatedTo}>
+    <PageAppBar subtitle={weatherLocation.name} title="meteoblue">
+        {#if loading}
+            <appBarItem><activityindicator busy={true} /></appBarItem>
+        {/if}
+        <AppBarButton icon="mdi-refresh" ontap={refresh} />
+        <AppBarButton icon="mdi-web" ontap={openInBrowser} />
+        {#if currentImageSrc && !loading}
+            <AppBarButton icon="mdi-dots-vertical" ontap={showOptions} />
+        {/if}
+    </PageAppBar>
     <gridlayout rows="auto,auto,*" android:paddingBottom={$windowInset.bottom}>
-        <CActionBar titleProps={{ visibility: 'visible' }}>
-            {#snippet subtitle()}<span fontWeight={$accentFontWeight} text="meteoblue" />{/snippet}
-            {#snippet subtitle2()}<span color={colorOnSurfaceVariant} fontSize={12} fontWeight="normal" text={'\n' + weatherLocation.name} />{/snippet}
-            <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
-            <mdbutton class="actionBarButton" text="mdi-refresh" variant="text" verticalAlignment="middle" ontap={refresh} />
-            <mdbutton class="actionBarButton" text="mdi-web" variant="text" verticalAlignment="middle" ontap={openInBrowser} />
-            <mdbutton
-                id="menu_button"
-                class="actionBarButton"
-                text="mdi-dots-vertical"
-                variant="text"
-                verticalAlignment="middle"
-                visibility={currentImageSrc && !loading ? 'visible' : 'collapsed'}
-                ontap={showOptions} />
-        </CActionBar>
         <gridlayout colSpan={3} columns={new Array(tabs.length).fill('*').join(',')} height={48} row={1}>
             {#each tabs as tab, index (tab.urlId)}
                 <canvaslabel
@@ -347,4 +343,4 @@
             onfailure={onImageFailure} />
         <!-- </pullrefresh> -->
     </gridlayout>
-</page>
+</appPage>

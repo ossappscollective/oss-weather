@@ -19,7 +19,8 @@
     import { accentFontWeight, actionBarHeight, colors, designStyle, fontScale, hourlyViewData, hourlyViewMode, onFontScaleChanged, weatherDataLayout, windowInset } from '~/variables';
     import { textFontFamily } from '~/utils/design/designStyle';
     import DailyView from './DailyView.svelte';
-    import CActionBar from './common/CActionBar.svelte';
+    import PageAppBar from '~/components/common/PageAppBar.svelte';
+    import AppBarButton from '~/components/common/AppBarButton.svelte';
     import ModernCardTitle from './common/ModernCardTitle.svelte';
     import { getDailySections } from '~/modules/registry';
     import HourlyChartView from './HourlyChartView.svelte';
@@ -418,7 +419,14 @@
     }
 </script>
 
-<page bind:this={page} actionBarHidden={true}>
+<appPage bind:this={page}>
+    <PageAppBar subtitle={dateScrolledOut && item?.time ? formatDate(item.time, 'dddd LL', timezone) : ''} title={weatherLocation && weatherLocation.name} onswipe={onSwipe}>
+        {#if modern}
+            <!-- previous / next day, like swiping the header -->
+            <AppBarButton icon="mdi-chevron-left" isEnabled={itemIndex > minIndex} ontap={() => onSwipe({ direction: 1 })} />
+            <AppBarButton icon="mdi-chevron-right" isEnabled={itemIndex < itemsCount - 1} ontap={() => onSwipe({ direction: 2 })} />
+        {/if}
+    </PageAppBar>
     <gridlayout class="pageContent" rows="auto,*" android:paddingBottom={$windowInset.bottom}>
         <scrollview row={1} onscroll={(event) => (scrollY = event.scrollY)}>
             <stacklayout bind:this={stackHolder}>
@@ -581,14 +589,5 @@
                 </stacklayout>
             </stacklayout>
         </scrollview>
-        <CActionBar titleProps={{ visibility: 'visible' }} onswipe={onSwipe}>
-            {#snippet subtitle()}<span fontWeight={$accentFontWeight} text={weatherLocation && weatherLocation.name} />{/snippet}
-            {#snippet subtitle2()}<span color={colorOutline} fontSize={12} fontWeight="normal" text={dateScrolledOut && item?.time ? '\n' + formatDate(item.time, 'dddd LL', timezone) : ''} />{/snippet}
-            {#if modern}
-                <!-- previous / next day, like swiping the header -->
-                <mdbutton class="actionBarButton" isEnabled={itemIndex > minIndex} text="mdi-chevron-left" variant="text" ontap={() => onSwipe({ direction: 1 })} />
-                <mdbutton class="actionBarButton" isEnabled={itemIndex < itemsCount - 1} text="mdi-chevron-right" variant="text" ontap={() => onSwipe({ direction: 2 })} />
-            {/if}
-        </CActionBar>
     </gridlayout>
-</page>
+</appPage>

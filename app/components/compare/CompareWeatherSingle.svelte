@@ -8,7 +8,8 @@
     import { ApplicationSettings, NavigatedData, ObservableArray, Page, View } from '@nativescript/core';
     import { showError } from '@shared/utils/showError';
     import type { NativeElementNode, NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
-    import CActionBar from '~/components/common/CActionBar.svelte';
+    import PageAppBar from '~/components/common/PageAppBar.svelte';
+    import AppBarButton from '~/components/common/AppBarButton.svelte';
     import { ALERT_OPTION_MAX_HEIGHT, CHARTS_LANDSCAPE } from '~/helpers/constants';
     import { FavoriteLocation } from '~/helpers/favorites';
     import { l, lc, slc } from '~/helpers/locale';
@@ -17,7 +18,7 @@
     import type { ProviderType } from '~/services/providers/weather';
     import { getProviderForType, getWeather, getWeatherProviderKeys } from '~/services/providers/weatherproviderfactory';
     import { AVAILABLE_COMPARE_WEATHER_DATA, WeatherProps, convertWeatherValueToUnit, getWeatherDataIcon, getWeatherDataTitle } from '~/services/weatherData';
-    import { accentFontWeight, actionBarButtonHeight, colors, designStyle, fontScale, fonts, screenWidthDips, windowInset } from '~/variables';
+    import { colors, designStyle, fontScale, fonts, screenWidthDips, windowInset } from '~/variables';
     import ModernCardTitle from '~/components/common/ModernCardTitle.svelte';
     import { modernDataColor, styledDataIcon } from '~/utils/design/designStyle';
     import { showPopoverMenu } from '~/utils/ui';
@@ -129,7 +130,6 @@
     );
     // modern: chips for the compared data, its forecast and the number of models (selecting them all would fill the page)
     const modern = $derived($designStyle === 'modern');
-    const { colorOnSurfaceVariant } = $derived($colors);
     let modelCount = $state(models.length);
     const dataIcon = $derived(styledDataIcon($designStyle, getWeatherDataIcon(dataToCompare.id)) ?? { fontFamily: 'mdi', icon: '' });
     function modelOf(modelId: string) {
@@ -407,7 +407,23 @@
     });
 </script>
 
-<page bind:this={page} id="comparesingle" actionBarHidden={true} {screenOrientation} onnavigatedTo={onNavigatedTo}>
+<appPage bind:this={page} id="comparesingle" {screenOrientation} onnavigatedTo={onNavigatedTo}>
+    {#if modern}
+        <PageAppBar subtitle={weatherLocation?.name ?? ''} title={lc('compare_models')}>
+            {#if loading}
+                <appBarItem><activityindicator busy={true} /></appBarItem>
+            {/if}
+            <AppBarButton icon="mdi-refresh" ontap={refreshData} />
+        </PageAppBar>
+    {:else}
+        <PageAppBar title={weatherLocation && weatherLocation.name}>
+            {#if loading}
+                <appBarItem><activityindicator busy={true} /></appBarItem>
+            {/if}
+            <AppBarButton icon="mdi-layers-triple" ontap={toggleLeftDrawer} />
+            <AppBarButton icon="mdi-sun-thermometer-outline" ontap={toggleRightDrawer} />
+        </PageAppBar>
+    {/if}
     <drawer
         bind:this={drawer}
         class="pageContent"
@@ -489,20 +505,6 @@
             {:else}
                 <mdbutton horizontalAlignment="center" row={modern ? 2 : 1} text={lc('select_data')} variant="text" verticalAlignment="middle" ontap={modern ? selectData : toggleRightDrawer} />
             {/if}
-            {#if modern}
-                <CActionBar showMenuIcon titleProps={{ visibility: 'visible' }}>
-                    {#snippet subtitle()}<span fontWeight={$accentFontWeight} text={lc('compare_models')} />{/snippet}
-                    {#snippet subtitle2()}<span color={colorOnSurfaceVariant} fontSize={12 * $fontScale} fontWeight="normal" text={'\n' + (weatherLocation?.name ?? '')} />{/snippet}
-                    <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
-                    <mdbutton class="actionBarButton" text="mdi-refresh" variant="text" verticalAlignment="middle" ontap={refreshData} />
-                </CActionBar>
-            {:else}
-                <CActionBar showMenuIcon title={weatherLocation && weatherLocation.name}>
-                    <activityIndicator busy={loading} height={$actionBarButtonHeight} verticalAlignment="middle" visibility={loading ? 'visible' : 'collapse'} width={$actionBarButtonHeight} />
-                    <mdbutton class="actionBarButton" text="mdi-layers-triple" variant="text" verticalAlignment="middle" ontap={toggleLeftDrawer} />
-                    <mdbutton class="actionBarButton" text="mdi-sun-thermometer-outline" variant="text" verticalAlignment="middle" ontap={toggleRightDrawer} />
-                </CActionBar>
-            {/if}
         </gridlayout>
         <gridlayout prop:leftDrawer class="drawer" rows="auto,*,auto" width="300">
             <label class="actionBarTitle" margin="20 20 20 20" text={$slc('models')} />
@@ -561,4 +563,4 @@
             </CollectionViewList>
         </gridlayout>
     </drawer>
-</page>
+</appPage>

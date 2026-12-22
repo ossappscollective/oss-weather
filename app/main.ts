@@ -14,6 +14,7 @@ import SwipeMenuElement from '@nativescript-community/ui-collectionview-swipemen
 import CollectionViewElement from '@nativescript-community/ui-collectionview/svelte5';
 import DrawerElement from '@nativescript-community/ui-drawer/svelte5';
 import { register as registerActivityIndicator } from '@nativescript-community/ui-activityindicator/svelte5';
+import { register as registerAppBar } from '@nativescript-community/ui-appbar/svelte5';
 import { register as registerButton } from '@nativescript-community/ui-button/svelte5';
 import { register as registerCanvas } from '@nativescript-community/ui-canvas/svelte5';
 import { register as registerCanvasLabel } from '@nativescript-community/ui-canvaslabel/svelte5';
@@ -96,6 +97,7 @@ try {
     registerNativeViewElement('wraplayout', () => require('@nativescript/core').WrapLayout);
     registerNativeViewElement('span', () => require('@nativescript/core').Span);
     registerActivityIndicator();
+    registerAppBar();
     registerButton();
     registerCanvas();
     registerCanvasLabel();

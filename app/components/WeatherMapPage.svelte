@@ -7,7 +7,8 @@
     import { ApplicationSettings } from '@nativescript/core';
     import { debounce } from '@nativescript/core/utils';
     import { showError } from '@shared/utils/showError';
-    import CActionBar from '~/components/common/CActionBar.svelte';
+    import PageAppBar from '~/components/common/PageAppBar.svelte';
+    import AppBarButton from '~/components/common/AppBarButton.svelte';
 
     import { lang, lc } from '~/helpers/locale';
     import { currentTheme, onThemeChanged } from '~/helpers/theme';
@@ -342,17 +343,15 @@
     }
 </script>
 
-<page actionBarHidden={true}>
-    <gridlayout class="pageContent" rows="auto,*" android:paddingBottom={$windowInset.bottom}>
-        {#if $designStyle === 'modern'}
-            <CActionBar title={lc('weather_map')} />
-        {:else}
-            <CActionBar title={lc('weather_map')}>
-                <mdbutton class="actionBarButton" text="mdi-palette" variant="text" verticalAlignment="middle" ontap={seletMapColors} />
-                <mdbutton class="actionBarButton" text="mdi-layers-triple" variant="text" verticalAlignment="middle" ontap={selectLayer} />
-                <mdbutton class="actionBarButton" text="mdi-dots-vertical" variant="text" verticalAlignment="middle" ontap={showOptions} />
-            </CActionBar>
+<appPage>
+    <PageAppBar title={lc('weather_map')}>
+        {#if $designStyle !== 'modern'}
+            <AppBarButton icon="mdi-palette" ontap={seletMapColors} />
+            <AppBarButton icon="mdi-layers-triple" ontap={selectLayer} />
+            <AppBarButton icon="mdi-dots-vertical" ontap={showOptions} />
         {/if}
+    </PageAppBar>
+    <gridlayout class="pageContent" rows="auto,*" android:paddingBottom={$windowInset.bottom}>
         <awebview
             bind:this={webView}
             debugMode={consoleEnabled}
@@ -375,4 +374,4 @@
             </stacklayout>
         {/if}
     </gridlayout>
-</page>
+</appPage>
