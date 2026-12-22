@@ -11,13 +11,13 @@ import { FrameElement, NativeElementPropType, PageElement, registerElement, regi
 import { installMixins as installUIMixins } from '@nativescript-community/systemui';
 import { overrideSpanAndFormattedString } from '@nativescript-community/text';
 import SwipeMenuElement from '@nativescript-community/ui-collectionview-swipemenu/svelte';
-import CollectionViewElement from '@nativescript-community/ui-collectionview/svelte';
+import CollectionViewElement from '@nativescript-community/ui-collectionview/svelte5';
 import DrawerElement from '@nativescript-community/ui-drawer/svelte';
 import { ImageViewTraceCategory, initialize } from '@nativescript-community/ui-image';
 import { Label } from '@nativescript-community/ui-label';
 import { install as installBottomSheets } from '@nativescript-community/ui-bottomsheet';
 import { installMixins, themer } from '@nativescript-community/ui-core';
-import PagerElement from '@nativescript-community/ui-pager/svelte';
+import PagerElement from '@nativescript-community/ui-pager/svelte5';
 import { Application, ApplicationSettings, Trace, Utils } from '@nativescript/core';
 import { init as sharedInit } from '@shared/index';
 import { startSentry } from '@shared/utils/sentry';

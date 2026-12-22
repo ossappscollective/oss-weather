@@ -22,7 +22,7 @@
     import { pickColor } from '~/utils/ui/pickColor';
     import { confirm } from '~/utils/ui/dialogs';
     import { VerticalPosition } from '@nativescript-community/ui-popover';
-    import { closePopover } from '@nativescript-community/ui-popover/svelte';
+    import { closePopover } from '@nativescript-community/ui-popover/svelte5';
     import IconButton from '@shared/components/IconButton.svelte';
     import { Template } from 'svelte-native/components';
     import { NativeViewElementNode } from 'svelte-native/dom';

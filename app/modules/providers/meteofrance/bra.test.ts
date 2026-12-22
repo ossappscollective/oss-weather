@@ -7,8 +7,8 @@ vi.mock('@nativescript/core', () => ({
     path: { join: (...parts: string[]) => parts.join('/') }
 }));
 vi.mock('@nativescript/core/utils', () => ({ openFile: () => {} }));
-vi.mock('@nativescript-community/ui-bottomsheet/svelte', () => ({}));
-vi.mock('@nativescript-community/ui-popover/svelte', () => ({}));
+vi.mock('@nativescript-community/ui-bottomsheet/svelte5', () => ({}));
+vi.mock('@nativescript-community/ui-popover/svelte5', () => ({}));
 vi.mock('@shared/utils/showError', () => ({}));
 vi.mock('~/helpers/locale', () => ({}));
 vi.mock('~/utils/ui', () => ({}));

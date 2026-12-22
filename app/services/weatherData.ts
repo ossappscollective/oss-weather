@@ -2,7 +2,7 @@ import { lc, lt } from '@nativescript-community/l';
 import { textAttributedString } from '~/utils/ui/attributedString';
 import { Align, Canvas, Cap, LayoutAlignment, Paint, StaticLayout, Style } from '@nativescript-community/ui-canvas';
 import { HorizontalPosition, VerticalPosition } from '@nativescript-community/ui-popover';
-import { PopoverOptions, showPopover } from '@nativescript-community/ui-popover/svelte';
+import { PopoverOptions, showPopover } from '@nativescript-community/ui-popover/svelte5';
 import { ApplicationSettings, Color, Observable } from '@nativescript/core';
 import { ComponentProps } from 'svelte';
 import { get } from 'svelte/store';
