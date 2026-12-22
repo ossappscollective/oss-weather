@@ -77,7 +77,6 @@ export function propToUnit(prop: WeatherProps, item?: CommonWeatherData, options
         case WeatherProps.precipProbability:
         case WeatherProps.relativeHumidity:
             return unitsSettings[UNIT_FAMILIES.Percent];
-        case WeatherProps.precipProbability:
         case WeatherProps.uvIndex:
             return unitsSettings[UNIT_FAMILIES.Uv];
         case WeatherProps.rainPrecipitation:
@@ -118,7 +117,6 @@ export function defaultPropUnit(prop: WeatherProps) {
         case WeatherProps.precipProbability:
         case WeatherProps.relativeHumidity:
             return UNITS.Percent;
-        case WeatherProps.precipProbability:
         case WeatherProps.uvIndex:
             return UNITS.UV;
         case WeatherProps.precipAccumulation:
