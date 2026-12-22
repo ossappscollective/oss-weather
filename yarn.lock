@@ -2972,6 +2972,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@nativescript-community/ui-appbar@npm:1.13.0":
+  version: 1.13.0
+  resolution: "@nativescript-community/ui-appbar@npm:1.13.0"
+  dependencies:
+    "@nativescript-community/ui-core": "npm:^1.13.0"
+    "@nativescript-community/ui-menu": "npm:^1.13.0"
+  checksum: 10/f9af9e820a85d53d8812c260da99d8175259e526120750ae331e01dafd3c2923ce90a0cc37dca940c62d77e2995b1a60371a2a1c5e4ec1f5f4388abab27b8d21
+  languageName: node
+  linkType: hard
+
 "@nativescript-community/ui-bottomsheet@npm:1.12.0":
   version: 1.12.0
   resolution: "@nativescript-community/ui-bottomsheet@npm:1.12.0"
@@ -3076,6 +3086,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@nativescript-community/ui-core@npm:^1.13.0":
+  version: 1.13.0
+  resolution: "@nativescript-community/ui-core@npm:1.13.0"
+  dependencies:
+    "@nativescript-community/text": "npm:^1.6.25"
+  peerDependencies:
+    "@nativescript-community/text": "*"
+  peerDependenciesMeta:
+    "@nativescript-community/text":
+      optional: true
+  checksum: 10/a1cb8ded01acecd455fa9c801f8161197933b31faf3ee9ad9e4f5c7ecaa8b45ffe0eec5f690e9baa3a7d0e17c46eee19628a316485bbbf2e79ceabcce3da84f3
+  languageName: node
+  linkType: hard
+
 "@nativescript-community/ui-dialogs@npm:1.12.0":
   version: 1.12.0
   resolution: "@nativescript-community/ui-dialogs@npm:1.12.0"
@@ -3131,6 +3155,15 @@ __metadata:
   version: 6.1.0
   resolution: "@nativescript-community/ui-lottie@npm:6.1.0"
   checksum: 10/68d436ec3b94616d381f8662cd64e440749b7c528074e91bc4954d346a042127930062db6790a7513bb75ea745f9e85684584f09167f434b55fadedcab0d8992
+  languageName: node
+  linkType: hard
+
+"@nativescript-community/ui-menu@npm:^1.13.0":
+  version: 1.13.0
+  resolution: "@nativescript-community/ui-menu@npm:1.13.0"
+  dependencies:
+    "@nativescript-community/ui-core": "npm:^1.13.0"
+  checksum: 10/dff0040bbc1842eab2020321dc99ba0a747f10ad6db9ebe83398ad09bc3bf58f9adbc9f370b5ee41c708ab61ed0490652719690d10b0f9ed2d5002114f8c00a0
   languageName: node
   linkType: hard
 
@@ -13685,6 +13718,7 @@ __metadata:
     "@nativescript-community/systemui": "npm:1.1.26"
     "@nativescript-community/text": "npm:1.7.0"
     "@nativescript-community/ui-activityindicator": "npm:1.12.0"
+    "@nativescript-community/ui-appbar": "npm:1.13.0"
     "@nativescript-community/ui-bottomsheet": "npm:1.12.0"
     "@nativescript-community/ui-button": "npm:1.12.0"
     "@nativescript-community/ui-canvas": "npm:4.7.1"

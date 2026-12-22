@@ -69,6 +69,7 @@
         "@nativescript-community/systemui": "1.1.26",
         "@nativescript-community/text": "1.7.0",
         "@nativescript-community/ui-activityindicator": "1.12.0",
+        "@nativescript-community/ui-appbar": "1.13.0",
         "@nativescript-community/ui-bottomsheet": "1.12.0",
         "@nativescript-community/ui-button": "1.12.0",
         "@nativescript-community/ui-canvas": "4.7.1",
