@@ -16,7 +16,14 @@
         "com.google.android.material.datepicker:MaterialDatePicker",
         "android.text.format:DateFormat",
         "androidx.core.splashscreen:SplashScreen",
-        "java.util:TimeZone"
+        "java.util:TimeZone",
+        "okhttp3:OkHttpClient",
+        "okhttp3:OkHttpClient.Builder",
+        "okhttp3:Request",
+        "okhttp3:Request.Builder",
+        "okhttp3:WebSocket",
+        "okhttp3:WebSocketListener",
+        "okio:ByteString"
     ],
     "blacklist": [
         "android.widget:DatePicker",
