@@ -190,14 +190,16 @@ export async function toggleFavorite(item: FavoriteLocation, needsConfirmation =
 export async function duplicateFavorite(item: FavoriteLocation) {
     const { isFavorite, startingSide, ...toSave } = item;
     const newItem = JSON.parse(JSON.stringify(toSave));
-    // this is a trick to duplicate while keeping a unique key
-    newItem.coord.lat += 0.00000001;
     try {
         const timezonData = await queryTimezone(newItem);
         if (timezonData) {
             Object.assign(newItem, timezonData);
         }
     } catch (error) {}
+    // this is a trick to duplicate while keeping a unique key
+    do {
+        newItem.coord.lat += 0.00000001;
+    } while (favoritesKeys.includes(getFavoriteKey(newItem)));
     newItem.isFavorite = true;
     updateOnSettingChanged = true;
     favoritesKeys.push(getFavoriteKey(newItem));

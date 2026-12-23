@@ -15,7 +15,8 @@ export default defineConfig({
             { find: '@shared', replacement: resolve(__dirname, 'tools/app') },
             // native packages with no entry Vitest can resolve (only platform files): tests mock them
             { find: '@nativescript-community/ui-canvas', replacement: resolve(__dirname, 'vitest.stub.ts') },
-            { find: '@nativescript-community/geocoding', replacement: resolve(__dirname, 'vitest.stub.ts') }
+            { find: '@nativescript-community/geocoding', replacement: resolve(__dirname, 'vitest.stub.ts') },
+            { find: '@nativescript-community/l', replacement: resolve(__dirname, 'vitest.stub.ts') }
         ]
     },
     test: {
