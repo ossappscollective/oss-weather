@@ -4,6 +4,8 @@
         "baseUrl": ".",
         "paths": {
             "~/*": ["app/*"],
+            "svelte": ["node_modules/svelte"],
+            "svelte/*": ["node_modules/svelte/*"],
             "@shared/*": ["./tools/app/*"],
             "kiss-orm": ["node_modules/@akylas/kiss-orm"],
             "kiss-orm/*": ["node_modules/@akylas/kiss-orm/*"],
