@@ -1,8 +1,13 @@
-import { alert } from '@nativescript-community/ui-dialogs';
-import type { View } from '@nativescript/core';
+import { Frame } from '@nativescript/core';
+import { closeBottomSheet, isBottomSheetOpened } from '@nativescript-community/ui-bottomsheet/svelte5';
+import { closePopover, isPopoverOpened } from '@nativescript-community/ui-popover/svelte5';
 import type { ToolEntry } from '@shared/dev/agentBridge/registry';
+import { currentColorTheme, currentTheme } from '@shared/helpers/theme';
 import { navigate } from '@shared/utils/svelte/ui';
-import { resolveComponentElement } from '@shared/utils/ui';
+import { get } from 'svelte/store';
+import { lc } from '~/helpers/locale';
+import { selectValue, showAlertOptionSelect } from '~/utils/ui';
+import { colors, designStyle, imperialUnits } from '~/variables';
 
 interface OptionSpec {
     title: string;
@@ -13,14 +18,17 @@ interface OptionSelectSpec {
     title?: string;
     options: OptionSpec[];
     current?: unknown;
+    menu?: boolean;
     props?: Record<string, unknown>;
 }
 
-const ROW_HEIGHT = 56;
-const openDialogs = new Set<View>();
+const MENU_ROW_HEIGHT = 56;
 
 // the dialog stays open while the agent presses a row: its result is read afterwards
 let pending: Promise<{ picked?: unknown; dismissed?: boolean }> | null = null;
+
+// what a long press on a row of the dialog reported: the handler of the row is the app's own
+const longPresses: unknown[] = [];
 
 const ROUTES: Record<string, () => Promise<unknown>> = {
     settings: async () => navigate({ page: (await import('~/components/settings/Settings.svelte')).default })
@@ -34,44 +42,52 @@ export async function navigateTo(route: string) {
     await open();
 }
 
-// the content of a native alert is not under the page: the bridge looks for it here
-export function dialogRoots() {
-    return [...openDialogs];
-}
-
-// like showAlertOptionSelect, which does not give the view of the dialog
-async function showOptionSelect({ title, options, current, props }: OptionSelectSpec) {
-    const component = (await import('~/components/common/OptionSelect.svelte')).default;
-    const rows = options.map((option) => ({ boxType: 'circle', type: 'checkbox', value: option.data === current, ...option }));
-    const info = resolveComponentElement(component, {
-        onClose: (result) => view.bindingContext.closeCallback(result),
-        onCheckBox: (item) => view.bindingContext.closeCallback(item),
-        trackingScrollView: 'collectionView',
-        autoSizeListItem: true,
-        height: options.length * ROW_HEIGHT,
-        options: rows,
-        selectedIndex: rows.findIndex((row) => row.value),
-        ...props
-    });
-    const view: View = info.element.nativeView;
-    openDialogs.add(view);
-    try {
-        const result = await alert({ view, okButtonText: 'Cancel', ...(title ? { title } : {}) });
-        return result?.data === undefined ? { dismissed: true } : { picked: result.data };
-    } finally {
-        openDialogs.delete(view);
-        info.element.nativeElement._tearDownUI();
-        info.viewInstance.$destroy();
+// bridge.restore closes the popovers and the bottom sheets of the app the way the app does
+export async function dismissOverlay() {
+    if (isPopoverOpened()) {
+        await closePopover();
+        return true;
     }
+    if (isBottomSheetOpened()) {
+        await closeBottomSheet();
+        return true;
+    }
+    return false;
 }
 
 export const agentTools: Record<string, ToolEntry> = {
+    'app.state': {
+        description: 'What the running app derived from its settings: the real theme, the color theme, the design style, the unit system and two colors. Compare it with settings.get after a settings.set.',
+        handler: () => ({
+            frameBusy: !!Reflect.get(Frame.topmost() ?? {}, '_executingContext'),
+            defaultTheme: DEFAULT_THEME,
+            realTheme: get(currentTheme),
+            colorTheme: get(currentColorTheme),
+            designStyle: get(designStyle),
+            imperialUnits,
+            colorBackground: get(colors).colorBackground,
+            colorPrimary: get(colors).colorPrimary
+        })
+    },
+    'i18n.lc': {
+        description: 'A string of the app in its current language: (key, ...args). A flow can press the text of a row without knowing the language.',
+        handler: (key: string, ...args: unknown[]) => lc(key, ...args)
+    },
     'ui.showOptionSelect': {
-        description: 'Opens the OptionSelect alert: ({ title?, options: [{ title, data }], current?, props? }). Returns at once, read the pick with ui.optionSelectResult.',
-        handler: (spec: OptionSelectSpec) => {
-            pending = showOptionSelect(spec);
-            return { opened: spec.options.length };
+        description: 'Opens the OptionSelect alert: ({ title?, options: [{ title, data }], current?, menu?, props? }), as a choice (circle rows) or with menu: true as a menu of plain rows. Returns at once, read the pick with ui.optionSelectResult.',
+        handler: ({ title, options, current, menu, props }: OptionSelectSpec) => {
+            longPresses.length = 0;
+            const onLongPress = (item: OptionSpec) => longPresses.push(item.data);
+            const result = menu
+                ? showAlertOptionSelect({ isMenu: true, autoSizeListItem: true, height: options.length * MENU_ROW_HEIGHT, options: options.map((option) => ({ ...option, name: option.title })), onLongPress, ...props }, title ? { title } : undefined).then((item) => item?.data)
+                : selectValue(options, current, title ? { title } : undefined, { onLongPress, ...props });
+            pending = result.then((picked) => (picked === undefined ? { dismissed: true } : { picked }));
+            return { opened: options.length };
         }
+    },
+    'ui.optionSelectLongPresses': {
+        description: 'The data of the rows long pressed in the dialog of ui.showOptionSelect since it opened.',
+        handler: () => [...longPresses]
     },
     'ui.optionSelectResult': {
         description: 'The data of the row picked in the dialog of ui.showOptionSelect, or { dismissed: true }; waits for it up to timeoutMs (default 5000).',

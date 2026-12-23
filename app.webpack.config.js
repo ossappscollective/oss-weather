@@ -365,6 +365,20 @@ module.exports = (env, params = {}) => {
         weatherDataIcons[name] = String.fromCharCode(parseInt(code, 16));
     }
 
+    // glyph -> name per font family, so the dev-only agent bridge can show [mdi-heart] for a glyph: never defined without --env.agentBridge
+    const reverseIcons = (prefix, glyphOf, icons) => Object.fromEntries(Object.entries(icons).map(([name, value]) => [glyphOf(value), prefix + name]));
+    const fromHex = (hex) => fixedFromCharCode(parseInt(hex, 16));
+    const agentBridgeIcons = defines.__AGENT_BRIDGE__
+        ? {
+              [iconFontFamilies.mdi]: reverseIcons('mdi-', fromHex, mdiIcons),
+              [iconFontFamilies.wi]: reverseIcons('wi-', fromHex, weatherIcons),
+              [iconFontFamilies.app]: reverseIcons('app-', (glyph) => glyph, appIcons),
+              [iconFontFamilies.wd]: reverseIcons('wd-', (glyph) => glyph, weatherDataIcons),
+              [iconFontFamilies.wdThin]: reverseIcons('wd-', (glyph) => glyph, weatherDataIcons)
+          }
+        : undefined;
+    Object.assign(config.plugins.find((p) => p.constructor.name === 'CompatDefinePlugin').definitions, { __AGENT_BRIDGE_ICONS__: agentBridgeIcons ? JSON.stringify(agentBridgeIcons) : 'undefined' });
+
     const scssPrepend = `$appFontFamily: ${iconFontFamilies.app};
     $wdFontFamily: ${iconFontFamilies.wd};
     $wdThinFontFamily: ${iconFontFamilies.wdThin};

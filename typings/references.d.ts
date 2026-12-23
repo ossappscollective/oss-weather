@@ -7,6 +7,8 @@ declare const OWM_DEFAULT_KEY: string;
 declare const MF_DEFAULT_KEY: string;
 declare const ACCUWEATHER_DEFAULT_KEY: string;
 declare const MF_API_KEY: string;
+// font family -> glyph -> name of the icon fonts, only with --env.agentBridge
+declare const __AGENT_BRIDGE_ICONS__: Record<string, Record<string, string>> | undefined;
 declare const DEFAULT_LOCATION: string;
 declare const DEFAULT_PROVIDER: string;
 declare const DEFAULT_PROVIDER_AQI: string;
