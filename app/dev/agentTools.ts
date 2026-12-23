@@ -2,8 +2,9 @@ import { Frame } from '@nativescript/core';
 import { closeBottomSheet, isBottomSheetOpened } from '@nativescript-community/ui-bottomsheet/svelte5';
 import { closePopover, isPopoverOpened } from '@nativescript-community/ui-popover/svelte5';
 import type { ToolEntry } from '@shared/dev/agentBridge/registry';
-import { currentColorTheme, currentTheme } from '@shared/helpers/theme';
-import { navigate } from '@shared/utils/svelte/ui';
+import { currentColorTheme, currentTheme, selectTheme } from '@shared/helpers/theme';
+// not the throttled navigate of the shared helpers: a tool can be called twice in a row
+import { goBack, navigate } from '@nativescript-community/svelte-native';
 import { get } from 'svelte/store';
 import { lc } from '~/helpers/locale';
 import { selectValue, showAlertOptionSelect } from '~/utils/ui';
@@ -30,14 +31,23 @@ let pending: Promise<{ picked?: unknown; dismissed?: boolean }> | null = null;
 // what a long press on a row of the dialog reported: the handler of the row is the app's own
 const longPresses: unknown[] = [];
 
+// `settings` or `settings/<id>` for a page of the settings (appearance, units, icons, charts, providers, weather_data...)
+const SETTINGS_ROUTE = /^settings(?:\/([a-z_]+))?$/;
+
 const ROUTES: Record<string, () => Promise<unknown>> = {
-    settings: async () => navigate({ page: (await import('~/components/settings/Settings.svelte')).default })
+    fontScale: async () => navigate({ page: (await import('~/components/settings/FontSizeSettingScreen.svelte')).default })
 };
 
 export async function navigateTo(route: string) {
+    const settings = SETTINGS_ROUTE.exec(route);
+    if (settings) {
+        const page = (await import('~/components/settings/Settings.svelte')).default;
+        await navigate({ page, props: settings[1] ? { title: settings[1], subSettingsOptions: settings[1] } : {} });
+        return;
+    }
     const open = ROUTES[route];
     if (!open) {
-        throw new Error(`unknown route "${route}", known: ${Object.keys(ROUTES).join(', ')}`);
+        throw new Error(`unknown route "${route}", known: settings, settings/<id>, ${Object.keys(ROUTES).join(', ')}`);
     }
     await open();
 }
@@ -56,6 +66,20 @@ export async function dismissOverlay() {
 }
 
 export const agentTools: Record<string, ToolEntry> = {
+    'app.back': {
+        description: 'Goes back one page, like the back button of the bar.',
+        handler: () => {
+            goBack();
+            return { back: true };
+        }
+    },
+    'ui.selectTheme': {
+        description: 'Opens the theme select of the app (the dialog of its settings). Returns at once: press a row, then read app.state.',
+        handler: () => {
+            selectTheme();
+            return { opened: true };
+        }
+    },
     'app.state': {
         description: 'What the running app derived from its settings: the real theme, the color theme, the design style, the unit system and two colors. Compare it with settings.get after a settings.set.',
         handler: () => ({
