@@ -41,9 +41,11 @@ import {
     SETTINGS_RADAR_WIDGET_SMOOTH,
     SETTINGS_SHOW_CURRENT_DAY_DAILY,
     SETTINGS_SHOW_EMPTY_DATA,
+    SETTINGS_SHOW_MINUTELY_PRECIP,
     SETTINGS_UNITS,
     SETTINGS_WEATHER_DATA_LAYOUT,
     SHOW_EMPTY_DATA,
+    SHOW_MINUTELY_PRECIP,
     WEATHER_DATA_LAYOUT
 } from '~/helpers/constants';
 import { DEFAULT_IMPERIAL_UINTS, DEFAULT_METRIC_UINTS } from '~/helpers/units';
@@ -115,6 +117,8 @@ export const designStyle = writable(readDesignStyle());
 export const accentFontWeight = writable(ApplicationSettings.getNumber(SETTINGS_ACCENT_FONT_WEIGHT, ACCENT_FONT_WEIGHT) + '');
 // grid and chips: keep a faint placeholder for data with no value
 export const showEmptyData = writable(ApplicationSettings.getBoolean(SETTINGS_SHOW_EMPTY_DATA, SHOW_EMPTY_DATA));
+// minutely precipitation card of the main view
+export const showMinutelyPrecip = writable(ApplicationSettings.getBoolean(SETTINGS_SHOW_MINUTELY_PRECIP, SHOW_MINUTELY_PRECIP));
 export const dataIntensity = writable(ApplicationSettings.getBoolean(SETTINGS_DATA_INTENSITY, DATA_INTENSITY));
 export const imperial = writable(imperialUnits);
 export let dailyDateFormat = ApplicationSettings.getString(SETTINGS_DAILY_DATE_FORMAT, DEFAULT_DAILY_DATE_FORMAT);
@@ -212,6 +216,9 @@ prefs.on('change', (event: EventData & { key: string }) => {
         case SETTINGS_SHOW_EMPTY_DATA:
             showEmptyData.set(ApplicationSettings.getBoolean(SETTINGS_SHOW_EMPTY_DATA, SHOW_EMPTY_DATA));
             break;
+        case SETTINGS_SHOW_MINUTELY_PRECIP:
+            showMinutelyPrecip.set(ApplicationSettings.getBoolean(SETTINGS_SHOW_MINUTELY_PRECIP, SHOW_MINUTELY_PRECIP));
+            break;
         case SETTINGS_DATA_INTENSITY:
             dataIntensity.set(ApplicationSettings.getBoolean(SETTINGS_DATA_INTENSITY, DATA_INTENSITY));
             break;
@@ -260,6 +267,9 @@ prefs.on('change', (event: EventData & { key: string }) => {
 });
 
 // iOS 'change' events carry no key, only key observers fire there
+prefs.on(`key:${SETTINGS_SHOW_MINUTELY_PRECIP}`, () => {
+    showMinutelyPrecip.set(ApplicationSettings.getBoolean(SETTINGS_SHOW_MINUTELY_PRECIP, SHOW_MINUTELY_PRECIP));
+});
 prefs.on(`key:${SETTINGS_HOURLY_VIEW_MODE}`, () => {
     hourlyViewMode.set(ApplicationSettings.getString(SETTINGS_HOURLY_VIEW_MODE, HOURLY_VIEW_MODE));
     DEV_LOG && console.log(`key:${SETTINGS_HOURLY_VIEW_MODE}`, get(hourlyViewMode));

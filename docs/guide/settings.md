@@ -68,6 +68,7 @@ Under **Custom units**:
 - **Days in forecast**: 1 to 16 (default 7), when the provider has that many.
 - **Number of hours in hourly forecast**: 12 to 384 (default 72), when available.
 - **Number of minutes in minutely forecast**: 1 to 120 (default 60), when available.
+- **Show minutely precipitation**: show the minutely precipitation bar on the main view when rain is expected (on by default).
 - **Actionbar swipe gesture**: swipe left or right on the action bar to switch provider (off by default).
 - **Meteoblue**: show the meteoblue forecast pages in the menus (off by default).
 

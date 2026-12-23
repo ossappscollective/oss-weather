@@ -447,6 +447,8 @@
     "show_hourly_chart_on_daily": "Show alternate hourly layout on daily view",
     "show_hourly_chart_on_main": "Show alternate hourly layout on main view",
     "show_love": "if you enjoy the project, you can show some love or even contribute!",
+    "show_minutely_precip": "show minutely precipitation",
+    "show_minutely_precip_desc": "show the minutely precipitation bar on the main view when rain is expected",
     "show_snow": "show snow",
     "shown_count": "%s shown",
     "sliders": "sliders",

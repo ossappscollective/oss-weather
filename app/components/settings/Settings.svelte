@@ -65,12 +65,14 @@
         SETTINGS_SHOW_CURRENT_DAY_DAILY,
         SETTINGS_SHOW_DAILY_IN_CURRENTLY,
         SETTINGS_SHOW_EMPTY_DATA,
+        SETTINGS_SHOW_MINUTELY_PRECIP,
         SETTINGS_SWIPE_ACTION_BAR_PROVIDER,
         SETTINGS_UNITS,
         SETTINGS_WEATHER_DATA_LAYOUT,
         SHOW_CURRENT_DAY_DAILY,
         SHOW_DAILY_IN_CURRENTLY,
         SHOW_EMPTY_DATA,
+        SHOW_MINUTELY_PRECIP,
         SWIPE_ACTION_BAR_PROVIDER,
         WEATHER_DATA_LAYOUT
     } from '~/helpers/constants';
@@ -676,6 +678,14 @@
                             title: lc('forecast_nb_minutes'),
                             values: Array.from(Array(120), (_, index) => ({ value: index + 1, title: index + 1 })),
                             rightValue: () => ApplicationSettings.getNumber('forecast_nb_minutes', NB_MINUTES_FORECAST)
+                        },
+                        {
+                            type: 'switch',
+                            id: SETTINGS_SHOW_MINUTELY_PRECIP,
+                            icon: 'mdi-chart-bar',
+                            title: lc('show_minutely_precip'),
+                            description: lc('show_minutely_precip_desc'),
+                            value: ApplicationSettings.getBoolean(SETTINGS_SHOW_MINUTELY_PRECIP, SHOW_MINUTELY_PRECIP)
                         },
                         {
                             type: 'switch',

@@ -42,6 +42,7 @@ export const SETTINGS_WEATHER_DATA_LAYOUT = 'weather_data_layout';
 export const SETTINGS_DESIGN_STYLE = 'design_style';
 export const SETTINGS_ACCENT_FONT_WEIGHT = 'accent_font_weight';
 export const SETTINGS_SHOW_EMPTY_DATA = 'show_empty_data';
+export const SETTINGS_SHOW_MINUTELY_PRECIP = 'show_minutely_precip';
 export const SETTINGS_DATA_INTENSITY = 'data_intensity';
 export const SETTINGS_MIN_UV_INDEX = 'min_uv_index';
 export const SETTINGS_MAIN_CHART_NB_HOURS = 'main_chart_nb_hours';
@@ -97,6 +98,7 @@ export const WEATHER_DATA_LAYOUT = 'grid';
 export const DESIGN_STYLE = 'modern';
 export const ACCENT_FONT_WEIGHT = 700;
 export const SHOW_EMPTY_DATA = false;
+export const SHOW_MINUTELY_PRECIP = true;
 export const DATA_INTENSITY = true;
 
 export const MAX_NB_DAYS_FORECAST = 16;
