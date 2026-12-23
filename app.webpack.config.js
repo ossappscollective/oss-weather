@@ -10,6 +10,7 @@ const { sentryWebpackPlugin } = require('@sentry/webpack-plugin');
 const TerserPlugin = require('terser-webpack-plugin');
 const IgnoreNotFoundExportPlugin = require('./tools/scripts/IgnoreNotFoundExportPlugin');
 const WaitPlugin = require('./tools/scripts/WaitPlugin');
+const { defineAgentBridge } = require('./tools/scripts/agentBridge');
 const Fontmin = require('@nativescript-community/fontmin');
 const SpeedMeasurePlugin = require('speed-measure-webpack-plugin');
 const MinimizerPlugin = require('minimizer-webpack-plugin');
@@ -318,6 +319,7 @@ module.exports = (env, params = {}) => {
         STORE_REVIEW_LINK: `"${isIOS ? `https://itunes.apple.com/app/id${APP_STORE_ID}?action=write-review` : `market://details?id=${appId}`}"`,
         SPONSOR_URL: '"https://github.com/sponsors/farfromrefug"',
         DEV_LOG: !!devlog,
+        __AGENT_BRIDGE__: defineAgentBridge(env, { releaseFlags: ['production', 'adhoc', 'adhoc_sentry', 'adhoc_logging'] }),
         TEST_LOG: !!devlog || !!testlog,
         DEFAULT_PROVIDER: '"openmeteo"',
         DEFAULT_PROVIDER_AQI: '"openmeteo"',
