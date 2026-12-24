@@ -48,6 +48,7 @@
         onSettingsChanged,
         rainColor,
         showEmptyData,
+        showMinutelyPrecip,
         topViewHeight,
         weatherDataLayout,
         windowSize
@@ -375,7 +376,7 @@
     // derived from the data, not from the chart, so the height is right on the first layout
     const upcomingMinutely = $derived((item.minutely ?? []).filter((entry) => entry.time >= (fakeNow || Date.now())));
     const minutely = $derived(minutelySummary(upcomingMinutely, fakeNow || Date.now()));
-    const hasPrecip = $derived(minutely.kind !== 'none');
+    const hasPrecip = $derived($showMinutelyPrecip && minutely.kind !== 'none');
     // chips and grid wrap: the top part grows to fit them, the hourly part keeps its height
     // with "show missing values", grid and chips keep a placeholder for data with no value
     const blockItems = $derived($showEmptyData ? weatherDataService.getIconsSlots({ item, filter: topDataFilter, type: 'currently' }) : topIconsData);

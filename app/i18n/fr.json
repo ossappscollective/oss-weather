@@ -447,6 +447,8 @@
     "show_hourly_chart_on_daily": "Afficher un graphique horaire sur la vue quotidienne",
     "show_hourly_chart_on_main": "Afficher un graphique horaire sur la vue principale",
     "show_love": "si le projet vous plaît, vous pouvez montrer de l'intérêt ou même contribuer !",
+    "show_minutely_precip": "Afficher les précipitations à la minute",
+    "show_minutely_precip_desc": "Afficher la barre de précipitations à la minute sur la vue principale quand de la pluie est attendue",
     "show_snow": "Afficher la neige",
     "shown_count": "%s affichés",
     "sliders": "Curseurs",
