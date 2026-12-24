@@ -1,0 +1,8 @@
+Features:
+- add a switch to hide the minutely precipitation bar
+
+Bug fixes:
+- show the alert end time in the location's timezone
+- give each duplicated favorite its own key
+- show the forecast outside France and explain empty providers
+- Translations update
