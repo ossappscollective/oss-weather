@@ -325,10 +325,11 @@ export class MFProvider extends WeatherProvider {
         const feelsLikeTemperatures = ApplicationSettings.getBoolean('feels_like_temperatures', false);
         const coords = weatherLocation.coord;
 
+        // the forecast is served worldwide, the rain nowcast answers 400 outside France: only the forecast is required
         const result = await Promise.all([
             this.fetch<MFForecastResult>('v2/forecast', coords),
-            minutely !== false ? this.fetch<MFMinutely>('v3/nowcast/rain', coords) : Promise.resolve<RequestResult<MFMinutely>>(undefined),
-            current !== false ? this.fetch<MFCurrent>('v2/observation', coords) : Promise.resolve<RequestResult<MFCurrent>>(undefined)
+            minutely !== false ? this.fetch<MFMinutely>('v3/nowcast/rain', coords).catch((): RequestResult<MFMinutely> => null) : Promise.resolve<RequestResult<MFMinutely>>(undefined),
+            current !== false ? this.fetch<MFCurrent>('v2/observation', coords).catch((): RequestResult<MFCurrent> => null) : Promise.resolve<RequestResult<MFCurrent>>(undefined)
         ]);
         // if (forecast.position.dept) {
         // we are in france we can get more

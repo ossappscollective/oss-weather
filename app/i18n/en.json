@@ -517,6 +517,8 @@
     "weather_data_settings": "select shown weather data and their settings",
     "weather_data_to_show_on_main": "weather data to show on main",
     "weather_data_to_show_on_windy": "weather data to show in windy view",
+    "weather_load_failed": "No weather data",
+    "weather_load_failed_desc": "%s returned no weather for this location.\nRefresh, or choose another provider.",
     "weather_map": "Weather map",
     "weather_map_colors": "weather map color scheme",
     "weather_map_layer": "default weather map layer",

@@ -52,7 +52,7 @@ export function getProviderType(): ProviderType {
     return resolveProviderKey('weather', ApplicationSettings.getString(SETTINGS_PROVIDER), DEFAULT_PROVIDER);
 }
 export function getAqiProviderType(): AqiProviderType {
-    return resolveProviderKey('aqi', ApplicationSettings.getString(SETTINGS_PROVIDER_AQI), DEFAULT_PROVIDER);
+    return resolveProviderKey('aqi', ApplicationSettings.getString(SETTINGS_PROVIDER_AQI), DEFAULT_PROVIDER_AQI);
 }
 export function getMarineProviderType(): MarineProviderType {
     const requestedProviderType = ApplicationSettings.getString(SETTINGS_PROVIDER_MARINE);
@@ -80,7 +80,7 @@ export function providerRequiresApiKey(provider: ProviderType) {
     return getProviderClass(provider).requiresApiKey();
 }
 export function getAqiProviderForType(newType: AqiProviderType): AirQualityProvider {
-    return getRegisteredProviderClass('aqi', resolveProviderKey('aqi', newType, DEFAULT_PROVIDER)).getInstance();
+    return getRegisteredProviderClass('aqi', resolveProviderKey('aqi', newType, DEFAULT_PROVIDER_AQI)).getInstance();
 }
 export function getMarineProviderForType(newType: MarineProviderType): MarineWeatherProvider {
     return newType ? getRegisteredMarineClass(newType)?.getInstance() : undefined;

@@ -78,7 +78,7 @@
     } from '~/services/providers/weatherproviderfactory';
     import { WeatherProps, mergeWeatherData, onWeatherDataChanged, weatherDataService } from '~/services/weatherData';
     import { parseUrlQueryParameters } from '~/utils/http';
-    import { hideLoading, selectValue, showLoading, showPopoverMenu, showToast, tryCatchFunction } from '~/utils/ui';
+    import { hideLoading, openLink, selectValue, showLoading, showPopoverMenu, showToast, tryCatchFunction } from '~/utils/ui';
     import { accentFontWeight, actionBarHeight, colors, designStyle, fontScale, fonts, onFontScaleChanged, onSettingsChanged, windowInset } from '~/variables';
     import { groupPosition } from '~/utils/settings/settingsGroups';
     import { groupRowClass } from '~/utils/settings/groupClass';
@@ -105,6 +105,10 @@
     const modern = $derived($designStyle === 'modern');
 
     let loading = $state(false);
+    // the weather key of the last load that gave nothing: a new location or provider no longer matches it
+    let failedWeatherKey = $state<string>();
+    let apiKeyIssue = $state(false);
+    let apiKeyInput = $state('');
     // replaced as a whole, never proxied: it is shared with the favorites and the pages we navigate to
     const initialLocation: FavoriteLocation = JSON.parse(ApplicationSettings.getString(SETTINGS_WEATHER_LOCATION, DEFAULT_LOCATION || 'null'));
     const initialProvider: ProviderType = initialLocation?.provider || getProviderType();
@@ -127,6 +131,7 @@
         return `${provider}_${weatherLocation.coord.lat}_${weatherLocation.coord.lon}_${weatherLocation.omModel}`;
     }
     let displayedWeatherKey = initialLocation ? getWeatherKey() : undefined;
+    const loadFailed = $derived(!!weatherLocation && failedWeatherKey === getWeatherKey());
     function showCachedWeather() {
         weatherData = getFullCachedWeather(provider, weatherLocation);
         items = weatherData ? prepareItems(weatherLocation, weatherData) : [];
@@ -356,11 +361,18 @@
         if (requestKey !== displayedWeatherKey) {
             showCachedWeather();
         }
+        apiKeyIssue = false;
+        const providerClass = getProviderClass(provider);
+        if (providerClass.requiresApiKey() && !providerClass.hasApiKey()) {
+            showApiKeyForm(requestKey);
+            return;
+        }
         if (!networkConnected) {
             showSnack({ message: l('no_network') });
             return;
         }
         loading = true;
+        failedWeatherKey = undefined;
 
         try {
             const usedWeatherData = weatherDataService.allWeatherData;
@@ -385,6 +397,9 @@
                 extraRequests.push(getMarineWeather(weatherLocation.providerMarine, weatherLocation));
             }
             const [newData, extraData] = await Promise.all([weatherRequest, Promise.all(extraRequests)]);
+            if (!newData) {
+                failedWeatherKey = requestKey;
+            }
             if (newData) {
                 const dataToMerge = extraData.filter((added) => !!added);
                 if (dataToMerge.length) {
@@ -437,7 +452,9 @@
             //     }
             // }
         } catch (err) {
-            if (err.statusCode === 403 && providerRequiresApiKey(provider)) {
+            failedWeatherKey = requestKey;
+            if ((err.statusCode === 401 || err.statusCode === 403) && providerRequiresApiKey(provider)) {
+                showApiKeyForm(requestKey);
                 showToast(lc('api_key_invalid', lc(`provider.${provider}`)));
             } else {
                 showError(err, { reportError: err.statusCode === undefined, showAsSnack: PRODUCTION });
@@ -544,10 +561,6 @@
     }
 
     async function manualRefreshWeather() {
-        const providerClass = getProviderClass(provider);
-        if (providerClass.requiresApiKey() && !providerClass.hasApiKey()) {
-            return askForApiKey(provider);
-        }
         const refreshLocationOnPull = ApplicationSettings.getBoolean('refresh_location_on_pull', false);
         if (gpsAvailable && refreshLocationOnPull) {
             return getLocationAndWeather();
@@ -563,28 +576,30 @@
         return manualRefreshWeather();
     }
 
-    async function askForApiKey(provider: ProviderType, shouldRefreshWeather = true) {
-        try {
-            const ApiKeysBottomSheet = (await import('~/components/APIKeysBottomSheet.svelte')).default;
-            const result: boolean = await showBottomSheet({
-                parent: page,
-                peekHeight: 400,
-                // skipCollapsedState: isLandscape(),
-                view: ApiKeysBottomSheet,
-                dismissOnBackgroundTap: true,
-                dismissOnDraggingDownSheet: true,
-                props: {
-                    provider
-                }
-            });
-            if (result && shouldRefreshWeather) {
-                refreshWeather();
-            }
-            return result;
-        } catch (error) {
-            showError(error);
-            return;
+    function showApiKeyForm(requestKey: string) {
+        failedWeatherKey = requestKey;
+        apiKeyInput = getProviderClass(provider).getApiKey() ?? '';
+        apiKeyIssue = true;
+    }
+
+    function saveApiKey() {
+        getProviderClass(provider).setApiKey(apiKeyInput);
+        refreshWeather();
+    }
+
+    async function askForMaptilerKey() {
+        const result = await prompt({
+            title: lc('provider.maptiler') + ': ' + lc('api_key_required'),
+            message: MaptilerProvider.getApiKeyDescription(),
+            okButtonText: lc('save'),
+            cancelButtonText: lc('cancel'),
+            textFieldProperties: { hint: lc('api_key') }
+        });
+        if (result.result && result.text?.length) {
+            MaptilerProvider.setApiKey(result.text);
+            return true;
         }
+        return false;
     }
     function onOrientationChanged(event) {
         page.nativeElement.checkStatusBarVisibility();
@@ -645,13 +660,6 @@
             Application.on(Application.orientationChangedEvent, onOrientationChanged);
             Application.on(refreshRequestedEvent, manualRefreshWeather);
         }
-        if (weatherLocation && providerRequiresApiKey(provider)) {
-            const providerClass = getProviderClass(provider);
-            if (!providerClass.hasApiKey()) {
-                setTimeout(() => askForApiKey(provider), 1000);
-            }
-        }
-
         networkService.on(NetworkConnectionStateEvent, (event: NetworkConnectionStateEventData) => {
             try {
                 if (networkConnected !== event.data.connected) {
@@ -1050,7 +1058,7 @@
     // }
     async function goToWeatherMap(props = { focusPos: weatherLocation ? weatherLocation.coord : undefined }) {
         if (!isLibreWXRSource() && !MaptilerProvider.hasApiKey()) {
-            if (!(await askForApiKey('maptiler', false))) {
+            if (!(await askForMaptilerKey())) {
                 return;
             }
         }
@@ -1256,6 +1264,55 @@
                             textAlignment="center"
                             textWrap={true} />
                         <mdbutton isEnabled={!loading} margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" ontap={manualRefreshWeather}>
+                            <cspan fontFamily={$fonts.mdi} fontSize={20 * $fontScale} text="mdi-refresh" verticalAlignment="middle" />
+                            <cspan ios:fontSize={16 * $fontScale} text={' ' + $sl('refresh').toUpperCase()} verticalAlignment="middle" />
+                        </mdbutton>
+                    {/if}
+                </stackLayout>
+            {:else if weatherLocation && !weatherData && loadFailed && apiKeyIssue && !loading}
+                {@const providerClass = getProviderClass(provider)}
+                {@const apiKeyDescription = providerClass.getApiKeyDescription()}
+                <stackLayout horizontalAlignment="center" paddingLeft={28} paddingRight={28} row={1} verticalAlignment="middle">
+                    {#if modern}
+                        <label class="modernEmptyIcon" horizontalAlignment="center" text="mdi-key" verticalTextAlignment="center" />
+                        <label class="modernEmptyTitle" text={lc(`provider.${provider}`) + ': ' + lc('api_key_required')} textWrap={true} />
+                        {#if apiKeyDescription}
+                            <label class="modernEmptyText" text={apiKeyDescription} textWrap={true} />
+                        {/if}
+                    {:else}
+                        <label fontSize={16 * $fontScale} marginBottom={10} text={lc(`provider.${provider}`) + ': ' + lc('api_key_required')} textAlignment="center" textWrap={true} />
+                        {#if apiKeyDescription}
+                            <label fontSize={14 * $fontScale} marginBottom={10} text={apiKeyDescription} textAlignment="center" textWrap={true} />
+                        {/if}
+                    {/if}
+                    {#if modern}
+                        <!-- same rounded field as the city search: key icon, text, link to the provider website -->
+                        <gridlayout class="modernSearchField" columns="auto,*,auto" margin="12 0 4 0" rows="auto">
+                            <label class="modernMenuIcon modernSecondary" marginLeft={14} text="mdi-key" verticalAlignment="center" />
+                            <textfield class="modernSearchInput" col={1} floating="false" hint={l('api_key')} text={apiKeyInput} variant="none" ontextChange={(event) => (apiKeyInput = event.value)} />
+                            <IconButton col={2} gray={true} size={40} text="mdi-open-in-app" ontap={() => openLink(providerClass.getUrl())} />
+                        </gridlayout>
+                    {:else}
+                        <gridlayout columns="*,auto" marginTop={8} rows="auto">
+                            <textfield floating="false" hint={l('api_key')} text={apiKeyInput} ontextChange={(event) => (apiKeyInput = event.value)} />
+                            <mdbutton class="icon-btn" col={1} text="mdi-open-in-app" variant="text" ontap={() => openLink(providerClass.getUrl())} />
+                        </gridlayout>
+                    {/if}
+                    <mdbutton class={modern ? 'modernButton' : undefined} isEnabled={apiKeyInput.length > 0} margin="8 0" text={$sl('save')} variant={modern ? undefined : 'outline'} ontap={saveApiKey} />
+                </stackLayout>
+            {:else if weatherLocation && !weatherData && loadFailed && !loading}
+                <stackLayout horizontalAlignment="center" paddingLeft={28} paddingRight={28} row={1} verticalAlignment="middle">
+                    {#if modern}
+                        <label class="modernEmptyIcon" horizontalAlignment="center" text="mdi-alert" verticalTextAlignment="center" />
+                        <label class="modernEmptyTitle" text={lc('weather_load_failed')} />
+                        <label class="modernEmptyText" text={$sl('weather_load_failed_desc', l(`provider.${provider}`))} textWrap={true} />
+                        <mdbutton class="modernButton" margin="4 0" ontap={manualRefreshWeather}>
+                            <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-refresh" />
+                            <cspan fontWeight={$accentFontWeight} text={'  ' + $slc('refresh')} />
+                        </mdbutton>
+                    {:else}
+                        <label fontSize={16 * $fontScale} marginBottom={20} text={$sl('weather_load_failed_desc', l(`provider.${provider}`))} textAlignment="center" textWrap={true} />
+                        <mdbutton margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" ontap={manualRefreshWeather}>
                             <cspan fontFamily={$fonts.mdi} fontSize={20 * $fontScale} text="mdi-refresh" verticalAlignment="middle" />
                             <cspan ios:fontSize={16 * $fontScale} text={' ' + $sl('refresh').toUpperCase()} verticalAlignment="middle" />
                         </mdbutton>

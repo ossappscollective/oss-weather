@@ -517,6 +517,8 @@
     "weather_data_settings": "sélectionner les données météo affichées et leurs paramètres",
     "weather_data_to_show_on_main": "données météo à afficher sur l'écran principal",
     "weather_data_to_show_on_windy": "données météo à afficher dans la vue Windy",
+    "weather_load_failed": "Aucune donnée météo",
+    "weather_load_failed_desc": "%s n'a renvoyé aucune météo pour ce lieu.\nActualisez ou choisissez un autre fournisseur.",
     "weather_map": "Carte météo",
     "weather_map_colors": "schéma de couleurs de la carte météo",
     "weather_map_layer": "couche de carte météo par défaut",
