@@ -105,6 +105,8 @@
     const modern = $derived($designStyle === 'modern');
 
     let loading = $state(false);
+    // the weather key of the last load that gave nothing: a new location or provider no longer matches it
+    let failedWeatherKey = $state<string>();
     // replaced as a whole, never proxied: it is shared with the favorites and the pages we navigate to
     const initialLocation: FavoriteLocation = JSON.parse(ApplicationSettings.getString(SETTINGS_WEATHER_LOCATION, DEFAULT_LOCATION || 'null'));
     const initialProvider: ProviderType = initialLocation?.provider || getProviderType();
@@ -127,6 +129,7 @@
         return `${provider}_${weatherLocation.coord.lat}_${weatherLocation.coord.lon}_${weatherLocation.omModel}`;
     }
     let displayedWeatherKey = initialLocation ? getWeatherKey() : undefined;
+    const loadFailed = $derived(!!weatherLocation && failedWeatherKey === getWeatherKey());
     function showCachedWeather() {
         weatherData = getFullCachedWeather(provider, weatherLocation);
         items = weatherData ? prepareItems(weatherLocation, weatherData) : [];
@@ -361,6 +364,7 @@
             return;
         }
         loading = true;
+        failedWeatherKey = undefined;
 
         try {
             const usedWeatherData = weatherDataService.allWeatherData;
@@ -385,6 +389,9 @@
                 extraRequests.push(getMarineWeather(weatherLocation.providerMarine, weatherLocation));
             }
             const [newData, extraData] = await Promise.all([weatherRequest, Promise.all(extraRequests)]);
+            if (!newData) {
+                failedWeatherKey = requestKey;
+            }
             if (newData) {
                 const dataToMerge = extraData.filter((added) => !!added);
                 if (dataToMerge.length) {
@@ -437,6 +444,7 @@
             //     }
             // }
         } catch (err) {
+            failedWeatherKey = requestKey;
             if (err.statusCode === 403 && providerRequiresApiKey(provider)) {
                 showToast(lc('api_key_invalid', lc(`provider.${provider}`)));
             } else {
@@ -1256,6 +1264,24 @@
                             textAlignment="center"
                             textWrap={true} />
                         <mdbutton isEnabled={!loading} margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" ontap={manualRefreshWeather}>
+                            <cspan fontFamily={$fonts.mdi} fontSize={20 * $fontScale} text="mdi-refresh" verticalAlignment="middle" />
+                            <cspan ios:fontSize={16 * $fontScale} text={' ' + $sl('refresh').toUpperCase()} verticalAlignment="middle" />
+                        </mdbutton>
+                    {/if}
+                </stackLayout>
+            {:else if weatherLocation && !weatherData && loadFailed && !loading}
+                <stackLayout horizontalAlignment="center" paddingLeft={28} paddingRight={28} row={1} verticalAlignment="middle">
+                    {#if modern}
+                        <label class="modernEmptyIcon" horizontalAlignment="center" text="mdi-alert" verticalTextAlignment="center" />
+                        <label class="modernEmptyTitle" text={lc('weather_load_failed')} />
+                        <label class="modernEmptyText" text={$sl('weather_load_failed_desc', l(`provider.${provider}`))} textWrap={true} />
+                        <mdbutton class="modernButton" margin="4 0" ontap={manualRefreshWeather}>
+                            <cspan fontFamily={$fonts.mdi} fontSize={18 * $fontScale} fontWeight="normal" text="mdi-refresh" />
+                            <cspan fontWeight={$accentFontWeight} text={'  ' + $slc('refresh')} />
+                        </mdbutton>
+                    {:else}
+                        <label fontSize={16 * $fontScale} marginBottom={20} text={$sl('weather_load_failed_desc', l(`provider.${provider}`))} textAlignment="center" textWrap={true} />
+                        <mdbutton margin="4 0 4 0" textAlignment="center" variant="outline" verticalTextAlignment="center" ontap={manualRefreshWeather}>
                             <cspan fontFamily={$fonts.mdi} fontSize={20 * $fontScale} text="mdi-refresh" verticalAlignment="middle" />
                             <cspan ios:fontSize={16 * $fontScale} text={' ' + $sl('refresh').toUpperCase()} verticalAlignment="middle" />
                         </mdbutton>
