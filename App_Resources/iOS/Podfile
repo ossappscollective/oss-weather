@@ -3,7 +3,7 @@ platform :ios, '13.0'
 post_install do |installer|
     installer.pods_project.targets.each do |target|
         target.build_configurations.each do |config|
-            config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '12.0'
+            config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'
             # Mac Catalyst: pods default to macOS 11.0, below the 12.0 minimum of Xcode 27. The app's own
             # target is 12.0 (App_Resources/Catalyst/build.xcconfig)
             config.build_settings['MACOSX_DEPLOYMENT_TARGET'] = '12.0'

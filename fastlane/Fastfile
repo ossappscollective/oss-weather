@@ -637,7 +637,7 @@ platform :mac do
       # Catalyst dependencies such as liquid-toasts require iOS 17 APIs. Hardened runtime is
       # required for notarization. arm64 only: the NativeScript runtime has no x86_64 Mac Catalyst
       # slice, and the App Store only accepts arm64-only apps targeting macOS 12+ (Catalyst 15.0).
-      xcargs = "ARCHS=arm64 SUPPORTS_MACCATALYST=YES DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER=NO IPHONEOS_DEPLOYMENT_TARGET=17.0 MACCATALYST_DEPLOYMENT_TARGET=15.0 ENABLE_HARDENED_RUNTIME=YES"
+      xcargs = "ARCHS=arm64 SUPPORTS_MACCATALYST=YES DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER=NO ENABLE_HARDENED_RUNTIME=YES"
 
       if build_pkg
         prepare(platform:'catalyst', options: options)
