@@ -161,6 +161,14 @@ try {
     sharedInit();
     networkService.start();
     svelteNative(WeatherPage, {});
+    if (__AGENT_BRIDGE__) {
+        // development builds only, see tools/agents/agent-bridge.md
+        Promise.all([import('@shared/dev/agentBridge'), import('~/dev/agentTools')])
+            .then(([{ startAgentBridge }, { agentTools, dismissOverlay, navigateTo }]) =>
+                startAgentBridge({ name: 'oss-weather', tools: agentTools, navigate: navigateTo, dismissOverlay, iconFonts: __AGENT_BRIDGE_ICONS__ })
+            )
+            .catch((error) => console.error('agent bridge failed to start', error, error.stack));
+    }
 
     // setTimeout(async () => {
     // const ConfigWidget = (await import('~/components/settings/ConfigWidget.svelte')).default;

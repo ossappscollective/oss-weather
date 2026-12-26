@@ -10,6 +10,7 @@ const { sentryWebpackPlugin } = require('@sentry/webpack-plugin');
 const TerserPlugin = require('terser-webpack-plugin');
 const IgnoreNotFoundExportPlugin = require('./tools/scripts/IgnoreNotFoundExportPlugin');
 const WaitPlugin = require('./tools/scripts/WaitPlugin');
+const { defineAgentBridge } = require('./tools/scripts/agentBridge');
 const Fontmin = require('@nativescript-community/fontmin');
 const SpeedMeasurePlugin = require('speed-measure-webpack-plugin');
 const MinimizerPlugin = require('minimizer-webpack-plugin');
@@ -318,6 +319,7 @@ module.exports = (env, params = {}) => {
         STORE_REVIEW_LINK: `"${isIOS ? `https://itunes.apple.com/app/id${APP_STORE_ID}?action=write-review` : `market://details?id=${appId}`}"`,
         SPONSOR_URL: '"https://github.com/sponsors/farfromrefug"',
         DEV_LOG: !!devlog,
+        __AGENT_BRIDGE__: defineAgentBridge(env, { releaseFlags: ['production', 'adhoc', 'adhoc_sentry', 'adhoc_logging'] }),
         TEST_LOG: !!devlog || !!testlog,
         DEFAULT_PROVIDER: '"openmeteo"',
         DEFAULT_PROVIDER_AQI: '"openmeteo"',
@@ -362,6 +364,20 @@ module.exports = (env, params = {}) => {
         .matchAll(/^\$wd-([a-z0-9-_]+): "\\([0-9a-f]+)";$/gm)) {
         weatherDataIcons[name] = String.fromCharCode(parseInt(code, 16));
     }
+
+    // glyph -> name per font family, so the dev-only agent bridge can show [mdi-heart] for a glyph: never defined without --env.agentBridge
+    const reverseIcons = (prefix, glyphOf, icons) => Object.fromEntries(Object.entries(icons).map(([name, value]) => [glyphOf(value), prefix + name]));
+    const fromHex = (hex) => fixedFromCharCode(parseInt(hex, 16));
+    const agentBridgeIcons = defines.__AGENT_BRIDGE__
+        ? {
+              [iconFontFamilies.mdi]: reverseIcons('mdi-', fromHex, mdiIcons),
+              [iconFontFamilies.wi]: reverseIcons('wi-', fromHex, weatherIcons),
+              [iconFontFamilies.app]: reverseIcons('app-', (glyph) => glyph, appIcons),
+              [iconFontFamilies.wd]: reverseIcons('wd-', (glyph) => glyph, weatherDataIcons),
+              [iconFontFamilies.wdThin]: reverseIcons('wd-', (glyph) => glyph, weatherDataIcons)
+          }
+        : undefined;
+    Object.assign(config.plugins.find((p) => p.constructor.name === 'CompatDefinePlugin').definitions, { __AGENT_BRIDGE_ICONS__: agentBridgeIcons ? JSON.stringify(agentBridgeIcons) : 'undefined' });
 
     const scssPrepend = `$appFontFamily: ${iconFontFamilies.app};
     $wdFontFamily: ${iconFontFamilies.wd};
