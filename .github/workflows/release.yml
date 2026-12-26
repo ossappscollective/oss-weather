@@ -68,6 +68,11 @@ on:
         default: false
         required: true
         type: boolean
+      runner:
+        description: "Build iOS and Catalyst on the self-hosted macOS runner"
+        default: false
+        required: false
+        type: boolean
 
 jobs:
   release-android:
@@ -94,6 +99,7 @@ jobs:
       upload_screenshots: ${{ github.event.inputs.upload_screenshots }}
       github: ${{ github.event.inputs.github }}
       sentry: ${{ github.event.inputs.sentry }}
+      runner: ${{ github.event.inputs.runner }}
     secrets: inherit
 
   release-catalyst:
@@ -106,4 +112,5 @@ jobs:
       publish: ${{ github.event.inputs.publish }}
       github: ${{ github.event.inputs.github }}
       sentry: ${{ github.event.inputs.sentry }}
+      runner: ${{ github.event.inputs.runner }}
     secrets: inherit
