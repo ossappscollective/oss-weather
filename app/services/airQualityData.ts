@@ -15,6 +15,13 @@ export enum Pollutants {
     NH3 = 'nh3'
 }
 
+/**
+ * Id of the scale of every `aqi` value the app computes (prepareAirQualityData), whatever the air quality provider: the worst of the O3, NO2, PM10 and PM2.5 sub-indexes, each concentration
+ * mapped piecewise-linearly from its thresholds (Plume 2023) to 0, 20, 50, 100, 150, 250 and linearly beyond 250. Open ended, not a regional index (neither EAQI nor the US EPA one).
+ * Reported to the broadcast API callers as is.
+ */
+export const AQI_SCALE = 'oss';
+
 const POLLUTANT_LEVEL_INDEXES: { [k in Pollutants]?: number[] } = {
     [Pollutants.O3]: [0, 50, 100, 160, 240, 480], // Plume 2023
     [Pollutants.NO2]: [0, 10, 25, 200, 400, 1000], // Plume 2023

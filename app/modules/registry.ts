@@ -13,6 +13,8 @@ export interface ProviderClass<T> {
     getInstance(): T;
     getSettings(): any[];
     getUrl(): string;
+    /** licence of the data (broadcast API attribution); absent or empty: not stated */
+    getLicense?(): string;
     requiresApiKey(): boolean;
     hasApiKey(): boolean;
     getApiKey(): string;
