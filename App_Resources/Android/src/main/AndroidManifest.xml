@@ -103,6 +103,7 @@
             android:permission="__PACKAGE__.broadcast">
             <intent-filter>
                 <action android:name="__PACKAGE__.QUERY_WEATHER" />
+                <action android:name="__PACKAGE__.QUERY_PROVIDERS" />
             </intent-filter>
         </receiver>
     </application>

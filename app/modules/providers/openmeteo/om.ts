@@ -182,8 +182,15 @@ export class OMProvider extends WeatherProvider implements AirQualityProvider, M
         return OpenMeteoModels[key];
     }
 
+    override getDefaultModel() {
+        return getOMPreferredModel();
+    }
+
     static getUrl() {
         return 'https://open-meteo.com';
+    }
+    static getLicense() {
+        return 'CC BY 4.0';
     }
     public static getSettings() {
         return [

@@ -12,8 +12,16 @@ export abstract class Provider {
     getModelName(key) {
         return key;
     }
+    /** The model the app uses when none is asked for; undefined for a provider without models. Read by the broadcast API (QUERY_PROVIDERS). */
+    getDefaultModel(): string | undefined {
+        return undefined;
+    }
 
     static getUrl() {
+        return '';
+    }
+    /** Licence of the data, for the attribution a caller must show next to it (broadcast API). Empty: not stated. */
+    static getLicense() {
         return '';
     }
     public static getSettings() {
