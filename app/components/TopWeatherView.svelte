@@ -382,7 +382,7 @@
     const blockItems = $derived($showEmptyData ? weatherDataService.getIconsSlots({ item, filter: topDataFilter, type: 'currently' }) : topIconsData);
     const chips = $derived($weatherDataLayout === 'chips' ? prepareChips(blockItems, blockWidth, $designStyle, chipsTheme, $fontScale) : null);
     const grid = $derived($weatherDataLayout === 'grid' ? prepareGrid(blockItems, blockWidth - 2 * gridPadding, TOP_GRID_OPTIONS, $designStyle, chipsTheme, $fontScale) : null);
-    const blockHeight = $derived(chips?.height ?? (grid ? grid.height + 2 * gridPadding : undefined));
+    const blockHeight = $derived(chips?.height ?? (grid ? (grid.height ? grid.height + 2 * gridPadding : 0) : undefined));
     const chipsExtraHeight = $derived(
         blockHeight !== undefined ? Math.max(0, CHIPS_TOP * $fontScale + blockHeight + (hasPrecip ? 6 + MINUTELY_CHART_HEIGHT + 45 * $fontScale : 34 * $fontScale) - $topViewHeight) : 0
     );
@@ -521,7 +521,7 @@
                 }
                 break;
             case 'grid':
-                if (grid) {
+                if (grid && blockHeight) {
                     drawModernCard(canvas, left, modernDataTop, right, modernDataTop + blockHeight);
                     drawGrid(canvas, grid, left + gridPadding, modernDataTop + gridPadding, $designStyle, chipsTheme, $fontScale);
                 }
