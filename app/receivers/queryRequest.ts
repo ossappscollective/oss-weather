@@ -134,13 +134,66 @@ export interface EnvelopeInput {
     marineProvider?: string;
     location: { name?: string; lat: number; lon: number; timezone?: string; timezoneOffsetHours?: number };
     attribution?: { name: string; url?: string; license?: string };
-    /** The scale of the `aqi` values of the items ('eaqi', 'atmo', ...), and that `usAqi` next to it is US EPA. */
-    aqi?: { provider: string; scale: string };
+    /** The air quality part as the app has it (see aqiPart); absent: not asked or not available. */
+    aqi?: AqiPart;
     /** `undefined`: the marine part was not asked. `[]`: asked, the point has no tide. */
     tides?: { time: number; height: number; type: 'high' | 'low'; coef?: number }[];
 }
 
 const finiteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+
+export interface AqiPollutants {
+    [pollutant: string]: { value: number; unit: string };
+}
+export interface AqiPoint {
+    /** milliseconds */
+    time: number;
+    /** the `aqi` of the item, on the scale named in `scale`; not converted */
+    value: number;
+}
+/** What the air quality provider gave, as it gave it. No index is computed here and none is converted: `scale` says what the values are. */
+export interface AqiPart {
+    provider: string;
+    /** id of the scale of the values: `oss` is the app's own (docs/INTEGRATIONS.md) */
+    scale: string;
+    current?: AqiPoint;
+    /** oldest first */
+    hourly: AqiPoint[];
+    /** concentrations of `current`, each with its own unit (the unit of the item, not converted) */
+    pollutants?: AqiPollutants;
+}
+
+interface AqiItem {
+    time?: number;
+    aqi?: number;
+    pollutants?: Record<string, { value?: number; unit?: string } | undefined>;
+}
+
+/** The `aqi` part of the envelope from the merged forecast. `current` is the current item, or without an aqi the last hour (with one) that is not after `now`. */
+export function aqiPart(provider: string, scale: string, data: { currently?: AqiItem; hourly?: AqiItem[] }, now: number): AqiPart | undefined {
+    const point = (item: AqiItem | undefined): AqiPoint | undefined => (item && finiteNumber(item.time) && finiteNumber(item.aqi) ? { time: item.time, value: item.aqi } : undefined);
+    const hourly = (data.hourly ?? []).map(point).filter((entry): entry is AqiPoint => !!entry);
+    const past = hourly.filter((entry) => entry.time <= now);
+    const current = point(data.currently) ?? past[past.length - 1];
+    if (!current && hourly.length === 0) {
+        return undefined;
+    }
+    const part: AqiPart = { provider, scale, hourly };
+    if (current) {
+        part.current = current;
+    }
+    const source = point(data.currently) ? data.currently : (data.hourly ?? []).find((item) => item.time === current?.time);
+    const pollutants: AqiPollutants = {};
+    for (const [key, entry] of Object.entries(source?.pollutants ?? {})) {
+        if (entry && finiteNumber(entry.value) && typeof entry.unit === 'string') {
+            pollutants[key] = { value: entry.value, unit: entry.unit };
+        }
+    }
+    if (Object.keys(pollutants).length > 0) {
+        part.pollutants = pollutants;
+    }
+    return part;
+}
 
 /** The `payload` of the answer. The items stay in `weather` (they are not repeated here). Fields without a value are left out. */
 export function buildEnvelope(input: EnvelopeInput): Record<string, unknown> {

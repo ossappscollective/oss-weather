@@ -6,7 +6,7 @@ import { getStartOfDay, l, lc } from '~/helpers/locale';
 import { Pollutants, prepareAirQualityData } from '~/services/airQualityData';
 import { WeatherLocation, request } from '~/services/api';
 import { WeatherProps, weatherDataService } from '~/services/weatherData';
-import { AirQualityProvider } from '~/services/providers/airqualityprovider';
+import { AirQualityProvider, type AqiProviderInfo } from '~/services/providers/airqualityprovider';
 import { convertWeatherCodeToIcon } from '~/services/providers/omIcons';
 import { Forecast } from './openmeteo';
 import { AirQualityCurrently, AirQualityData, CommonAirQualityData, Currently, DailyData, Hourly, MinutelyData, Tide, WeatherData } from '~/services/providers/weather';
@@ -180,6 +180,10 @@ export class OMProvider extends WeatherProvider implements AirQualityProvider, M
 
     getModelName(key) {
         return OpenMeteoModels[key];
+    }
+
+    getAqiInfo(): AqiProviderInfo {
+        return { pollutants: [Pollutants.PM10, Pollutants.PM25, Pollutants.CO, Pollutants.NO2, Pollutants.SO2, Pollutants.O3], pollens: true, coverage: 'global' };
     }
 
     override getDefaultModel() {

@@ -1,6 +1,6 @@
 import { ApplicationSettings } from '@akylas/nativescript';
 import { WeatherLocation, request } from '~/services/api';
-import { AirQualityProvider } from '~/services/providers/airqualityprovider';
+import { AirQualityProvider, type AqiProviderInfo } from '~/services/providers/airqualityprovider';
 import { prefs } from '~/services/preferences';
 import dayjs from 'dayjs';
 import { AirQualityData, CommonAirQualityData } from '~/services/providers/weather';
@@ -22,6 +22,11 @@ export class AtmoProvider extends AirQualityProvider {
 
     static getUrl() {
         return 'https://www.atmo-auvergnerhonealpes.fr';
+    }
+
+    getAqiInfo(): AqiProviderInfo {
+        // at least the four the app's index needs; the API sends what the station network measures
+        return { pollutants: [Pollutants.PM10, Pollutants.PM25, Pollutants.NO2, Pollutants.O3], coverage: 'regional', coverageNote: 'Auvergne-Rhone-Alpes, France' };
     }
 
     static readApiKeySetting() {

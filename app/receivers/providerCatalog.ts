@@ -1,5 +1,6 @@
 import { getProviderClass, getProviderKeys, type ProviderKind } from '~/modules/registry';
 import { getAqiProviderType, getMarineProviderType, getProviderType } from '~/services/providers/weatherproviderfactory';
+import { AQI_SCALE } from '~/services/airQualityData';
 import { QUERY_API_VERSION } from './queryRequest';
 
 // The answer of QUERY_PROVIDERS: what a caller (Tarn, ...) may ask for in QUERY_WEATHER. Built from the module registry, so a removed module is simply not listed.
@@ -8,6 +9,11 @@ import { QUERY_API_VERSION } from './queryRequest';
 const KINDS: readonly ProviderKind[] = ['weather', 'aqi', 'marine'];
 const MAX_PROVIDERS = 24;
 const MAX_MODELS = 64;
+
+/** Id of the scale of the `aqi` values an air quality provider gives. */
+export function aqiScaleOf(id: string): string {
+    return getProviderClass('aqi', id)?.getInstance().getAqiInfo?.().scale ?? AQI_SCALE;
+}
 
 export function buildProviderCatalog(appVersionCode: number) {
     const ids = [...new Set(KINDS.flatMap((kind) => getProviderKeys(kind)))].slice(0, MAX_PROVIDERS);
@@ -24,6 +30,11 @@ export function buildProviderCatalog(appVersionCode: number) {
             hasApiKey: !first.requiresApiKey() || first.hasApiKey(),
             capabilities: { aqi: kinds.includes('aqi'), marine: kinds.includes('marine') }
         };
+        if (kinds.includes('aqi')) {
+            // like the models of the weather kind: what the provider offers, so a caller can pick one without asking
+            const info = getProviderClass('aqi', id).getInstance().getAqiInfo?.();
+            entry.aqi = { scale: info?.scale ?? AQI_SCALE, coverage: info?.coverage ?? 'global', ...(info?.coverageNote ? { coverageNote: info.coverageNote } : {}), pollutants: info?.pollutants ?? [], pollens: !!info?.pollens };
+        }
         if (weather) {
             const instance = weather.getInstance();
             const models = Object.entries(instance.getModels() ?? {})

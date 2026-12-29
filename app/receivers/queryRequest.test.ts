@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { QUERY_API_VERSION, QueryError, buildEnvelope, readWeatherQuery } from './queryRequest';
+import { QUERY_API_VERSION, QueryError, aqiPart, buildEnvelope, readWeatherQuery } from './queryRequest';
 import type { IntentExtras } from './queryRequest';
 
 function intent(values: Record<string, string | number | boolean>): IntentExtras {
@@ -65,7 +65,7 @@ describe('buildEnvelope', () => {
             marineProvider: 'openmeteo',
             location: { name: 'Brest', lat: 48.39, lon: -4.49, timezone: 'Europe/Paris', timezoneOffsetHours: 1 },
             attribution: { name: 'Open-Meteo', url: 'https://open-meteo.com', license: 'CC BY 4.0' },
-            aqi: { provider: 'openmeteo', scale: 'eaqi' },
+            aqi: { provider: 'openmeteo', scale: 'oss', hourly: [{ time: 1000, value: 12 }] },
             tides: [
                 { time: 2000, height: -1.5, type: 'low', coef: 80 },
                 { time: 1000, height: 6.1, type: 'high' },
@@ -74,6 +74,7 @@ describe('buildEnvelope', () => {
             ]
         });
         expect(envelope).toMatchObject({ schema: 1, apiVersion: QUERY_API_VERSION, provider: 'openmeteo', model: 'best_match', location: { timezone: 'Europe/Paris', timezoneOffset: 3600 } });
+        expect(envelope.aqi).toEqual({ provider: 'openmeteo', scale: 'oss', hourly: [{ time: 1000, value: 12 }] });
         expect(envelope.tides).toEqual([
             { time: 1000, height: 6.1, type: 'high' },
             { time: 2000, height: -1.5, type: 'low', coef: 80 }
@@ -89,5 +90,37 @@ describe('buildEnvelope', () => {
         const base = { provider: 'openmeteo', location: { lat: 1, lon: 2 } };
         expect('tides' in buildEnvelope(base)).toBe(false);
         expect(buildEnvelope({ ...base, tides: [] }).tides).toEqual([]);
+    });
+});
+
+describe('aqiPart', () => {
+    const pm = { pm2_5: { value: 8.5, unit: 'μg/m³' }, co: { value: 0.2, unit: 'mg/m³' }, o3: { value: Number.NaN, unit: 'μg/m³' }, no2: { value: 3 } };
+
+    it('gives the values of the items as they are, with the scale of the provider and the current pollutants with their own unit', () => {
+        const part = aqiPart('openmeteo', 'oss', { currently: { time: 5000, aqi: 21, pollutants: pm }, hourly: [{ time: 4000, aqi: 20 }, { time: 6000, aqi: 30 }, { time: 7000 }, { time: 8000, aqi: Number.NaN }] }, 5500);
+        expect(part).toEqual({
+            provider: 'openmeteo',
+            scale: 'oss',
+            current: { time: 5000, value: 21 },
+            hourly: [
+                { time: 4000, value: 20 },
+                { time: 6000, value: 30 }
+            ],
+            pollutants: { pm2_5: { value: 8.5, unit: 'μg/m³' }, co: { value: 0.2, unit: 'mg/m³' } }
+        });
+    });
+
+    it('falls back to the last hour that is not after now when the provider has no current item', () => {
+        const hourly = [
+            { time: 1000, aqi: 10, pollutants: { pm10: { value: 4, unit: 'μg/m³' } } },
+            { time: 2000, aqi: 15, pollutants: { pm10: { value: 6, unit: 'μg/m³' } } },
+            { time: 3000, aqi: 18 }
+        ];
+        expect(aqiPart('atmo', 'oss', { currently: { time: 2500 }, hourly }, 2600)).toMatchObject({ current: { time: 2000, value: 15 }, pollutants: { pm10: { value: 6, unit: 'μg/m³' } } });
+    });
+
+    it('is absent when the data has no index at all, and has no pollutants key when there are none', () => {
+        expect(aqiPart('atmo', 'oss', { currently: { time: 1 }, hourly: [{ time: 2 }] }, 10)).toBeUndefined();
+        expect('pollutants' in aqiPart('atmo', 'oss', { hourly: [{ time: 2, aqi: 3 }] }, 1)!).toBe(false);
     });
 });

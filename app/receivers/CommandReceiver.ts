@@ -6,11 +6,10 @@ import { WeatherLocation, geocodeAddress, networkService, prepareItems } from '~
 import { getTimezoneOffset } from '~/utils/time/utcOffset';
 import { getAirQuality, getAqiProviderType, getCachedWeather, getMarineProviderType, getMarineWeather, getProviderType, getWeather } from '~/services/providers/weatherproviderfactory';
 import { GetWeatherOptions } from '~/services/providers/weatherprovider';
-import { usAqiOfItem } from '~/services/usAqi';
 import { mergeWeatherData } from '~/services/weatherData';
 import { WeatherData } from '~/services/providers/weather';
-import { buildProviderCatalog } from './providerCatalog';
-import { QueryError, type QueryErrorCode, type WeatherQuery, buildEnvelope, readRequester, readWeatherQuery } from './queryRequest';
+import { aqiScaleOf, buildProviderCatalog } from './providerCatalog';
+import { QueryError, type AqiPart, type QueryErrorCode, type WeatherQuery, aqiPart, buildEnvelope, readRequester, readWeatherQuery } from './queryRequest';
 
 // The broadcast API of the app (docs/INTEGRATIONS.md): QUERY_WEATHER answers with a forecast on QUERY_WEATHER_RESULT, QUERY_PROVIDERS with the catalog of providers and models on
 // QUERY_PROVIDERS_RESULT. Every request is answered exactly once and only to the package that named itself in the `package` extra; the `id` is echoed. An error carries a short `error_code`
@@ -19,7 +18,6 @@ import { QueryError, type QueryErrorCode, type WeatherQuery, buildEnvelope, read
 const MAX_WEATHER_CHARS = 450_000;
 // A broadcast that is not finished in about a minute is killed with its process (ANR). Answer an error before that instead of leaving the caller to its own timeout.
 const ANSWER_TIMEOUT_MS = 45_000;
-const AQI_SCALES: Record<string, string> = { openmeteo: 'eaqi', atmo: 'atmo' };
 
 function requireProvider(kind: ProviderKind, id: string): string {
     if (!getProviderKeys(kind).includes(id)) {
@@ -76,18 +74,6 @@ async function resolveLocation(query: WeatherQuery): Promise<WeatherLocation> {
     return location;
 }
 
-function usAqiToItems(data: WeatherData) {
-    const apply = (item) => {
-        const value = usAqiOfItem(item);
-        if (value !== undefined) {
-            item.usAqi = value;
-        }
-    };
-    apply(data.currently);
-    data.hourly?.forEach(apply);
-    data.daily?.data?.forEach(apply);
-}
-
 async function answerWeather(query: WeatherQuery) {
     // everything that can be refused is checked before the first request leaves the phone
     const providerType = query.provider ? requireProvider('weather', query.provider) : getProviderType();
@@ -120,11 +106,12 @@ async function answerWeather(query: WeatherQuery) {
 
     // the optional parts: a failure leaves the forecast without them
     let usedAqiProvider: string | undefined;
+    let aqi: AqiPart | undefined;
     if (aqiProvider) {
         try {
             mergeWeatherData(data, await getAirQuality(aqiProvider, location, { ignoreCache: query.ignoreCache }));
-            usAqiToItems(data);
             usedAqiProvider = aqiProvider;
+            aqi = aqiPart(aqiProvider, aqiScaleOf(aqiProvider), data, Date.now());
         } catch {}
     }
     let usedMarineProvider: string | undefined;
@@ -153,7 +140,7 @@ async function answerWeather(query: WeatherQuery) {
         marineProvider: usedMarineProvider,
         location: { name: location.name, lat: location.coord.lat, lon: location.coord.lon, timezone: location.timezone, timezoneOffsetHours: location.timezoneOffset },
         attribution: { name: provider.getName(), url: providerClass.getUrl(), ...(license ? { license } : {}) },
-        aqi: usedAqiProvider ? { provider: usedAqiProvider, scale: AQI_SCALES[usedAqiProvider] ?? 'unknown' } : undefined,
+        aqi,
         tides
     });
     return { items, payload: JSON.stringify(envelope) };
