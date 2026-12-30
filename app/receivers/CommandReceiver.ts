@@ -163,10 +163,19 @@ export class CommandReceiver extends android.content.BroadcastReceiver {
         if (action !== `${__APP_ID__}.QUERY_WEATHER` && action !== `${__APP_ID__}.QUERY_PROVIDERS`) {
             return;
         }
-        const pending = this.goAsync();
+        // goAsync() is a call of the generated metadata, which lists only the classes the app uses (App_Resources/Android/native-api-usage.json): without PendingResult in that list it throws NoSuchMethodError and the
+        // whole receiver crashes (found on a device with the release build). Whatever happens, the request is still answered: only the guarantee that the process outlives onReceive is lost.
+        let pending: android.content.BroadcastReceiver.PendingResult | undefined;
+        try {
+            pending = this.goAsync();
+        } catch {}
         this.handle(context, intent, action === `${__APP_ID__}.QUERY_PROVIDERS`)
             .catch(() => {})
-            .finally(() => pending?.finish());
+            .finally(() => {
+                try {
+                    pending?.finish();
+                } catch {}
+            });
     }
 
     private async handle(context: android.content.Context, intent: android.content.Intent, providers: boolean) {
