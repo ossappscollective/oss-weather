@@ -16,7 +16,10 @@
         "com.google.android.material.datepicker:MaterialDatePicker",
         "android.text.format:DateFormat",
         "androidx.core.splashscreen:SplashScreen",
-        "java.util:TimeZone"
+        "java.util:TimeZone",
+        "android.content:BroadcastReceiver.PendingResult",
+        "android.content.pm:PackageInfo",
+        "android.content.pm:PackageManager"
     ],
     "blacklist": [
         "android.widget:DatePicker",
